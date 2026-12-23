@@ -1,6 +1,6 @@
 // Start direct vanaf je toestel, ook zonder internet. Een nieuwe versie wordt stil klaargezet.
 // scripts/bouw.mjs vult LIJST en VERSIE in de kopie in _site. Zonder die stap doet dit bestand niets.
-// Kaartbeelden (tile.openstreetmap.org) slaan we NOOIT zelf op: https://operations.osmfoundation.org/policies/tiles/
+// Kaartbeelden van andere websites slaan we nooit zelf op.
 // Dit bestand nooit weghalen: gebruik bij problemen de noodrem (zie OFFLINE.md).
 'use strict';
 const LIJST = {};

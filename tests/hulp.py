@@ -11,7 +11,7 @@ WACHT = int(os.environ.get('PB_WACHT', '12000'))   # hoogste wachttijd (ms); kos
 THUIS = (52.3813, 4.6368)
 
 # Diensten die de site mag gebruiken. Nieuwe dienst? Eerst het beleid nakijken, dan hier toevoegen.
-DIENSTEN = {'ppvwlsxonuybcopdvubd.supabase.co', 'routing.openstreetmap.de', 'tile.openstreetmap.org', 'api.pdok.nl',
+DIENSTEN = {'ppvwlsxonuybcopdvubd.supabase.co', 'routing.openstreetmap.de', 'service.pdok.nl', 'api.pdok.nl',
             'tiles.openfreemap.org'}   # nieuwe kaart (01-kaart)
 CORS = {'Access-Control-Allow-Origin': '*'}
 
