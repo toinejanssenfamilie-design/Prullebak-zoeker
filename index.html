@@ -21,9 +21,9 @@
 <script src="js/thema.js"></script>
 </head>
 <body>
-<h1 class="weg">Prullenbak Zoeker</h1>
+<nav id="tabs" aria-label="Menu"></nav>
 <main id="stage">
-  <div id="map" aria-label="Kaart met prullenbakken"></div>
+  <h1 class="weg">Prullenbak Zoeker</h1>
   <div id="top">
     <form id="search" role="search">
       <span class="i" data-i="zoek"></span>
@@ -34,14 +34,16 @@
     <div id="chips" role="group" aria-label="Kies een soort bak"></div>
   </div>
   <div id="bottom">
-    <p id="status" role="status"></p>
+    <div id="zoom" role="group" aria-label="Zoomen"></div>
+    <p id="status"></p>
     <button id="locate" type="button" aria-label="Ga naar mijn plek"><span class="i" data-i="plek"></span></button>
     <section id="card" aria-label="Gekozen bak"></section>
   </div>
+  <div id="map" role="region" aria-label="Kaart met bakken. Een lijst vind je bij Dichtbij."></div>
   <section id="view" class="view" tabindex="-1" hidden></section>
   <section id="guide" aria-label="Route naar de bak" hidden></section>
 </main>
-<nav id="tabs" aria-label="Menu"></nav>
+<div id="spreek" class="weg" role="status"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript>Zet JavaScript aan om de kaart te zien.</noscript>
 <script src="vendor/leaflet.js"></script>
