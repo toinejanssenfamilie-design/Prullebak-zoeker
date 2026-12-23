@@ -25,6 +25,13 @@
       L.Map.prototype._initControlPos.call(this);
       this.attributionControl = L.control.attribution({ position: 'topleft', prefix: false }).addTo(this);
       this.attributionControl.addAttribution(BRON); if (this._gewoon) this._tegels();
+      // De bronvermelding klapt na vijf seconden in tot een kleine ⓘ; tikken laat hem weer zien. Weghalen mag niet van OpenStreetMap.
+      const bron = this.attributionControl.getContainer(); let klok;
+      const dicht = d => { clearTimeout(klok); bron.classList.toggle('bron-dicht', d); if (!d) klok = setTimeout(dicht, 5000, true); };
+      bron.tabIndex = 0; bron.title = 'Kaartgegevens';
+      bron.addEventListener('click', () => { if (bron.classList.contains('bron-dicht')) dicht(false); });
+      bron.addEventListener('keydown', e => { if (e.key === 'Enter') dicht(!bron.classList.contains('bron-dicht')); });
+      dicht(false);
       const thema = () => { const d = donker(); if (d === this._donker) return; this._donker = d; this._verf(); this.fire('thema'); };
       this._donker = donker();
       new MutationObserver(thema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

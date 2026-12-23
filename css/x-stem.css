@@ -8,7 +8,7 @@
 :root[data-tekst=extra]{font-size:140.3%;--letters:1.32;--tab:74px}
 [data-tekst] .knop span,[data-tekst] .item .t,[data-tekst] .keuze button,[data-tekst] h2,[data-tekst] h3,[data-tekst] .cijfers span{overflow-wrap:break-word;hyphens:auto;min-width:0}
 [data-tekst] #search{height:58px}[data-tekst] .veld{height:60px}
-[data-tekst] .leaflet-top{top:calc(130px + env(safe-area-inset-top))}
+[data-tekst] .leaflet-top{top:calc(146px + env(safe-area-inset-top))}
 [data-tekst] #stage .leaflet-control-attribution{font-size:12px}
 [data-tekst] .groep{font-size:17px}
 [data-tekst] #card .uitleg{font-size:calc(15px*var(--letters))!important}

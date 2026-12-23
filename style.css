@@ -17,8 +17,9 @@ h2{margin:0;font-size:1.294rem;line-height:1.2;letter-spacing:-.01em}h3{margin:2
 .leaflet-container{font:inherit}.leaflet-tile-pane{filter:var(--kaart-filter)}
 #stage .leaflet-control-attribution{margin:0;pointer-events:auto;font-size:0.647rem;padding:1px 6px;border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--paneel) 78%,transparent);color:var(--inkt)}
 #stage .leaflet-control-attribution a{color:var(--link)}
-.leaflet-top{top:calc(122px + env(safe-area-inset-top))}
+.leaflet-top{top:calc(138px + env(safe-area-inset-top))}
 #stage .leaflet-control-attribution a{display:inline-block;min-height:24px;line-height:24px}
+#stage .leaflet-control-attribution.bron-dicht{width:24px;height:24px;margin-left:8px;padding:0;border-radius:50%;overflow:hidden;font-size:0;text-align:center;cursor:pointer}.bron-dicht *{display:none!important}#stage .leaflet-control-attribution.bron-dicht::after{content:'i';font:italic 700 14px/24px Georgia,serif}
 #zoom{grid-column:2;display:grid;gap:8px;justify-items:center}#zoom .rond{background:var(--paneel);color:var(--actie);box-shadow:var(--zacht)}.gekozen-bak #zoom{display:none}#zoom{grid-row:1}#bak-erbij{grid-row:2}#status{grid-row:3}#locate{grid-row:3;grid-column:2;justify-self:end}.gekozen-bak #kiesrij{display:none}#rondjebalk{grid-row:4}#card,#plek-kaart{grid-row:5}@media(pointer:coarse){#zoom{display:none}}
 /* Het aantal bakken is alleen voor de schermlezer; een melding als 'Geen bakken hier' zie je wel. */
 #status.stil{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
