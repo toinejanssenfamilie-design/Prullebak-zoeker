@@ -79,6 +79,13 @@
   const pack = b => [+b.lat.toFixed(6), +b.lon.toFixed(6), b.types.join(','), b.key.slice(4), b.restricted ? 1 : 0, b.note === 'hond' ? 1 : 0];
   const unpack = r => ({ lat: r[0], lon: r[1], types: r[2].split(','), id: r[3], restricted: !!r[4], dog: !!r[5] });
 
+  // Gegevens van buiten kunnen kapot of vervalst zijn. Alleen goede rijen blijven over, zodat een slechte rij de app niet stopt.
+  const okRow = r => Array.isArray(r) && Number.isFinite(r[0]) && Number.isFinite(r[1]) &&
+    r[0] > AREA.south - .02 && r[0] < AREA.north + .02 && r[1] > AREA.west - .02 && r[1] < AREA.east + .02 &&
+    typeof r[2] === 'string' && r[2].split(',').every(t => TYPE_IDS.includes(t)) &&
+    typeof r[3] === 'string' && /^\w{1,12}\/\d{1,15}$/.test(r[3]);
+  const clean = rows => Array.isArray(rows) ? rows.slice(0, 20000).filter(okRow) : [];
+
   async function download(minimum) {
     let last;
     for (const url of SERVERS) {
@@ -86,12 +93,12 @@
         const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: QUERY }), signal: AbortSignal.timeout(70000) });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
-        const rows = (d.elements || []).map(fromOsm).filter(Boolean).map(pack);
+        const rows = clean((d.elements || []).map(fromOsm).filter(Boolean).map(pack));
         if (d.remark || rows.length < minimum) throw new Error(d.remark || 'te weinig bakken: ' + rows.length);
         return { date: d.osm3s?.timestamp_osm_base || new Date().toISOString(), bins: rows };
       } catch (e) { last = new Error(url + ': ' + e.message); }
     }
     throw last;
   }
-  root.PB = { TYPES, TYPE_IDS, AREA, distance, bearing, wind, formatDistance, fromOsm, pack, unpack, download };
+  root.PB = { TYPES, TYPE_IDS, AREA, distance, bearing, wind, formatDistance, fromOsm, pack, unpack, clean, download };
 })(globalThis);

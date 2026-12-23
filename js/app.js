@@ -405,7 +405,7 @@
       ...list('App',
         action('tandwiel', 'Instellingen', 'Kleuren en route-app', () => openPage('Instellingen', viewSettings)),
         action('telefoon', 'Zet op je beginscherm', ios ? 'Tik in Safari op delen, dan op Zet op beginscherm' : 'Open het menu van je browser en kies App installeren', () => toast(ios ? 'Tik in Safari op de deelknop en kies Zet op beginscherm.' : 'Open het menu van je browser en kies App installeren.')),
-        action('slot', 'Privacy', 'Je locatie blijft op je telefoon', 'privacy.html')),
+        action('slot', 'Privacy', 'Wat er met je locatie gebeurt', 'privacy.html')),
       el('p', { className: 'uitleg', textContent: `${bins.length} bakken in Haarlem en omstreken, uit OpenStreetMap${dataDate ? ', bijgewerkt op ' + dataDate : ''}. Er kunnen bakken ontbreken of weg zijn.` }));
     v.lastChild.style.marginTop = '18px';
   }
@@ -421,17 +421,17 @@
   }
 
   // ---------- gegevens ----------
-  const OLD = 'pb_bakken_v1', good = d => d && Array.isArray(d.bins) && d.bins.length;
-  function use(d) { bins = d.bins.map(PB.unpack); loadState = ''; const t = new Date(d.date); if (!isNaN(t)) dataDate = t.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }); }
+  const OLD = 'pb_bakken_v1', good = d => d && PB.clean(d.bins).length;
+  function use(d) { bins = PB.clean(d.bins).map(PB.unpack); loadState = ''; const t = new Date(d.date); if (!isNaN(t)) dataDate = t.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }); }
   async function load() {
     try { const r = await fetch('data/bakken.json', { cache: 'no-cache' }); if (r.ok) { const d = await r.json(); if (good(d)) return use(d); } } catch { /* geen eigen lijst */ }
     let old; try { old = JSON.parse(localStorage.getItem(OLD)); } catch { /* geen opslag */ }
-    if (good(old) && Date.now() - old.saved < 7 * 864e5) return use(old);
+    if (good(old) && Math.abs(Date.now() - old.saved) < 7 * 864e5) return use(old);
     try { const d = await PB.download(1); use(d); try { localStorage.setItem(OLD, JSON.stringify({ ...d, saved: Date.now() })); } catch { /* vol */ } }
     catch { if (good(old)) use(old); else loadState = 'Bakken laden lukt nu niet'; }
   }
   function setHash(id) { history.replaceState(null, '', id ? '#bak=' + id : location.pathname + location.search); }
-  function fromHash() { const id = /^#bak=(\w+\/\d+)$/.exec(decodeURIComponent(location.hash))?.[1], b = id && bins.find(x => x.id === id); if (b) { choose(b); show([b], 17); } return !!b; }
+  function fromHash() { let h = ''; try { h = decodeURIComponent(location.hash); } catch { /* kapotte link */ } const id = /^#bak=(\w+\/\d+)$/.exec(h)?.[1], b = id && bins.find(x => x.id === id); if (b) { choose(b); show([b], 17); } return !!b; }
 
   // ---------- start ----------
   document.querySelectorAll('[data-i]').forEach(e => e.replaceWith(ic(e.dataset.i)));
