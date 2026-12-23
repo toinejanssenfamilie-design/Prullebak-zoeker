@@ -84,3 +84,4 @@ body.tekst{position:static;display:block;overflow:auto;height:auto}body.tekst a{
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-height:460px) and (orientation:landscape){:root{--tab:50px}#tabs button{flex-direction:row;font-size:14px}#top{right:auto;width:46%}.leaflet-top{top:auto;bottom:0}.leaflet-top.leaflet-left{bottom:0}#bottom{left:auto;width:52%}.gekozen-bak #locate{display:none}.view{padding-inline:calc(16px + env(safe-area-inset-left))}
 #guide{display:grid;grid-template-columns:auto 1fr;gap:6px 28px;padding-inline:calc(20px + env(safe-area-inset-left))}#guide .boven,#guide .knoppen{grid-column:1/-1;max-width:none}#guide .knoppen{grid-template-columns:1fr 1.4fr}#guide .pijl{width:36vh}#guide .ver{font-size:44px}#guide .zeg{min-height:0}}
+.terug{display:flex;align-items:center;gap:12px;margin-bottom:16px}.view .terug h2{margin:0;font-size:26px}.terug .rond{background:var(--paneel)}

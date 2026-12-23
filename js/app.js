@@ -5,7 +5,7 @@
   // ---------- hulpjes ----------
   const P = {
     zoek: '<circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>', kruis: '<path d="M6 6l12 12M18 6 6 18"/>', plek: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
-    kaart: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>', lijst: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', hulp: '<circle cx="12" cy="12" r="9"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.500-1.300 1-1.300 2M12 17.200v.1"/>', meer: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    terug: '<path d="M19 12H5M11 6l-6 6 6 6"/>', kaart: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>', lijst: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', hulp: '<circle cx="12" cy="12" r="9"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.500-1.300 1-1.300 2M12 17.200v.1"/>', meer: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     hart: '<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/>', deel: '<path d="M12 15V3.500M8 7l4-4 4 4M6 11H5v9.500h14V11h-1"/>', gaan: '<path d="M20.500 3.500 3.500 10.700l7 2.800 2.800 7z"/>', volgende: '<path d="M5 12h14M13 6l6 6-6 6"/>', fout: '<path d="M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="m5 12.500 4.500 4.500L19.500 7"/>', telefoon: '<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.500 18.500h3"/>', slot: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', winkel: '<path d="M4 9.500h16L18.500 4h-13zM5.500 9.500V20h13V9.500M10 20v-5h4v5"/>'
   };
   const PARSER = new DOMParser();
@@ -40,6 +40,11 @@
   const walk = m => { const min = Math.max(1, Math.round(m * 1.3 / 80)); return `± ${min} min lopen`; };
   const inArea = p => p.lat > AREA.south && p.lat < AREA.north && p.lon > AREA.west && p.lon < AREA.east;
   const nearest = (p, f, n) => bins.filter(b => fits(b, f) && !b.dog && !b.restricted).map(b => ({ b, d: PB.distance(p, b) })).sort((x, y) => x.d - y.d).slice(0, n);
+
+  // ---------- uitbreidingen (zie UITBREIDEN.md) ----------
+  const hooks = {}, moreParts = [], cardParts = []; let page = null;
+  const emit = (name, x) => (hooks[name] || []).forEach(f => { try { f(x); } catch (e) { console.error(name, e); } });
+  const parts = (list, x) => [...list].sort((a, b) => a.order - b.order).map(p => { try { return p.make(x); } catch (e) { console.error(e); return null; } });
 
   // ---------- kaart ----------
   const area = L.latLngBounds([AREA.south, AREA.west], [AREA.north, AREA.east]);
@@ -108,9 +113,9 @@
       meet(b),
       b.restricted && el('p', { className: 'let', textContent: 'Deze bak is misschien alleen voor bewoners.' }),
       btn('Start', 'gaan', () => startGuide(b), 'hoofd'),
-      el('div', { className: 'vier' }, link('Kaarten', 'kaart', mapsUrl(b)), btn('Volgende', 'volgende', () => next(b)), btn('Delen', 'deel', () => share(b)), btn('Klopt niet', 'fout', () => problem(b)))));
+      el('div', { className: 'vier' }, link('Kaarten', 'kaart', mapsUrl(b)), btn('Volgende', 'volgende', () => next(b)), btn('Delen', 'deel', () => share(b)), btn('Klopt niet', 'fout', () => problem(b))), parts(cardParts, b)));
     document.body.classList.add('gekozen-bak');
-    draw();
+    draw(); emit('choose', b);
   }
   function toggleSaved(b) {
     const i = store.saved.indexOf(b.id);
@@ -163,6 +168,7 @@
     } else { meMark.setLatLng(at); meRing.setLatLng(at).setRadius(me.acc); }
     if (chosen) { drawLine(); $('card').querySelector('.meet')?.replaceWith(meet(chosen)); }
     if (guiding) updateGuide();
+    emit('place', me);
   }
   function clearSpot() { spot = null; spotMark?.remove(); spotMark = null; $('q').value = ''; $('clear').hidden = true; hideResults(); }
 
@@ -229,7 +235,7 @@
   }
   function stopGuide() { guiding = false; $('guide').hidden = true; $('tabs').hidden = false; lock?.release?.().catch(() => {}); lock = null; }
   function thrown() {
-    store.log.push(Date.now()); save(); stopGuide(); home();
+    const b = chosen; store.log.push(Date.now()); save(); stopGuide(); home(); emit('thrown', b);
     const n = store.log.length; toast(n === 1 ? 'Top, je eerste! 🎉' : `Goed bezig! Al ${n} keer weggegooid 🎉`);
   }
 
@@ -299,6 +305,7 @@
       el('h3', { textContent: 'Help mee' }), el('ul', { className: 'lijst' },
         action('plus', 'Ontbreekt er een bak?', 'Zet een notitie op OpenStreetMap', () => { const c = me || { lat: map.getCenter().lat, lon: map.getCenter().lng }; open(noteUrl(c), '_blank', 'noopener'); }),
         action('deel', 'Deel de app', 'Stuur de link naar vrienden', () => send('Vind snel een prullenbak in Haarlem:', location.origin + location.pathname))),
+      ...parts(moreParts, v).flat().filter(Boolean),
       ...setting('Kleuren', 'theme', [['auto', 'Automatisch'], ['light', 'Licht'], ['dark', 'Donker']], theme),
       ...setting('Kaarten-app voor je route', 'maps', ios ? [['apple', 'Apple Kaarten'], ['google', 'Google Maps']] : [['google', 'Google Maps'], ['apple', 'Apple Kaarten']]),
       el('h3', { textContent: 'Soorten bakken' }), el('ul', { className: 'lijst' }, TYPE_IDS.map(t => el('li', { className: 'item' }, tile(t), el('span', { className: 't' }, el('b', { textContent: TYPES[t].name }), el('small', { textContent: t === 'onbekend' ? 'De soort is niet bekend' : TYPES[t].hint }))))),
@@ -309,10 +316,12 @@
     v.lastChild.style.marginTop = '18px';
   }
   const TABS = [['kaart', 'Kaart', 'kaart'], ['dichtbij', 'Dichtbij', 'lijst', viewNear], ['hulp', 'Afvalhulp', 'hulp', viewHelp], ['meer', 'Meer', 'meer', viewMore]];
-  function render() { const t = TABS.find(x => x[0] === tab), v = $('view'); v.hidden = !t[3]; v.replaceChildren(); if (t[3]) t[3](v); }
+  function render() { const t = TABS.find(x => x[0] === tab), v = $('view'); v.hidden = !t[3]; v.replaceChildren(); if (page) { v.hidden = false; v.append(el('div', { className: 'terug' }, round('Terug', 'terug', closePage), el('h2', { textContent: page.title }))); page.make(v); } else if (t[3]) t[3](v); }
+  function openPage(title, make) { page = { title, make }; render(); $('view').scrollTop = 0; $('view').focus({ preventScroll: true }); }
+  function closePage() { page = null; render(); }
   function tabs() { $('tabs').replaceChildren(...TABS.map(([id, name, icon]) => el('button', { type: 'button', 'aria-current': tab === id ? 'page' : null, onclick: () => go(id) }, ic(icon), name))); }
-  function go(id) { const same = tab === id; if (!same) $('toast').classList.remove('aan'); tab = id; if (!same) tabs(); render(); $('view').scrollTop = 0; if (id === 'kaart') { map.invalidateSize({ pan: false }); } else if (!same) $('view').focus({ preventScroll: true }); }
-  function theme() {
+  function go(id) { const same = tab === id && !page; page = null; if (!same) $('toast').classList.remove('aan'); tab = id; if (!same) tabs(); render(); $('view').scrollTop = 0; if (id === 'kaart') { map.invalidateSize({ pan: false }); } else if (!same) $('view').focus({ preventScroll: true }); }
+  function theme() { emit('theme');
     const r = document.documentElement; if (store.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = store.theme;
     document.querySelector('meta[name=theme-color]').content = css('--paneel'); if (bins.length) { drawLine(); draw(); }
   }
@@ -341,5 +350,18 @@
   const ready = load().then(() => { if (startHash) { history.replaceState(null, '', startHash); if (!fromHash()) draw(); } else draw(); if (tab !== 'kaart') render(); });
   // Alleen als je eerder toestemming gaf, laten we meteen zien waar je bent.
   navigator.permissions?.query({ name: 'geolocation' }).then(s => { if (s.state === 'granted') locate().then(p => { if (!chosen && !spot && inArea(p)) map.setView([p.lat, p.lon], 17); }, () => {}); }, () => {});
+  window.PBApp = {
+    el, ic, tile, btn, link, round, toast, action, emit, css, openPage, closePage, render, go, home, choose, show, find, locate, nearest, typeName, walk, mapsUrl, binUrl, noteUrl, send, copy, inArea, ready, map,
+    get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get heading() { return heading; }, get log() { return [...store.log]; },
+    on(name, f) { (hooks[name] ||= []).push(f); },
+    addIcon(name, svg) { P[name] ??= svg; },
+    addMore(order, make) { moreParts.push({ order, make }); if (tab === 'meer') render(); },
+    addCard(order, make) { cardParts.push({ order, make }); },
+    data(name, start) {   // eigen opslag per uitbreiding
+      const key = 'pb_x_' + name; let v = { ...start };
+      try { const o = JSON.parse(localStorage.getItem(key)); if (o && typeof o === 'object') v = { ...v, ...o }; } catch { /* geen opslag */ }
+      return { v, save() { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* vol of uit */ } } };
+    }
+  };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
