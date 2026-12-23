@@ -264,11 +264,15 @@ class Proef:
             if m['fout'] == 'weg': return r.abort()
             in_ = lambda x: a['min_lat'] <= x['lat'] <= a['max_lat'] and a['min_lon'] <= x['lon'] <= a['max_lon']
             return klaar({'spots': [{k: s[k] for k in ('id', 'type', 'lat', 'lon', 'ok')} | {'mine': s['d'] == a['p_device'] and a['p_device'] is not None} for s in m['spots'] if in_(s)],
-                          'votes': [{'t': t, 'er': sum(not g for g in v.values()), 'weg': sum(v.values()), 'on': '2026-12-20', 'mine': None if a['p_device'] not in v else 'weg' if v[a['p_device']] else 'er'} for t, v in m['votes'].items()]})
+                          'votes': [{'t': t, 'er': sum(not g for g in v.values()), 'weg': sum(v.values()), 'on': '2026-12-20', 'mine': None if a['p_device'] not in v else 'weg' if v[a['p_device']] else 'er'} for t, v in m['votes'].items()],
+                          'reports': [{'t': t, 'vol': list(v.values()).count('vol'), 'kapot': list(v.values()).count('kapot'), 'on': __import__('datetime').date.today().isoformat(), 'mine': v.get(a['p_device'])} for t, v in m.setdefault('meld', {}).items()]})
         if naam == 'binloo_add': m['spots'].append({'id': 100 + len(m['spots']), 'type': a['p_type'], 'lat': a['p_lat'], 'lon': a['p_lon'], 'ok': False, 'd': a['p_device']}); return klaar(m['spots'][-1]['id'])
         s = next((s for s in m['spots'] if s['id'] == a.get('p_id')), None)
         if naam == 'binloo_confirm': s['ok'] = True
         if naam == 'binloo_remove': m['spots'].remove(s)
+        if naam == 'binloo_report':
+            if a['p_kind'] == 'goed': m['meld'].pop(a['p_target'], None)
+            else: m['meld'].setdefault(a['p_target'], {})[a['p_device']] = a['p_kind']
         if naam == 'binloo_vote': m['votes'].setdefault(a['p_target'], {})[a['p_device']] = a['p_gone']
         return klaar()
     def luister(self, p):

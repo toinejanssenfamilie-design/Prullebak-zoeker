@@ -81,7 +81,8 @@
   const SOURCES = {
     osm:       { code: '',  name: 'OpenStreetMap', credit: '© OpenStreetMap-bijdragers', licence: 'ODbL', url: 'https://www.openstreetmap.org/copyright' },
     heemstede: { code: 'h', name: 'Gemeente Heemstede', credit: 'Gemeente Heemstede', licence: 'CC0', url: 'https://data.overheid.nl/dataset/7169-afvalbakken-gemeente-heemstede' },
-    bgt:       { code: 'b', name: 'BGT', credit: 'BGT, Kadaster (PDOK)', licence: 'CC0', url: 'https://api.pdok.nl/lv/bgt/ogc/v1' }
+    bgt:       { code: 'b', name: 'BGT', credit: 'BGT, Kadaster (PDOK)', licence: 'CC0', url: 'https://api.pdok.nl/lv/bgt/ogc/v1' },
+    gemeente:  { code: 'g', name: 'Gemeenten', credit: 'Open data van gemeenten', licence: 'per gemeente anders, zoals CC0 en CC BY', url: 'https://data.overheid.nl' }
   };
   const BY_CODE = Object.fromEntries(Object.entries(SOURCES).map(([id, s]) => [s.code, id]));
 

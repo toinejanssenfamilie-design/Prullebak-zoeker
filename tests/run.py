@@ -457,6 +457,13 @@ def staat_hij_er_nog(t):
 
 
 @proef
+def vol_of_kapot(t):
+    bij = (BAKKEN[0][0], BAKKEN[0][1]); p = t.open(geo=bij); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p); k = kaartje(p); t.lees(p, 'Vol of kapot'); t.keur(p, 'vol of kapot')
+    k.get_by_role('button', name='Vol', exact=True).click(); t.lees(p, 'Vol, gemeld vandaag'); t.keur(p, 'vol gemeld'); k.get_by_role('button', name='Weer goed').click(); t.lees(p, 'Vol of kapot')
+    t.mens['meld'] = {'node/1': {'ander': 'kapot'}}; p = t.open(); wacht_plek(t, p); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'node/1'))"); t.lees(p, 'Kapot, gemeld vandaag')
+
+
+@proef
 def account(t):
     p = t.open(); wacht_plek(t, p); tab(p, 'Meer'); t.zeg(not p.locator('#view').get_by_role('button', name='Inloggen').count(), 'inlogknop zichtbaar terwijl Google uit staat')
     t.mens['google'] = True; t.mens['account'] = {'app': 'prullenbak-zoeker', 'versie': 1, 'weggegooid': [[1700000000000, 'glas']], 'bewaard': ['node/2'], 'waar': {}}

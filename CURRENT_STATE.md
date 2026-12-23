@@ -3,7 +3,7 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - Kern: `js/app.js`. Kaart: `js/kaart.js` (MapLibre met OpenFreeMap; Leaflet met OpenStreetMap als reserve). Uitbreidingen: `js/x-*.js`, afspraken in `UITBREIDEN.md`.
 - Onderdelen: rondje, route via straten, andere plekken, melden, badges, stem en letters, Engels, welkom, vegen, bronnen, snelknop en offline.
 - Bouwen: `node scripts/bouw.mjs _site` controleert en maakt de site, ook de lijst voor `sw.js`. Noodrem en updates: `OFFLINE.md`.
-- Data, elke maandag: `scripts/osm.sh` (Nederland van Geofabrik, gefilterd met osmium) en `scripts/haal.mjs` (OSM, Heemstede, BGT-bakken, BGT-toiletten). Uitvoer: `data/index.json` met tellingen en `data/v/<vakje>.json` per vakje van 0,05 bij 0,08 graad. Laatste goede lijst per bron staat in de GitHub-cache (`werk/`), 6 dagen vers. Zonder OSM stopt de bouw en blijft de live site.
+- Data, elke maandag: `scripts/osm.sh` (Nederland van Geofabrik, gefilterd met osmium) en `scripts/haal.mjs` (OSM, Heemstede, BGT-bakken, BGT-toiletten, en ruim 30 lijsten van gemeenten uit `scripts/gemeenten.mjs`). Uitvoer: `data/index.json` met tellingen en `data/v/<vakje>.json` per vakje van 0,05 bij 0,08 graad. Laatste goede lijst per bron staat in de GitHub-cache (`werk/`), 6 dagen vers. Zonder OSM stopt de bouw en blijft de live site.
 - In de app: `js/gegevens.js` (`PBLijst.near/need/within/counts/add`). Onder zoom 13 tonen we tellingen per gebied (`PBApp.overview`).
 - Testen: `python3 tests/run.py`. Engels nalopen: `node scripts/taal-lijst.mjs`.
 - Route via straten: FOSSGIS staat klein, niet-commercieel gebruik toe, hooguit 1 aanvraag per seconde. Bij veel bezoekers of verdienen aan de app: andere dienst zoeken.
@@ -32,3 +32,9 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - Accountdeel van `database/schema.sql` is op 23 december 2026 toegepast (migratie `binloo_accounts`). Nog te doen door Toine: Google aanzetten in Google Cloud en Supabase.
 - Terugkeeradres voor Google in Google Cloud: `https://ppvwlsxonuybcopdvubd.supabase.co/auth/v1/callback`. In Supabase bij URL Configuration: de live link van de app.
 - Een gratis project kan pauzeren als bijna niemand het gebruikt; de rest van de app werkt dan gewoon door.
+
+## Meer bakken en toiletten, vol of kapot (24 december 2026)
+- `scripts/gemeenten.mjs`: per gemeente een openbare lijst (Haarlem, Amsterdam, Rotterdam, Utrecht, Den Haag, Eindhoven en meer). Nieuwe gemeente? Eén regel toevoegen. Mislukt een lijst, dan blijft de vorige staan en gaat de bouw door. Bron in de app: `gemeente` (letter g), nummers `gemeente/<cijfers>` hangen af van plek en soort.
+- Uit OpenStreetMap ook: `bin=yes` (bankje of bushalte met bak), `building=toilets` en plekken met `toilets:wheelchair` (toilet in een gebouw). Bewaarde lijst heet nu `osm2`.
+- Bewust niet gebruikt: lijsten van HogeNood (niet open), schoolprojecten en werkkaarten met oude BGT-gegevens.
+- Vol of kapot: tabel `private.reports`, functie `binloo_report` (vol, kapot, goed). Vol telt 1 dag, kapot 30 dagen, `goed` wist alle meldingen van die plek. Knoppen in `js/x-check.js`, alleen binnen 50 meter.

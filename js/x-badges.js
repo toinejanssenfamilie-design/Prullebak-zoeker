@@ -89,7 +89,7 @@
 
   // ---------- je gegevens ----------
   const readMain = () => { try { const o = JSON.parse(localStorage.getItem(MAIN)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } };
-  const okId = s => typeof s === 'string' && /^(node|way|relation|bgt|heemstede|mens)\/\d{1,16}$/.test(s);
+  const okId = s => typeof s === 'string' && /^(node|way|relation|bgt|heemstede|gemeente|mens)\/\d{1,16}$/.test(s);
   const okTime = t => Number.isInteger(t) && t > 1577836800000 && t < Date.now() + 86400000;
   const okWhere = w => Array.isArray(w) && w.length === 2 && w.every(Number.isFinite);
   const savedNow = () => { const s = readMain().saved; return Array.isArray(s) ? s.filter(okId) : []; };

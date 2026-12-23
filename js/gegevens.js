@@ -3,7 +3,7 @@
   'use strict';
   const { TEL, vakRand, vakVan, distance } = PB, NR = Object.fromEntries(TEL.map((t, i) => [t, i])), KEY = 'pb_x_eigen', MAX = 60;
   const cells = new Map(), busy = new Map(), hooks = [];   // vakje -> { bins, places }
-  let spots = [], votes = new Map(), marked = [], shareKey = '', shareTurn = 0;
+  let spots = [], votes = new Map(), reports = new Map(), marked = [], shareKey = '', shareTurn = 0;
   let index = null, bins = [], places = [], own = [], turn = 0, rects = [];
   try { const o = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(o)) own = o.filter(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && /^eigen\/\d+$/.test(x.id) && (x.type === 'wc' || PB.TYPES[x.type] || x.type === 'hond')); } catch { /* geen opslag */ }
   const get = url => fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(20000) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -33,8 +33,9 @@
       if (t === 'wc') places.push({ ...base, i: {} }); else bins.push({ ...base, restricted: false, dog, source: 'mens', old: false, year: 0 });
     }
     // Zeggen twee mensen meer "weg" dan "staat er nog", of zei jij het zelf, dan verdwijnt hij van de kaart.
-    for (const x of marked) { delete x.seen; delete x.gone; } marked = [];
+    for (const x of marked) { delete x.seen; delete x.gone; delete x.meld; } marked = [];
     if (votes.size) for (const l of [bins, places]) for (const x of l) { const v = votes.get(x.id); if (v) { x.seen = { er: +v.er || 0, weg: +v.weg || 0, on: v.on, mine: v.mine }; x.gone = v.mine === 'weg' || v.mine !== 'er' && x.seen.weg - x.seen.er >= (x.mens?.pending ? 1 : 2); marked.push(x); } }
+    if (reports.size) for (const l of [bins, places]) for (const x of l) { const r = reports.get(x.id); if (r) { x.meld = { vol: +r.vol || 0, kapot: +r.kapot || 0, on: r.on, mine: r.mine }; marked.push(x); } }
     hooks.forEach(f => { try { f(); } catch (e) { console.error(e); } });
   }
   function one(k) {
@@ -87,7 +88,7 @@
     counts(t) {
       if (!index) return []; if (!countCache.has(t)) countCache.set(t, rects.map(([k, r]) => ({ lat: (r.south + r.north) / 2, lon: (r.west + r.east) / 2, n: index.cells[k][NR[t]] })).filter(x => x.n)); return countCache.get(t);
     },
-    share(s, v) { const k = JSON.stringify([s, [...v.values()]]); if (k === shareKey) return; shareKey = k; shareTurn++; spots = s; votes = v; for (const c of cells.values()) c.f.clear(); rebuild(); },
+    share(s, v, m = new Map()) { const k = JSON.stringify([s, [...v.values()], [...m.values()]]); if (k === shareKey) return; shareKey = k; shareTurn++; spots = s; votes = v; reports = m; for (const c of cells.values()) c.f.clear(); rebuild(); },
     parts, has: k => cells.has(k),
     add(o) { if (own.some(x => x.type === o.type && distance(x, o) < 10)) return false; own.push({ lat: +o.lat.toFixed(6), lon: +o.lon.toFixed(6), type: o.type, id: 'eigen/' + Date.now() }); store(); return true; },
     remove(id) { own = own.filter(x => x.id !== id); store(); }

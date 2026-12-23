@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import '../js/bakken.js';
 import { getHeemstede, getBgt, getBgtToilets, merge, toRows, shrunk } from './bronnen.mjs';
 import * as plek from './plekken.mjs';
+import { GEMEENTEN, haal } from './gemeenten.mjs';
 
 const headers = { 'User-Agent': 'Binloo/4 (wekelijkse bouw van een statische website)', Accept: 'application/json' };
 const DAG = 864e5, warn = t => console.log('::warning::' + t);
@@ -20,13 +21,14 @@ export function element(line) {
   return { type, id, lat: (s + t) / 2, lon: (w + e) / 2, tags: f.properties || {} };
 }
 export async function readOsm(lines) {
-  const bins = new Map(), places = new Map();
+  const bins = new Map(), places = new Map(), extra = new Map();
   for await (const line of lines) {
     if (line.length < 5) continue; const e = element(line); if (!e) continue;
     const b = PB.fromOsm(e); if (b) bins.set(b.key, PB.pack(b));
+    if (!b && e.type === 'node' && e.tags.bin === 'yes' && !/^(private|no)$/.test(e.tags.access || '')) extra.set(e.id, [+e.lat.toFixed(6), +e.lon.toFixed(6), 'straat', 'node/' + e.id, 0, 0]);   // bankje of bushalte met een bak erbij
     const p = plek.fromOsm(e); if (p) places.set(p[3], p);
   }
-  return { bins: PB.clean([...bins.values()], 1e7), places: [...places.values()] };
+  return { bins: PB.clean([...bins.values()], 1e7), places: [...places.values()], extra: PB.clean([...extra.values()], 1e7) };
 }
 
 // Haalt een bron op, of pakt de bewaarde lijst als die nog vers is of als ophalen mislukt.
@@ -55,18 +57,22 @@ export function split(bins, places) {
   return { cells, counts, total };
 }
 
-export async function build({ dir = 'werk', osm, now = new Date(), min = { osm: 20000, bgt: 20000, heemstede: 100, wc: 1 }, wait = 5000 } = {}) {
+export async function build({ dir = 'werk', osm, now = new Date(), min = { osm: 20000, bgt: 20000, heemstede: 100, wc: 1 }, wait = 5000, gemeenten = GEMEENTEN } = {}) {
   const opt = { headers, wait, tries: 5 }, o = { dir, now }; await mkdir(dir, { recursive: true });
-  const main = await source('osm', min.osm, osm, o);
+  const main = await source('osm2', min.osm, osm, o) || await source('osm', min.osm, osm, o);   // de tweede is de lijst van voor 24 december 2026
   if (!main) throw new Error('Geen OpenStreetMap-lijst. We stoppen, dan blijft de live site zoals hij is.');
   const heem = await source('heemstede', min.heemstede, async () => ({ rows: toRows(await getHeemstede(opt)) }), o);
   const bgt = await source('bgt', min.bgt, async () => ({ rows: toRows(await getBgt(opt, now)) }), o);
   const wc = await source('bgt-wc', min.wc, async () => ({ rows: (await getBgtToilets(opt, now)).map(b => [+b.lat.toFixed(6), +b.lon.toFixed(6), 'wc', b.id, { j: b.year || undefined, o: b.old ? 1 : undefined }]) }), o);
-  const bins = merge(main.rows, heem?.rows || [], bgt?.rows || []), places = plek.merge([...main.places, ...(wc?.rows || [])]);
+  const lokaal = []; for (const g of gemeenten) {
+    const d = await source('g-' + g.id, g.n * .6, async () => { const { bins, places } = await haal(g, { ...opt, tries: 3 }, now); return { rows: toRows(bins).concat(places), bins: toRows(bins), places }; }, o);
+    if (d) lokaal.push({ ...d, g });
+  }
+  const bins = merge(main.rows, heem?.rows || [], bgt?.rows || [], ...lokaal.map(d => d.bins), main.extra || []), places = plek.merge([...main.places, ...(wc?.rows || []), ...lokaal.flatMap(d => d.places)]);
   const wrong = bins.filter(r => !r[2].split(',').every(t => PB.TYPES[t])); if (wrong.length) throw new Error('Verkeerde soort: ' + JSON.stringify(wrong.slice(0, 3)));
   const by = {}; for (const r of bins) { const s = PB.unpack(r).source; by[s] = (by[s] || 0) + 1; }
-  const wcs = places.filter(r => r[2].includes('wc')), dates = { osm: main.date, heemstede: heem?.date, bgt: bgt?.date };
-  const sources = Object.keys(by).map(id => { const { name, credit, licence, url } = PB.SOURCES[id]; return { id, name, credit, licence, url, date: dates[id], count: by[id] }; });
+  const wcs = places.filter(r => r[2].includes('wc')), dates = { osm: main.date, heemstede: heem?.date, bgt: bgt?.date, gemeente: lokaal[0]?.date }, wie = [...new Set(lokaal.map(d => d.g.wie))].join(', ');
+  const sources = Object.keys(by).map(id => { const { name, credit, licence, url } = PB.SOURCES[id]; return { id, name, credit, licence, url, date: dates[id], count: by[id], ...(id === 'gemeente' && { wie }) }; });
   const { cells, counts, total } = split(bins, places);
   console.log('Totaal bakken:', bins.length, JSON.stringify(by), '| toiletten:', wcs.length, 'waarvan BGT', wcs.filter(r => r[3].startsWith('bgt/')).length, 'in een gebouw', wcs.filter(r => r[4].v).length, 'klanten', wcs.filter(r => r[4].a === 'customers').length, '| vakjes:', Object.keys(cells).length);
   console.log('Per soort:', PB.TEL.map((t, i) => t + ' ' + total[i]).join(', '));
@@ -82,9 +88,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     const file = process.argv[2] || 'werk/osm.geojsonseq';
     await save(await build({ osm: async () => {
       if (!existsSync(file)) throw new Error(file + ' ontbreekt');
-      const { bins, places } = await readOsm(createInterface({ input: createReadStream(file), crlfDelay: Infinity }));
+      const { bins, places, extra } = await readOsm(createInterface({ input: createReadStream(file), crlfDelay: Infinity }));
       let date; try { date = (await readFile('werk/osm-datum.txt', 'utf8')).trim(); } catch { /* onbekend */ }
-      return { rows: bins, places, ...(date && !isNaN(new Date(date)) && { date }) };
+      return { rows: bins, places, extra, ...(date && !isNaN(new Date(date)) && { date }) };
     } }));
   } catch (e) { console.log('::error::' + e.message); process.exit(1); }
 }

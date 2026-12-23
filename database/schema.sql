@@ -28,7 +28,7 @@ create table if not exists private.confirms (
 create index if not exists confirms_device on private.confirms (device);
 -- target: het nummer van de bak in de app, zoals node/123, bgt/456 of mens/7
 create table if not exists private.votes (
-  target     text not null check (target ~ '^(node|way|relation|bgt|heemstede|mens)/[0-9]{1,16}$'),
+  target     text not null check (target ~ '^(node|way|relation|bgt|heemstede|gemeente|mens)/[0-9]{1,16}$'),
   device     bytea not null,
   gone       boolean not null,
   lat        double precision not null,
@@ -38,6 +38,21 @@ create table if not exists private.votes (
 );
 create index if not exists votes_place on private.votes (lat, lon);
 create index if not exists votes_device on private.votes (device);
+alter table private.votes drop constraint if exists votes_target_check;
+alter table private.votes add constraint votes_target_check check (target ~ '^(node|way|relation|bgt|heemstede|gemeente|mens)/[0-9]{1,16}$');
+-- Vol of kapot. Vol telt 1 dag, kapot 30 dagen. Eén melding per toestel per bak.
+create table if not exists private.reports (
+  target     text not null check (target ~ '^(node|way|relation|bgt|heemstede|gemeente|mens)/[0-9]{1,16}$'),
+  device     bytea not null,
+  kind       text not null check (kind in ('vol', 'kapot')),
+  lat        double precision not null,
+  lon        double precision not null,
+  created_at timestamptz not null default now(),
+  primary key (target, device)
+);
+create index if not exists reports_place on private.reports (lat, lon);
+create index if not exists reports_device on private.reports (device);
+alter table private.reports enable row level security;
 -- Alleen voor limieten. Het IP-adres staat er nooit in, alleen een versleutelde vorm. Na 2 dagen weg.
 create table if not exists private.log (
   id     bigint generated always as identity primary key,
@@ -99,7 +114,11 @@ begin
         select target, count(*) filter (where not gone) as er, count(*) filter (where gone) as weg, max(created_at) filter (where not gone)::date as last,
           case when bool_or(device = d and gone) then 'weg' when bool_or(device = d) then 'er' end as mine
         from private.votes where lat between min_lat and max_lat and lon between min_lon and max_lon and created_at > now() - interval '1 year'
-        group by target order by max(created_at) desc limit 5000) v), '[]'::jsonb));
+        group by target order by max(created_at) desc limit 5000) v), '[]'::jsonb),
+    'reports', coalesce((select jsonb_agg(jsonb_build_object('t', r.target, 'vol', r.vol, 'kapot', r.kapot, 'on', r.last, 'mine', r.mine)) from (
+        select target, count(*) filter (where kind = 'vol') as vol, count(*) filter (where kind = 'kapot') as kapot, (max(created_at) at time zone 'Europe/Amsterdam')::date as last, max(kind) filter (where device = d) as mine
+        from private.reports where lat between min_lat and max_lat and lon between min_lon and max_lon and created_at > now() - case kind when 'vol' then interval '1 day' else interval '30 days' end
+        group by target order by max(created_at) desc limit 5000) r), '[]'::jsonb));
 end $$;
 
 -- Toevoegen: de plek is waar jij staat.
@@ -139,12 +158,27 @@ create or replace function public.binloo_vote(p_device text, p_target text, p_go
 language plpgsql security definer set search_path = '' as $$
 declare d bytea := private.device(p_device);
 begin
-  if p_gone is null or p_target is null or p_target !~ '^(node|way|relation|bgt|heemstede|mens)/[0-9]{1,16}$' then raise exception 'STEM_ONGELDIG'; end if;
+  if p_gone is null or p_target is null or p_target !~ '^(node|way|relation|bgt|heemstede|gemeente|mens)/[0-9]{1,16}$' then raise exception 'STEM_ONGELDIG'; end if;
   perform private.check_gps(p_lat, p_lon, 0, 1); perform private.check_gps(p_user_lat, p_user_lon, p_accuracy, 50);
   if private.meters(p_lat, p_lon, p_user_lat, p_user_lon) > 50 then raise exception 'TE_VER'; end if;
   perform private.limit_action(d, 'vote', 40, 150, 20000);
   insert into private.votes (target, device, gone, lat, lon) values (p_target, d, p_gone, p_lat, p_lon)
   on conflict (target, device) do update set gone = excluded.gone, lat = excluded.lat, lon = excluded.lon, created_at = now();
+end $$;
+
+-- Meldt dat een bak of toilet vol of kapot is. 'goed' haalt alle meldingen van die plek weg, ook van anderen.
+create or replace function public.binloo_report(p_device text, p_target text, p_kind text, p_lat double precision, p_lon double precision, p_user_lat double precision, p_user_lon double precision, p_accuracy double precision) returns void
+language plpgsql security definer set search_path = '' as $$
+declare d bytea := private.device(p_device);
+begin
+  if p_kind is null or p_kind not in ('vol', 'kapot', 'goed') or p_target is null or p_target !~ '^(node|way|relation|bgt|heemstede|gemeente|mens)/[0-9]{1,16}$' then raise exception 'STEM_ONGELDIG'; end if;
+  perform private.check_gps(p_lat, p_lon, 0, 1); perform private.check_gps(p_user_lat, p_user_lon, p_accuracy, 50);
+  if private.meters(p_lat, p_lon, p_user_lat, p_user_lon) > 50 then raise exception 'TE_VER'; end if;
+  perform private.limit_action(d, 'report', 20, 80, 10000);
+  delete from private.reports where created_at < now() - interval '30 days' or p_kind = 'goed' and target = p_target;
+  if p_kind = 'goed' then return; end if;
+  insert into private.reports (target, device, kind, lat, lon) values (p_target, d, p_kind, p_lat, p_lon)
+  on conflict (target, device) do update set kind = excluded.kind, lat = excluded.lat, lon = excluded.lon, created_at = now();
 end $$;
 
 create or replace function public.binloo_remove(p_device text, p_id bigint) returns void
@@ -203,6 +237,8 @@ begin
   update private.spots set device = a where device = d;
   insert into private.votes (target, device, gone, lat, lon, created_at) select target, a, gone, lat, lon, created_at from private.votes where device = d on conflict do nothing;
   insert into private.confirms (spot, device, created_at) select spot, a, created_at from private.confirms where device = d on conflict do nothing;
+  insert into private.reports (target, device, kind, lat, lon, created_at) select target, a, kind, lat, lon, created_at from private.reports where device = d on conflict do nothing;
+  delete from private.reports where device = d;
   delete from private.votes where device = d; delete from private.confirms where device = d;
   update private.log set device = a where device = d;
 end $$;
@@ -221,6 +257,7 @@ create or replace function public.binloo_wipe(p_device text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare d bytea := private.device(p_device);
 begin
+  delete from private.reports where device = d;
   delete from private.votes where device = d; delete from private.confirms where device = d;
   delete from private.spots where device = d and not approved; update private.spots set device = null where device = d;
   delete from private.log where device = d; delete from private.accounts where user_id = auth.uid();
