@@ -10,7 +10,7 @@ button,input,.knop{font:inherit;color:inherit}button{cursor:pointer;touch-action
 .i,.i svg{display:block;width:24px;height:24px;flex:none}
 h2{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.01em}h3{margin:26px 0 10px;font-size:18px}p{margin:0}
 #stage{position:relative;flex:1;min-height:0}
-#map{position:absolute;inset:0;background:var(--kaart);z-index:0}
+#map{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;position:absolute;inset:0;background:var(--kaart);z-index:0}
 .kaartvak{position:absolute;inset:0}.kaartvak .maplibregl-canvas:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}.kaartvak.leaflet-container{background:var(--kaart)}.kaartpunt{width:0;height:0}.kaartpunt.stil,.kaartpunt.stil *{pointer-events:none}#map .leaflet-control-container{position:absolute;inset:0;z-index:1;pointer-events:none}
 .leaflet-container{font:inherit}.leaflet-tile-pane{filter:var(--kaart-filter)}
 #stage .leaflet-control-attribution{margin:0;pointer-events:auto;font-size:11px;padding:1px 6px;border-radius:0 0 8px 0;background:var(--paneel);color:var(--inkt);opacity:.92}
@@ -23,7 +23,7 @@ h2{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.01em}h3{margin:26px 
 #q{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--inkt);-webkit-appearance:none;appearance:none}
 #search:focus-within{outline:3px solid var(--focus)}#q::placeholder{color:var(--grijs);opacity:1}#q::-webkit-search-cancel-button{display:none}
 #clear{display:grid;place-items:center;width:44px;height:44px;border:0;background:none}
-#results{list-style:none;margin:8px 12px 0;padding:6px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--zacht);max-height:46vh;overflow:auto}
+#results{list-style:none;margin:8px 12px 0;padding:6px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--zacht);max-height:min(46vh,calc(var(--zicht,100vh) - 84px - env(safe-area-inset-top)));overflow:auto;overscroll-behavior:contain}
 #results button{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:6px 10px;border:0;border-radius:14px;background:none;text-align:left}#results button:active{background:var(--vlak)}
 #results .leeg{padding:12px}
 #chips{display:flex;gap:8px;padding:10px 12px 12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#chips::-webkit-scrollbar{display:none}
@@ -51,7 +51,7 @@ h2{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.01em}h3{margin:26px 
 #tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--grijs);font-size:13.5px;font-weight:600}
 #tabs .i{width:52px;height:29px;padding:2px 14px;border-radius:15px}#tabs [aria-current]{color:var(--actie)}#tabs [aria-current] .i{background:var(--licht);color:var(--op-licht)}
 /* schermen */
-.view{position:absolute;inset:0;z-index:15;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--vlak);padding:calc(20px + env(safe-area-inset-top)) 16px 28px}
+.view{position:absolute;inset:0;z-index:15;overflow-y:auto;overscroll-behavior:contain;background:var(--vlak);padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + var(--toets,0px))}
 .view>*{max-width:600px;margin-left:auto;margin-right:auto}.view h2{font-size:30px;font-weight:750;margin-bottom:6px}.view .uitleg{color:var(--grijs);margin-bottom:16px}
 .view .chipsrij{display:flex;gap:8px;overflow-x:auto;margin-inline:-16px;padding:2px 16px 14px;max-width:none;scrollbar-width:none}
 .lijst{list-style:none;margin:0 auto;padding:0;border-radius:var(--r);background:var(--paneel);overflow:hidden}
@@ -65,7 +65,7 @@ h2{margin:0;font-size:22px;line-height:1.2;letter-spacing:-.01em}h3{margin:26px 
 .cijfers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cijfers div{padding:16px 8px;border-radius:20px;background:var(--groen);color:var(--op-groen);text-align:center}.cijfers b{display:block;font-size:32px;line-height:1.1}.cijfers span{font-size:14px}
 .keuze{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:var(--paneel)}.keuze.twee{grid-template-columns:1fr 1fr}.keuze button{min-height:46px;border:0;border-radius:13px;background:none;font-weight:600}.keuze [aria-pressed=true]{background:var(--actie);color:var(--op-actie)}
 /* wijzer */
-#guide{position:absolute;inset:0;z-index:16;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 20px 18px;background:#0b4f3c;color:#fff;text-align:center;overflow:auto}
+#guide{position:absolute;inset:0;z-index:16;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 20px calc(18px + var(--veilig));background:#0b4f3c;color:#fff;text-align:center;overflow:auto}
 #guide .boven{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:560px;font-weight:650}#guide .rond{background:#ffffff24;color:#fff}
 #guide .pijl{display:grid;place-items:center;width:min(58vw,34vh,280px);aspect-ratio:1;border-radius:50%;background:#ffffff1c;box-shadow:inset 0 0 0 2px #ffffff40}
 #guide .pijl svg{width:62%;height:62%;transition:transform .2s linear}
@@ -85,8 +85,8 @@ body.tekst{position:static;display:block;overflow:auto;height:auto}body.tekst a{
 @media(max-width:340px){.vier{gap:5px}.vier .knop{font-size:12px;letter-spacing:-.02em}}
 @media(max-height:620px){.gekozen-bak #chips{display:none}.gekozen-bak #status{display:none}.gekozen-bak #locate{grid-column:2}.kop img{width:42px;height:42px}.kaartje{padding:12px}.meet{margin:8px 2px 10px}.meet b{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(max-height:460px) and (orientation:landscape){:root{--tab:50px}#tabs button{flex-direction:row;font-size:14px}#top{right:auto;width:46%}.leaflet-top{top:auto;bottom:0}.leaflet-top.leaflet-left{bottom:0}#bottom{left:auto;width:52%}.gekozen-bak #locate{display:none}.view{padding-inline:calc(16px + env(safe-area-inset-left))}
-#guide{display:grid;grid-template-columns:auto 1fr;gap:6px 28px;padding-inline:calc(20px + env(safe-area-inset-left))}#guide .boven,#guide .knoppen{grid-column:1/-1;max-width:none}#guide .knoppen{grid-template-columns:1fr 1.4fr}#guide .pijl{width:36vh}#guide .ver{font-size:44px}#guide .zeg{min-height:0}}
+@media(max-height:460px) and (orientation:landscape){:root{--tab:50px}#tabs button{flex-direction:row;font-size:14px}#top{left:env(safe-area-inset-left);right:auto;width:46%}#tabs{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}.leaflet-top{top:auto;bottom:0}.leaflet-top.leaflet-left{bottom:0}#bottom{left:auto;right:env(safe-area-inset-right);width:48%}.gekozen-bak #locate{display:none}.view{padding-inline:calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right))}
+#guide{display:grid;grid-template-columns:auto 1fr;gap:6px 28px;padding-inline:calc(20px + env(safe-area-inset-left)) calc(20px + env(safe-area-inset-right))}#guide .boven,#guide .knoppen{grid-column:1/-1;max-width:none}#guide .knoppen{grid-template-columns:1fr 1.4fr}#guide .pijl{width:36vh}#guide .ver{font-size:44px}#guide .zeg{min-height:0}}
 .terug{display:flex;align-items:center;gap:12px;margin-bottom:16px}.view .terug h2{margin:0;font-size:26px}.terug .rond{background:var(--paneel)}
 /* logica: rust op de kaart, duidelijke knoppen */
 .gekozen-bak #status{display:none}.gekozen-bak #locate{grid-column:2}

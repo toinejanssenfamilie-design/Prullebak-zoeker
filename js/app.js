@@ -193,7 +193,7 @@
   function toggleSaved(b) {
     const i = store.saved.indexOf(b.id);
     if (i < 0) store.saved.push(b.id); else store.saved.splice(i, 1);
-    save(); toast(i < 0 ? 'Bewaard. Je vindt hem bij Dichtbij.' : 'Niet meer bewaard.');
+    save(); if (i < 0) navigator.storage?.persist?.().catch(() => {}); toast(i < 0 ? 'Bewaard. Je vindt hem bij Dichtbij.' : 'Niet meer bewaard.');
   }
   function next(b) {
     if (!order.length) order = nearest(from() || b, filter, 12).map(x => x.b);
@@ -206,7 +206,8 @@
   }
   const binUrl = b => location.origin + location.pathname + '#bak=' + b.id;
   async function send(text, url) {
-    if (navigator.share) { try { await navigator.share({ text, url }); } catch { /* afgebroken */ } } else copy(`${text} ${url}`, 'Gekopieerd. Plak het in een bericht.');
+    if (navigator.share) { try { return await navigator.share({ text, url }); } catch (e) { if (e.name === 'AbortError') return; } }
+    return copy(`${text} ${url}`, 'Gekopieerd. Plak het in een bericht.');
   }
   const share = b => send(`Hier staat een ${typeName(b).toLowerCase()}:`, binUrl(b));
   const noteUrl = p => `https://www.openstreetmap.org/note/new#map=19/${p.lat.toFixed(5)}/${p.lon.toFixed(5)}`;
@@ -221,10 +222,12 @@
 
   // ---------- locatie ----------
   const GEO = { 1: 'Geen toestemming voor je locatie. Zet locatie aan voor je browser, bij Instellingen van je telefoon.', 2: 'Je locatie is nu niet te vinden. Probeer het buiten nog eens.', 3: 'Je locatie zoeken duurt te lang. Probeer het nog eens.' };
+  // Een website die opent in bijvoorbeeld Instagram: iPhone, maar geen echte browser en geen app op het beginscherm.
+  const inApp = /iPhone|iPad/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent) && !navigator.standalone;
   function locate() {
     if (me && Date.now() - me.at < 60000) return Promise.resolve(me);
     if (!navigator.geolocation) return Promise.reject(new Error('Je browser kan je locatie niet bepalen.'));
-    return new Promise((ok, no) => navigator.geolocation.getCurrentPosition(p => { place(p); watch(); ok(me); }, e => no(new Error(GEO[e.code] || GEO[2])), { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 }));
+    return new Promise((ok, no) => navigator.geolocation.getCurrentPosition(p => { place(p); watch(); ok(me); }, e => no(new Error(e.code === 1 && inApp ? 'Hier werkt je locatie niet. Open deze website in Safari.' : GEO[e.code] || GEO[2])), { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 }));
   }
   function watch() { if (watchId == null) watchId = navigator.geolocation.watchPosition(place, () => {}, { enableHighAccuracy: true, maximumAge: 2000 }); }
   // Bespaart batterij: stopt met meten als je de website niet ziet.
@@ -268,26 +271,32 @@
 
   // ---------- wijzer ----------
   let lock = null, compassOn = false, arrived = false, turn = 0, steer = null;
-  async function stayAwake() { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* mag niet */ } }
+  let starting = false;
+  async function stayAwake() { try { const l = await navigator.wakeLock?.request('screen'); if (guiding || starting) lock = l; else await l?.release(); } catch { /* mag niet */ } }
+  function letSleep() { lock?.release?.().catch(() => {}); lock = null; }
   function onCompass(e) {
     const deg = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
-    if (deg == null || isNaN(deg)) return;
-    heading = { deg: (deg + (screen.orientation?.angle || 0)) % 360 };
+    if (deg == null || isNaN(deg) || deg < 0 || e.webkitCompassAccuracy < 0) return;
+    heading = { deg: (deg + (screen.orientation?.angle ?? window.orientation ?? 0)) % 360 };
     if (guiding) updateGuide();
   }
   async function compass() {
     if (compassOn || typeof DeviceOrientationEvent === 'undefined') return;
     try {
-      if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return;
+      if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return 'nee';
       addEventListener('ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', onCompass); compassOn = true;
     } catch { /* geen kompas */ }
   }
   async function startGuide(b) {
-    const c = compass();   // iPhone vraagt dit alleen direct na een tik
+    if (starting) return; starting = true;
+    // iPhone staat kompas en 'scherm blijft aan' alleen toe direct na een tik. Dus allebei voor het wachten.
+    const c = compass(); stayAwake(); let asked, wrong;
     if (spot) clearSpot();
-    try { await c; await locate(); } catch (e) { return toast(e.message); }
-    if (chosen !== b) choose(b, true);
-    guiding = true; arrived = false; stayAwake(); $('toast').classList.remove('aan');
+    const t = $('card').querySelector('.hoofd span:last-child'); const label = t?.textContent; if (t && !me) t.textContent = 'Je locatie zoeken…';
+    try { asked = await c; await locate(); } catch (e) { wrong = e; }
+    starting = false; if (t) t.textContent = label;
+    if (wrong || chosen !== b || tab !== 'kaart') { letSleep(); return wrong && toast(wrong.message); }
+    guiding = true; arrived = false; $('toast').classList.remove('aan');
     const arrow = PARSER.parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.500 20.500 21a.7.7 0 0 1-1 .9L12 18l-7.500 3.900a.7.7 0 0 1-1-.9z"/></svg>', 'image/svg+xml').documentElement;
     $('guide').className = heading ? '' : 'zonder';
     $('guide').replaceChildren(
@@ -297,6 +306,7 @@
       el('div', { className: 'knoppen' }, btn('Weggegooid!', 'check', thrown, 'hoofd'), el('div', { className: 'rij' }, link(mapsName(), 'uit', mapsUrl(b)), btn('Naar kaart', 'kaart', () => { stopGuide(); show([me, b]); }))));
     $('guide').querySelector('.rij').style.marginTop = 0;
     $('guide').hidden = false; $('tabs').hidden = true; emit('guide', b); updateGuide();
+    if (asked === 'nee') toast('Je kompas staat uit. De pijl draait dan niet met je mee.');
   }
   function updateGuide() {
     const g = $('guide'), b = chosen; if (!b || !me) return;
@@ -311,7 +321,7 @@
     const say = here ? 'Je bent er. Kijk om je heen.' : !heading ? 'Loop een stukje. Dan wijst de pijl de goede kant op.' : via?.say || 'Volg de pijl. Let op het verkeer.', z = g.querySelector('.zeg');
     if (z.said !== say) { z.said = say; z.textContent = say; }   // niet vergelijken met de tekst: die kan vertaald zijn
   }
-  function stopGuide() { guiding = false; emit('guide', null); $('guide').hidden = true; $('tabs').hidden = false; lock?.release?.().catch(() => {}); lock = null; }
+  function stopGuide() { guiding = false; emit('guide', null); $('guide').hidden = true; $('tabs').hidden = false; letSleep(); }
   function thrown() {
     const b = chosen; store.log.push(Date.now()); save(); stopGuide(); home(); emit('thrown', b);
     const n = store.log.length; toast(n === 1 ? 'Top, je eerste! 🎉' : `Goed bezig! Al ${n} keer weggegooid 🎉`);
@@ -439,6 +449,15 @@
   map.on('moveend', draw); map.on('click', () => { hideResults(); $('q').blur(); });
   new ResizeObserver(() => { if (map.getSize().y !== $('map').clientHeight || map.getSize().x !== $('map').clientWidth) map.invalidateSize({ pan: false }); }).observe($('map'));
   addEventListener('hashchange', fromHash);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', theme);
+  // iPhone maakt de pagina niet kleiner als het toetsenbord opengaat. Dit geeft de vrije hoogte door aan style.css.
+  const vv = window.visualViewport, typing = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+  function keyboard() {
+    const k = innerHeight - vv.height * vv.scale, s = document.documentElement.style;
+    if (typing() && k > 100) { s.setProperty('--toets', Math.round(k) + 'px'); s.setProperty('--zicht', Math.round(vv.height * vv.scale) + 'px'); } else { s.removeProperty('--toets'); s.removeProperty('--zicht'); }
+  }
+  vv?.addEventListener('resize', keyboard);
+  addEventListener('focusout', () => setTimeout(() => { if (!typing()) { scrollTo(0, 0); if (vv) keyboard(); } }, 80));
   const startHash = location.hash;
   chips(); tabs(); home(); theme();
   const ready = load().then(() => { chips(); if (startHash) { history.replaceState(null, '', startHash); if (!fromHash()) draw(); } else draw(); if (tab !== 'kaart') render(); });
