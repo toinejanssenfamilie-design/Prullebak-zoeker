@@ -1,0 +1,35 @@
+/* stemknop in de wijzer */
+.stemknop{display:flex;align-items:center;gap:7px;flex:none;min-height:44px;margin-left:auto;padding:0 14px 0 10px;border:0;border-radius:22px;background:#ffffff24;color:#fff;font-size:16px;font-weight:650;white-space:nowrap}
+.stemknop[aria-pressed=true]{background:#fff;color:#0b4f3c}.stemknop:active{transform:scale(.97)}
+#guide .boven{gap:10px}#guide .boven>span:first-child{min-width:0;text-align:left;overflow-wrap:anywhere;hyphens:auto}
+.view .stemuitleg{margin:10px auto 0;font-size:15px}
+/* grotere letters: x-stem.js maakt van elke maat "maat x --letters" */
+:root[data-tekst=groot]{--letters:1.15;--tab:68px}
+:root[data-tekst=extra]{--letters:1.32;--tab:74px}
+[data-tekst] .knop span,[data-tekst] .item .t,[data-tekst] .keuze button,[data-tekst] h2,[data-tekst] h3,[data-tekst] .cijfers span{overflow-wrap:break-word;hyphens:auto;min-width:0}
+[data-tekst] #search{height:58px}[data-tekst] .veld{height:60px}
+[data-tekst] .leaflet-top{top:calc(130px + env(safe-area-inset-top))}
+[data-tekst] #stage .leaflet-control-attribution{font-size:12px}
+[data-tekst] .groep{font-size:17px}
+[data-tekst] #card .uitleg{font-size:calc(15px*var(--letters))!important}
+[data-tekst] #card{max-height:calc(100dvh - var(--tab) - var(--veilig) - 100px);overflow-y:auto;border-radius:26px}
+[data-tekst] .vier{grid-template-columns:1fr 1fr}[data-tekst] .vier .knop{flex-direction:row;gap:8px;min-height:50px;font-size:calc(14px*var(--letters));letter-spacing:0}
+[data-tekst=extra] .rij,[data-tekst=extra] .keuze,[data-tekst=extra] .keuze.twee{grid-template-columns:1fr}
+[data-tekst] .open{padding-left:14px}
+@media(max-width:480px){[data-tekst] #tabs button{font-size:14px;letter-spacing:-.01em}[data-tekst] .cijfers{gap:6px}[data-tekst] .cijfers div{padding-inline:4px}[data-tekst] .item .m{font-size:16px}}
+@media(max-width:360px){[data-tekst] .rij,[data-tekst] .keuze,[data-tekst] .keuze.twee{grid-template-columns:1fr}[data-tekst] #tabs button{font-size:13.5px}
+[data-tekst] .item{gap:10px;padding-inline:12px}[data-tekst] #guide .boven{font-size:17px}[data-tekst] .stemknop{font-size:16px;padding-inline:9px 12px}}
+[data-tekst] #guide{justify-content:flex-start}[data-tekst] #guide .knoppen{margin-top:auto}[data-tekst] #guide .pijl{width:min(46vw,26vh,280px);flex:none}[data-tekst] #guide .ver{font-size:clamp(48px,17vw,84px)}[data-tekst] #guide .zeg{min-height:0}
+@media(max-height:460px) and (orientation:landscape){[data-tekst]{--tab:52px!important}}
+@media(max-width:360px){[data-tekst] .kaartje h2{font-size:20px}[data-tekst] .kaartje .kop{gap:8px}[data-tekst] .kaartje .kop img{width:36px;height:36px}[data-tekst] #guide .boven{gap:7px}[data-tekst] #guide .boven>span:first-child{font-size:calc(16px);letter-spacing:-.01em}[data-tekst] .stemknop{gap:5px;padding-inline:8px 10px}[data-tekst] #q{font-size:calc(19px)}}
+@media(max-height:620px){[data-tekst] .gekozen-bak #locate{display:none}}
+/* meer contrast: alles uit de bestaande kleuren, dus goed in licht en donker */
+:root[data-contrast=hoog][data-contrast]{--grijs:var(--inkt);--lijn:var(--rand);--rand:var(--inkt);--licht:var(--paneel);--op-licht:var(--inkt);--vlak:var(--paneel)}
+[data-contrast=hoog] :is(.knop:not(.hoofd),.chip,.rond,.kaartje,.lijst,.leegvak,.keuze,.veld,#search,#results,#locate,#status,.item .bol,#tabs [aria-current] .i){box-shadow:inset 0 0 0 2px var(--inkt)}
+[data-contrast=hoog] .keuze button{text-decoration:none}[data-contrast=hoog] [aria-pressed=true]:is(.chip,.keuze button){text-decoration:underline;text-underline-offset:4px}
+[data-contrast=hoog] #tabs{border-top:2px solid var(--inkt)}[data-contrast=hoog] #tabs [aria-current]{text-decoration:underline;text-underline-offset:3px}
+[data-contrast=hoog] #q::placeholder,[data-contrast=hoog] .veld input::placeholder{color:var(--inkt);opacity:1}
+[data-contrast=hoog] #guide{background:#000}[data-contrast=hoog] #guide :is(.knop:not(.hoofd),.rond,.stemknop){background:#000;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+[data-contrast=hoog] #guide .stemknop[aria-pressed=true]{background:#fff;color:#000}[data-contrast=hoog] #guide .pijl{background:#000;box-shadow:inset 0 0 0 3px #fff}[data-contrast=hoog] #guide.er .pijl{background:#ffd23f}
+[data-contrast=hoog] #toast{background:#000;border:2px solid #fff}
+[data-contrast=hoog] .lijst>li+li{border-top-color:var(--inkt)}[data-contrast=hoog] #stage .leaflet-control-attribution{opacity:1}

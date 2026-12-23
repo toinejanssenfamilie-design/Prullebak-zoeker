@@ -1,0 +1,103 @@
+/* Uiterlijk van Prullenbak Zoeker. Laden na style.css.
+   Drie vaste afspraken:
+   1. Groene klep: elk scherm en elk bakkaartje heeft een gekleurde kop, zoals de klep van een bak.
+   2. Geel is gekozen of klaar. Groen is iets doen.
+   3. Knoppen hebben een onderrand en zakken in als je tikt. */
+:root{--r:20px;--rust:0 1px 2px #0b1f1814,0 3px 10px #0b1f180f;--zacht:0 1px 3px #0b1f1829,0 10px 26px #0b1f182e;--gekozen-rand:#14261f}
+:root[data-theme=dark]{--rust:none;--zacht:0 0 0 1px #ffffff14,0 10px 28px #0009;--gekozen-rand:transparent}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--rust:none;--zacht:0 0 0 1px #ffffff14,0 10px 28px #0009;--gekozen-rand:transparent}}
+
+/* letters */
+h2,h3,.knop,.chip,.keuze button,#tabs button,.meet b,.item b,.item .m,.cijfers b,#guide .ver,#guide .boven{font-family:var(--kopletter)}
+.meet b,.item .m,.cijfers b,#guide .ver{font-variant-numeric:tabular-nums}
+h2{font-size:var(--t5);line-height:1.15;font-weight:750;text-wrap:balance}
+h3{margin:30px 0 11px;font-size:var(--t4);line-height:1.25;font-weight:700}
+.item small,.kop p,#status{font-size:var(--t2);line-height:1.3}
+
+/* knoppen */
+.knop{border-radius:15px;box-shadow:inset 0 -3px var(--rand-licht);padding-bottom:11px;transition:transform .09s,box-shadow .09s}
+.knop.hoofd{border-radius:18px;box-shadow:inset 0 -4px var(--rand-actie);padding-bottom:12px;font-weight:700;letter-spacing:-.005em}
+.knop.hoofd.zweef{box-shadow:inset 0 -4px var(--rand-actie),0 8px 22px #0b1f1847}
+.knop:active,.knop.hoofd:active{transform:translateY(2px);box-shadow:inset 0 -1px var(--rand-actie)}
+.rond:active{transform:scale(.94)}
+
+/* gekozen is geel */
+.chip{color:var(--inkt);box-shadow:0 1px 2px #0b1f1829,0 3px 8px #0b1f1824}
+.chip[aria-pressed=true],.keuze [aria-pressed=true]{background:var(--geel);color:var(--op-geel);box-shadow:inset 0 0 0 1.5px var(--gekozen-rand)}
+.keuze{border-radius:17px;box-shadow:var(--rust)}
+#tabs{border-top:0;box-shadow:0 -1px 0 var(--lijn),0 -6px 18px #0b1f180f}
+#tabs button{font-size:var(--t1)}
+#tabs [aria-current]{color:var(--inkt);font-weight:750}
+#tabs [aria-current] .i{background:var(--geel);color:var(--op-geel);box-shadow:inset 0 0 0 1.5px var(--gekozen-rand)}
+
+/* zoekvakken */
+#search,.veld{border-radius:18px}
+.veld{position:relative;box-shadow:var(--zacht)}
+
+/* bakkaartje: de klep krijgt de kleur van de bak */
+.kaartje{--klep:var(--groen);--op-klep:#fff;position:relative;border-radius:24px}
+.kaartje:has(>.kop>img[src*=straat]){--klep:var(--straat)}
+.kaartje:has(>.kop>img[src*=container]){--klep:var(--container)}
+.kaartje:has(>.kop>img[src*=glas]){--klep:var(--glas);--op-klep:var(--op-glas)}
+.kaartje:has(>.kop>img[src*=papier]){--klep:var(--papier)}
+.kaartje:has(>.kop>img[src*=plastic]){--klep:var(--plastic)}
+.kaartje:has(>.kop>img[src*=onbekend]){--klep:var(--onbekend)}
+.kaartje::before{content:"";position:absolute;top:-7px;left:50%;width:76px;height:14px;margin-left:-38px;border-radius:7px 7px 0 0;background:var(--klep)}
+.kaartje>.kop{position:relative;margin:-16px -16px 0;gap:9px;padding:11px 14px 11px 16px;border-radius:24px 24px 0 0;background:var(--klep);color:var(--op-klep)}
+.kaartje>.kop img{width:46px;height:46px}
+.kaartje>.kop p{color:inherit}
+.kaartje>.kop .rond{background:#fff;color:#14261f}
+.kaartje>.kop .rond[aria-pressed=true]{color:#b3261e}.kaartje>.kop .rond[aria-pressed=true] svg{fill:currentColor}
+.kaartje>.kop .rond:focus-visible{outline-color:var(--op-klep)}
+.meet{margin:13px 2px 12px}.meet b{font-size:var(--t7);font-weight:750}
+.vier .knop{padding-bottom:8px}
+
+/* schermen: groene kop over de hele breedte */
+.view{background:var(--grond)}
+.view>h2:first-child,.view>.terug:first-child,.view>h2:first-child+.uitleg,.view>h2:first-child+.uitleg+.chipsrij{background:var(--groen);color:#fff;box-shadow:0 0 0 100vmax var(--groen);clip-path:inset(0 -100vmax -1px)}
+.view>h2:first-child,.view>.terug:first-child{clip-path:inset(-100vmax -100vmax -1px)}
+.view>h2:first-child{margin-bottom:0;padding-bottom:18px;font-size:var(--t6);letter-spacing:-.015em}
+.view>h2:first-child+.uitleg{margin-top:-13px;margin-bottom:16px;padding-bottom:38px;color:var(--op-kop)}
+.view>h2:first-child+.uitleg+.veld{margin-top:-43px}
+.view>h2:first-child+.uitleg+.chipsrij{margin-top:-40px;margin-bottom:16px;padding-bottom:16px}
+.view>.terug:first-child{margin-top:-6px;padding-bottom:14px}.view>.terug h2{font-size:var(--t5)}
+.view>.terug .rond{background:#fff;color:#14261f}
+.view>.terug .rond:focus-visible,.view>.chipsrij .chip:focus-visible{outline-color:var(--geel)}
+
+/* lijsten */
+.lijst,.leegvak{box-shadow:var(--rust)}
+.lijst>li+li{border-top:0;background:linear-gradient(var(--lijn),var(--lijn)) 69px 0/100% 1px no-repeat}
+.item{min-height:68px}.item b{line-height:1.3}
+.item .m{color:var(--actie)}
+.item[aria-expanded]::after{content:"";flex:none;width:9px;height:9px;margin:-5px 5px 0 0;border:solid var(--grijs);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);transition:transform .15s}
+.item[aria-expanded=true]::after{margin-top:5px;transform:rotate(225deg)}
+.item .bol{border-radius:12px}
+
+/* nog niets te zien */
+.leegvak{padding:24px 20px;color:var(--grijs);line-height:1.35}
+.leegvak::before{content:"";display:block;width:80px;height:93px;margin:0 auto 14px;background:url(../icons/icon-leeg.svg) center/contain no-repeat}
+h3+.leegvak{padding:18px 20px;background:none;box-shadow:none;border:2px dashed var(--rand)}h3+.leegvak::before{content:none}
+
+/* teller: drie kleine bakken met een gele klep */
+.cijfers{gap:16px;padding:15px 4px 0}
+.cijfers div{position:relative;padding:14px 6px 13px;border-radius:5px 5px 20px 20px}
+.cijfers div::before{content:"";position:absolute;top:-13px;left:-4px;right:-4px;height:11px;border-radius:6px 6px 3px 3px;background:var(--geel)}
+.cijfers b{font-size:var(--t7);font-weight:750}.cijfers span{font-size:var(--t2)}
+
+/* wijzer */
+#guide .boven{font-size:var(--t4)}
+#guide .rond{background:#fff;color:#14261f}
+#guide :focus-visible{outline-color:#ffd23f}
+#guide .pijl{position:relative;background:#0f6149;box-shadow:inset 0 0 0 3px #ffffff30}
+#guide .pijl::before{content:"";position:absolute;inset:11px;border-radius:50%;background:repeating-conic-gradient(from -.75deg,#ffffff80 0 1.5deg,#0000 1.5deg 15deg);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(closest-side,#0000 calc(100% - 9px),#000 calc(100% - 8px))}
+#guide .pijl svg{position:relative;width:56%;height:56%}
+#guide.er .pijl{background:#ffd23f;box-shadow:0 0 0 10px #ffd23f33}#guide.er .pijl::before{content:none}
+#guide .knop{background:#1d6650;box-shadow:inset 0 -3px #073a2c}
+#guide .knop.hoofd{background:#ffd23f;box-shadow:inset 0 -4px var(--rand-geel)}
+#guide .knop:active,#guide .knop.hoofd:active{box-shadow:none}
+#toast{border-radius:16px;border-color:#ffffff30}
+
+@media(max-width:340px){.kaartje>.kop{padding-inline:12px 10px}.kaartje>.kop h2{font-size:20px}.kaartje>.kop img{width:40px;height:40px}.kaartje>.kop .rond+.rond{margin-left:-2px}.view .item{gap:11px}}
+@media(max-height:620px){.kaartje{padding:12px}.kaartje>.kop{margin:-12px -12px 0;padding-block:8px}.meet{margin:9px 2px 8px}.meet b{font-size:var(--t6)}}
+@media(max-height:460px) and (orientation:landscape){#tabs button{gap:8px}.kaartje::before{content:none}#guide .pijl::before{inset:6px}}
+@media(forced-colors:active){.chip[aria-pressed=true],.keuze [aria-pressed=true],#tabs [aria-current] .i{outline:3px solid Highlight}}

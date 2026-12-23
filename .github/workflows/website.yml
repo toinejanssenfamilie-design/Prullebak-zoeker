@@ -5,34 +5,53 @@ on:
   schedule:
     - cron: '23 3 * * 1'
   workflow_dispatch:
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+    inputs:
+      noodrem:
+        description: 'NOODREM: wis de bewaarde app op alle telefoons (alleen als de app stuk is)'
+        type: boolean
+        default: false
+permissions: {}
 concurrency:
   group: pages
 jobs:
-  website:
+  bouwen:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - id: pages
         uses: actions/configure-pages@v5
+      - run: node scripts/test-bakken.mjs
       - run: node scripts/haal-bakken.mjs
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
-      - run: |
-          mkdir _site
-          cp -r index.html privacy.html style.css tokens.css manifest.webmanifest js icons vendor sw.js _site/
-          if [ -d data ]; then cp -r data _site/; fi
+      - run: node scripts/haal-plekken.mjs
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - run: node scripts/bouw.mjs _site
+        env:
+          NOODREM: ${{ inputs.noodrem }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+  online:
+    needs: bouwen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4

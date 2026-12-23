@@ -1,1 +1,83 @@
-{"name":"Prullenbak Zoeker","short_name":"Prullenbak","lang":"nl","start_url":"./","scope":"./","display":"standalone","background_color":"#0b4f3c","theme_color":"#0b4f3c","icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+ "name": "Prullenbak Zoeker",
+ "short_name": "Prullenbak",
+ "lang": "nl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0b4f3c",
+ "theme_color": "#0b4f3c",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "description": "Vind de dichtstbijzijnde prullenbak, glasbak of papierbak in Haarlem en omstreken.",
+ "categories": [
+  "utilities",
+  "navigation"
+ ],
+ "shortcuts": [
+  {
+   "name": "Dichtstbijzijnde prullenbak",
+   "short_name": "Prullenbak",
+   "url": "./?doe=zoek",
+   "icons": [
+    {
+     "src": "icons/kort-straat.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Dichtstbijzijnde glasbak",
+   "short_name": "Glasbak",
+   "url": "./?doe=glas",
+   "icons": [
+    {
+     "src": "icons/kort-glas.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Dichtstbijzijnde papierbak",
+   "short_name": "Papierbak",
+   "url": "./?doe=papier",
+   "icons": [
+    {
+     "src": "icons/kort-papier.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Waar hoort het afval?",
+   "short_name": "Afvalhulp",
+   "url": "./?doe=afval",
+   "icons": [
+    {
+     "src": "icons/kort-hulp.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  }
+ ]
+}

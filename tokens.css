@@ -4,9 +4,10 @@
   color-scheme: light;
   /* basis */
   --groen: #0b4f3c;  --op-groen: #ffffff;   /* kop en deksel van het paneel */
-  --paneel: #ffffff; --vlak: #eef3f0;       /* paneel; rustig vlak erin */
-  --inkt: #14261f;   --grijs: #52625b;      /* tekst; bijtekst */
-  --lijn: #ccd6d0;   --rand: #6f8078;       /* scheiding; rand van invoer en keuzes */
+  --paneel: #ffffff; --vlak: #edf3ef;       /* paneel; rustig vlak erin */
+  --grond: #e4eee8;                         /* achter de panelen op Dichtbij, Afvalhulp en Meer */
+  --inkt: #14261f;   --grijs: #4b5c54;      /* tekst; bijtekst */
+  --lijn: #d3dfd8;   --rand: #6f8078;       /* scheiding; rand van invoer en keuzes */
   --actie: #0a6b4c;  --op-actie: #ffffff;   /* hoofdknop, ook tekst op paneel */
   --link: #124f96;   --focus: #1b63b8;
   --rood: #b3261e;   --op-rood: #ffffff;
@@ -14,6 +15,8 @@
   --geel: #ffd23f;   --op-geel: #14261f;    /* gekozen bak, demo */
   --ik: #1769e0;                            /* eigen plek */
   --schaduw: 0 1px 5px #14261f4d;
+  --rand-actie: #064a34; --rand-licht: #b4dcc8; --rand-geel: #b88900;  /* onderkant van een knop */
+  --op-kop: #d3eadf;                        /* bijtekst op de groene kop */
   /* voorbeeldkaart; echte OSM-tegels gebruiken --kaart-filter */
   --kaart: #e6ebe4; --kaart-weg: #ffffff; --kaart-blok: #d8dfd8; --kaart-water: #a9cfe0; --kaart-park: #bddcb4;
   --kaart-filter: none;
@@ -24,14 +27,16 @@
   --speld: 48px;                            /* kaarticoon; het gekleurde vlak is dan 36px */
   --tik: 44px; --knop: 50px; --hoofdknop: 58px;
   --r-klein: 6px; --r-knop: 10px; --r-chip: 22px;
-  --letter: Overpass, system-ui, sans-serif;
+  --letter: -apple-system, system-ui, sans-serif;
+  --kopletter: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;  /* rond op de iPhone, geen download */
+  --t1: 13px; --t2: 15px; --t3: 17px; --t4: 19px; --t5: 23px; --t6: 29px; --t7: 36px;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
   color-scheme: dark;
-  --groen: #14694f;  --op-groen: #ffffff;
-  --paneel: #1a2b25; --vlak: #263a33;
+  --groen: #0f553f;  --op-groen: #ffffff;
+  --paneel: #1b2e27; --vlak: #284036; --grond: #0e1a15;
   --inkt: #edf4f0;   --grijs: #adbfb6;
-  --lijn: #3a5047;   --rand: #82978c;
+  --lijn: #334a40;   --rand: #82978c;
   --actie: #74d3aa;  --op-actie: #0d211a;
   --link: #9cc7ff;   --focus: #9cc7ff;
   --rood: #ffaea6;   --op-rood: #3b0a06;
@@ -39,15 +44,16 @@
   --geel: #ffd23f;   --op-geel: #14261f;
   --ik: #1769e0;
   --schaduw: 0 1px 5px #000000a6;
+  --rand-actie: #3b9b74; --rand-licht: #183429; --rand-geel: #b88900; --op-kop: #d3eadf;
   --kaart: #22312c; --kaart-weg: #4a5d55; --kaart-blok: #2c3d37; --kaart-water: #1d4a60; --kaart-park: #28513a;
   --kaart-filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.82) saturate(.7);
 } }
 :root[data-theme=dark] {
   color-scheme: dark;
-  --groen: #14694f;  --op-groen: #ffffff;
-  --paneel: #1a2b25; --vlak: #263a33;
+  --groen: #0f553f;  --op-groen: #ffffff;
+  --paneel: #1b2e27; --vlak: #284036; --grond: #0e1a15;
   --inkt: #edf4f0;   --grijs: #adbfb6;
-  --lijn: #3a5047;   --rand: #82978c;
+  --lijn: #334a40;   --rand: #82978c;
   --actie: #74d3aa;  --op-actie: #0d211a;
   --link: #9cc7ff;   --focus: #9cc7ff;
   --rood: #ffaea6;   --op-rood: #3b0a06;
@@ -55,6 +61,7 @@
   --geel: #ffd23f;   --op-geel: #14261f;
   --ik: #1769e0;
   --schaduw: 0 1px 5px #000000a6;
+  --rand-actie: #3b9b74; --rand-licht: #183429; --rand-geel: #b88900; --op-kop: #d3eadf;
   --kaart: #22312c; --kaart-weg: #4a5d55; --kaart-blok: #2c3d37; --kaart-water: #1d4a60; --kaart-park: #28513a;
   --kaart-filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.82) saturate(.7);
 }

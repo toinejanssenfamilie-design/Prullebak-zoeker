@@ -1,0 +1,27 @@
+/* Opruimrondje */
+.rondje>.knop.hoofd,.rondje-nu{margin-top:16px}.rondje>.knop{margin-top:14px}.rondje .uitleg.na{margin:14px 0 0}.rondje .let{margin:14px 0 0}
+.rondje .rij.een{grid-template-columns:1fr}.rondje .cijfers b{font-size:clamp(19px,6.2vw,28px);white-space:nowrap}.rondje .cijfers div{padding:14px 4px}
+.rondje .nr{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#c2185b;color:#fff;font-weight:700}
+.rondje .klaar .nr{background:var(--vlak);color:var(--grijs)}.rondje .klaar .t b{color:var(--grijs)}
+.rondje-loop{min-width:68px;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:var(--licht);color:var(--op-licht);font-weight:650}
+.rondje-stand{font-weight:650;margin-bottom:8px}
+.rondje progress{display:block;width:100%;height:14px;border:0;border-radius:7px;overflow:hidden;background:var(--lijn);-webkit-appearance:none;appearance:none}
+.rondje progress::-webkit-progress-bar{background:var(--lijn)}.rondje progress::-webkit-progress-value{background:var(--actie);border-radius:7px}.rondje progress::-moz-progress-bar{background:var(--actie)}
+.rondje-teller{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding:12px;border-radius:var(--r);background:var(--paneel);text-align:center}
+.rondje-teller .rond{width:64px;height:64px}.rondje-teller .rond:last-child{background:var(--actie);color:var(--op-actie)}
+.rondje-teller b{display:block;font-size:38px;line-height:1.1}.rondje-teller span:not(.i){color:var(--grijs)}
+.rondje-nu{padding:16px;border-radius:var(--r);background:var(--paneel)}.rondje-nu h3{margin:0 0 12px}
+.rondje-klaar{padding:22px;margin-bottom:12px;border-radius:var(--r);background:var(--paneel);text-align:center}.rondje-klaar h3{margin:8px 0 2px;font-size:24px}
+.rondje-klaar .i{margin:auto;width:60px;height:60px;padding:14px;border-radius:50%;background:#ffd23f;color:#14261f}.rondje-klaar .i svg{width:32px;height:32px}
+/* op de kaart */
+#rondjebalk{grid-column:1/-1;justify-self:center;display:flex;gap:8px;width:100%;max-width:560px}.gekozen-bak #rondjebalk{display:none}
+.rondje-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 14px;border:0;border-radius:18px;background:var(--paneel);box-shadow:var(--zacht);text-align:left}
+.rondje-open .i{color:var(--actie)}.rondje-open b,.rondje-open small{display:block;line-height:1.25}.rondje-open small{font-size:14px;color:var(--grijs)}
+.rondje-plus{display:flex;align-items:center;gap:5px;min-width:72px;min-height:44px;justify-content:center;padding:0 12px;border:0;border-radius:18px;background:#ffd23f;color:#14261f;font-size:18px}#rondjebalk .rondje-plus{box-shadow:var(--zacht)}
+#guide .boven .rondje-plus{margin:0 12px 0 auto}
+.rondje-terug{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin-top:10px;padding:0 14px;border:0;border-radius:14px;background:var(--vlak);text-align:left}.rondje-terug span:nth-child(2){flex:1}.rondje-terug b{color:var(--actie)}
+.rondje-stop{display:grid;place-items:center}.rondje-stop>span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:3px solid #fff;background:#c2185b;color:#fff;font-weight:700;font-size:15px;box-shadow:0 2px 7px #0006}
+.rondje-stop.nu>span{width:42px;height:42px;font-size:18px}.rondje-stop.klaar>span{background:#52625b}.rondje-stop .i,.rondje-stop .i svg{width:18px;height:18px}
+.rondje-start{display:grid;place-items:center}.rondje-start span{padding:2px 9px;border-radius:12px;background:#14261f;color:#fff;font-weight:650;font-size:13px;border:1px solid #fff}
+/* tijdens een rondje staan gewone bakken op de achtergrond */
+.met-rondje .groep,.met-rondje .pin:not(.gekozen){opacity:.45}

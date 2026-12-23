@@ -72,12 +72,26 @@
   }
 
   const AREA = { south: 52.30, west: 4.49, north: 52.46, east: 4.72 };   // Haarlem en omstreken
-  const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://ovp.dresel.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  // Eerst servers die gebruik door apps toestaan. overpass-api.de is vooral voor kaartenmakers: alleen de wekelijkse bouw gebruikt die, als laatste.
+  const SERVERS = ['https://overpass.private.coffee/api/interpreter', 'https://ovp.dresel.systems/api/interpreter'];
   const QUERY = `[out:json][timeout:60];nwr["amenity"~"^(waste_basket|waste_disposal|recycling)$"](${AREA.south},${AREA.west},${AREA.north},${AREA.east});out center tags;`;
 
-  // Compact: [lat, lon, soorten, osm-id, 1 = alleen voor bewoners, 1 = hondenpoepbak]
-  const pack = b => [+b.lat.toFixed(6), +b.lon.toFixed(6), b.types.join(','), b.key.slice(4), b.restricted ? 1 : 0, b.note === 'hond' ? 1 : 0];
-  const unpack = r => ({ lat: r[0], lon: r[1], types: r[2].split(','), id: r[3], restricted: !!r[4], dog: !!r[5] });
+  // Bronnen. Een letter in de rij zegt uit welke bron een bak komt; zonder letter is het OpenStreetMap.
+  const SOURCES = {
+    osm:       { code: '',  name: 'OpenStreetMap', credit: '© OpenStreetMap-bijdragers', licence: 'ODbL', url: 'https://www.openstreetmap.org/copyright' },
+    heemstede: { code: 'h', name: 'Gemeente Heemstede', credit: 'Gemeente Heemstede', licence: 'CC0', url: 'https://data.overheid.nl/dataset/7169-afvalbakken-gemeente-heemstede' },
+    bgt:       { code: 'b', name: 'BGT', credit: 'BGT, Kadaster (PDOK)', licence: 'CC0', url: 'https://api.pdok.nl/lv/bgt/ogc/v1' }
+  };
+  const BY_CODE = Object.fromEntries(Object.entries(SOURCES).map(([id, s]) => [s.code, id]));
+
+  // Compact: [lat, lon, soorten, id, 1 = alleen voor bewoners, 1 = hondenpoepbak]
+  // Bakken uit andere bronnen hebben er drie bij: [..., bronletter, 1 = mogelijk verouderd, jaar van registratie of 0]
+  const pack = b => {
+    const r = [+b.lat.toFixed(6), +b.lon.toFixed(6), b.types.join(','), b.key.slice(b.key.indexOf(':') + 1), b.restricted ? 1 : 0, b.note === 'hond' ? 1 : 0];
+    const code = SOURCES[b.source]?.code;
+    return code ? [...r, code, b.old ? 1 : 0, b.year || 0] : r;
+  };
+  const unpack = r => ({ lat: r[0], lon: r[1], types: r[2].split(','), id: r[3], restricted: !!r[4], dog: !!r[5], source: BY_CODE[r[6] || ''] || 'osm', old: !!r[7], year: r[8] || 0 });
 
   // Gegevens van buiten kunnen kapot of vervalst zijn. Alleen goede rijen blijven over, zodat een slechte rij de app niet stopt.
   const okRow = r => Array.isArray(r) && Number.isFinite(r[0]) && Number.isFinite(r[1]) &&
@@ -86,19 +100,32 @@
     typeof r[3] === 'string' && /^\w{1,12}\/\d{1,15}$/.test(r[3]);
   const clean = rows => Array.isArray(rows) ? rows.slice(0, 20000).filter(okRow) : [];
 
-  async function download(minimum) {
-    let last;
-    for (const url of SERVERS) {
-      try {
-        const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: QUERY }), signal: AbortSignal.timeout(70000) });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const d = await r.json();
-        const rows = clean((d.elements || []).map(fromOsm).filter(Boolean).map(pack));
-        if (d.remark || rows.length < minimum) throw new Error(d.remark || 'te weinig bakken: ' + rows.length);
-        return { date: d.osm3s?.timestamp_osm_base || new Date().toISOString(), bins: rows };
-      } catch (e) { last = new Error(url + ': ' + e.message); }
+  // Haalt OpenStreetMap op. Extra's voor de bouw: servers, headers, rounds (aantal rondes), wait (ms tussen rondes), check(lijst), log(tekst).
+  async function download(minimum, { servers = SERVERS, headers = {}, rounds = 1, wait = 30000, check, log = () => {} } = {}) {
+    const errors = {}, refused = new Set();
+    for (let round = 1; round <= rounds; round++) {
+      let pause = wait * round;
+      for (const url of servers) {
+        if (refused.has(url)) continue;
+        try {
+          const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: QUERY }), headers, signal: AbortSignal.timeout(70000) });
+          if (!r.ok) {
+            if (r.status >= 400 && r.status < 500 && r.status !== 429 && r.status !== 408) refused.add(url);   // nog eens vragen heeft dan geen zin
+            const after = Number(r.headers.get('retry-after')); if (after > 0) pause = Math.max(pause, Math.min(after, 180) * 1000);
+            throw new Error('HTTP ' + r.status);
+          }
+          const d = await r.json();
+          const rows = clean((d.elements || []).map(fromOsm).filter(Boolean).map(pack));
+          if (d.remark || rows.length < minimum) throw new Error(d.remark || 'te weinig bakken: ' + rows.length);
+          const list = { date: d.osm3s?.timestamp_osm_base || new Date().toISOString(), bins: rows };
+          check?.(list);
+          return list;
+        } catch (e) { errors[url] = e.message; log(`Ronde ${round}, ${url}: ${e.message}`); }
+      }
+      if (round === rounds || servers.every(u => refused.has(u))) break;
+      await new Promise(ok => setTimeout(ok, pause));
     }
-    throw last;
+    throw new Error(Object.entries(errors).map(e => e.join(': ')).join('; ') || 'geen server');
   }
-  root.PB = { TYPES, TYPE_IDS, AREA, distance, bearing, wind, formatDistance, fromOsm, pack, unpack, clean, download };
+  root.PB = { TYPES, TYPE_IDS, AREA, SOURCES, SERVERS, distance, bearing, wind, formatDistance, fromOsm, pack, unpack, clean, download };
 })(globalThis);

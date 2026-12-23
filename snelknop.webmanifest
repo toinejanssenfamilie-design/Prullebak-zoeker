@@ -1,0 +1,23 @@
+{
+ "id": "prullenbak-snelknop",
+ "name": "Dichtstbijzijnde prullenbak",
+ "short_name": "Zoek prullenbak",
+ "lang": "nl",
+ "start_url": "./?doe=zoek",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0b4f3c",
+ "theme_color": "#0b4f3c",
+ "icons": [
+  {
+   "src": "icons/snel-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/snel-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

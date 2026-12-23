@@ -1,0 +1,15 @@
+/* Nieuwe versie, geen internet en snelknop. De strook laat de bronvermelding van de kaart vrij. */
+#snel{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px 12px 0;pointer-events:none}
+#snel:not(:has(>:not([hidden]))){display:none}
+#results:not([hidden])~#snel{display:none}
+.snelpil{display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;margin:0;padding:6px 16px 6px 12px;border:0;border-radius:22px;box-shadow:var(--zacht);font-size:15.5px;font-weight:600;line-height:1.25;text-align:left}
+.snelpil.nieuw{pointer-events:auto;background:var(--actie);color:var(--op-actie)}.snelpil.nieuw:active{transform:scale(.97)}.snelpil.nieuw:disabled{opacity:.65}
+.snelpil.uit{background:var(--wacht-vlak);color:var(--inkt)}
+.snelvak{padding:16px;border-radius:var(--r);background:var(--paneel)}.snelvak p+p{margin-top:8px}.snelvak p+.knop{margin-top:16px}
+.snelstappen{margin:0 0 16px;padding-left:24px}.snelstappen li{padding:4px 0 4px 4px}.snelstappen li::marker{font-weight:700;color:var(--actie)}
+.snelrij{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.snelrij .knop{flex-direction:column;gap:4px;padding:8px 2px;font-size:14px}
+@media(max-width:340px){.snelrij .knop{font-size:12.5px}}
+/* Is er een bak gekozen, dan blijft de kaart vrij: geen knop en alleen een klein bericht rechts. */
+.gekozen-bak .snelpil.nieuw,.snelpil .kort,.gekozen-bak .snelpil .lang{display:none}.gekozen-bak .snelpil .kort{display:inline}
+.gekozen-bak #snel{margin-top:0;align-items:flex-end}.gekozen-bak .snelpil.uit{min-height:34px;font-size:14px}
+.tekst .knop.hoofd{margin-top:16px;color:var(--op-actie)}
