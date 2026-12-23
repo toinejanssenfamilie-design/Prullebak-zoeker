@@ -116,7 +116,7 @@
   }
 
   // ---------- Meer ----------
-  A.addMore(60, () => {
+  A.addMore(95, () => {
     const kop = el('b', { textContent: 'Zonder internet' }), sub = el('small', { textContent: 'Even kijken…' });
     versie().then(x => { sub.textContent = x ? `Klaar voor gebruik, behalve de kaartbeelden. Versie ${x.slice(0, 6)}` : 'Nog niet klaar. Open de app nog eens met internet.'; });
     return [el('h3', { textContent: 'Snel en zonder internet' }), el('ul', { className: 'lijst' },

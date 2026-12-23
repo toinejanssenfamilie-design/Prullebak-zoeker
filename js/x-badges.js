@@ -139,7 +139,7 @@
   function page(v) {
     const host = el('div'); chart(host); v.append(host);
     if (A.log.length) v.append(el('h3', { textContent: 'Per soort bak' }), ...kinds().filter(Boolean));
-    else v.append(el('div', { className: 'leegvak xb-leeg' }, el('p', { textContent: 'Hier komt je telling. Loop met Start naar een bak en tik daar op Weggegooid!' }), btn('Zoek een bak', 'gaan', () => A.find(), 'hoofd')));
+    else v.append(el('div', { className: 'leegvak xb-leeg' }, el('p', { textContent: 'Hier komt je telling. Loop naar een bak en tik daar op Weggegooid!' }), btn('Zoek een bak', 'gaan', () => A.find(), 'hoofd')));
     v.append(el('h3', { textContent: 'Badges' }), ...badges(), el('h3', { textContent: 'Jouw gegevens' }), el('p', { className: 'uitleg', textContent: 'Alles staat alleen op dit toestel. Per keer bewaren we de tijd en de soort bak, niet de plek.' }), dataPart());
   }
   const open = () => { A.go('meer'); A.openPage(NAME, page); };

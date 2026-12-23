@@ -11,28 +11,6 @@
 <link rel="stylesheet" href="css/x-stem.css"><script src="js/thema.js"></script><script src="js/x-taal.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
-<!--
-  VOOR DE MAKER: pas deze pagina aan zodra de app iets nieuws doet. Zet de zin er pas in als de functie echt online staat.
-
-  [x] CONTACT: vervang de tekst tussen [blokhaken] onder "Vragen" door een echt adres.
-  [ ] ROUTE VIA EEN ROUTEDIENST (locatie gaat dan van het toestel af). Zet bij "Je locatie":
-      "Vraag je een looproute, dan sturen we je plek en de plek van de bak naar [naam dienst]. Die dienst berekent de route en ziet ook je IP-adres. Lees het privacybeleid van [naam dienst]."
-      Haal dan bij "Kort" de zin "De app stuurt je precieze plek niet vanzelf door" weg.
-      Vraag het de gebruiker eerst, en zet de dienst in connect-src van index.html.
-  [ ] RONDJE LOPEN via een routedienst: dezelfde zin, met "je plek en alle bakken van je rondje".
-  [ ] EIGEN PLEKKEN BEWAREN (thuis, werk). Zet bij "Op je toestel":
-      "De plekken die je zelf bewaart, zoals thuis. Wie je telefoon kan openen, kan ze zien."
-      Haal dan bij "Je locatie" de zin "De app bewaart je locatie niet" weg.
-  [ ] BADGES, DOELEN OF RONDJES: "Je badges en rondjes staan alleen op je toestel."
-      Wordt de gelopen weg bewaard? Schrijf dat er dan bij.
-  [ ] STEM DIE VOORLEEST: "Je telefoon leest de tekst voor. Soms gebruikt je telefoon daarvoor een dienst van Apple of Google."
-  [ ] PRATEN TEGEN DE APP: "Je stem kan naar Apple of Google gaan om er tekst van te maken."
-  [ ] MELDEN BIJ DE GEMEENTE: "Je melding gaat naar [gemeente]. Daarin staan de plek van de bak en wat je zelf invult."
-  [ ] FOTO'S: "In een foto kan de plek en tijd verborgen zitten." Haal die gegevens er liefst eerst uit.
-  [ ] ANDERE KAART, LUCHTFOTO OF WEER: noem de dienst bij "Andere diensten" en zeg wat die ziet.
-  [ ] ACCOUNTS, EEN DATABASE OF BEZOEKCIJFERS: deze pagina klopt dan niet meer. Schrijf haar opnieuw en vraag hulp aan iemand die de privacywet (AVG) kent.
-  [ ] Pas onderaan de datum aan.
--->
 <body class="tekst"><article>
 <p><a href="./">Terug naar de kaart</a></p>
 <h1>Privacy</h1>
@@ -41,7 +19,7 @@
 <ul>
 <li>Geen account, geen advertenties, geen volgcookies.</li>
 <li>De maker van deze app krijgt je locatie niet.</li>
-<li>De app stuurt je precieze plek niet vanzelf door. Andere diensten zien soms wel ongeveer waar je kijkt. Hieronder lees je welke.</li>
+<li>Je precieze plek gaat alleen naar een andere dienst als je zelf om een route via straten vraagt en ja hebt gezegd. Andere diensten zien soms wel ongeveer waar je kijkt. Hieronder lees je welke.</li>
 </ul>
 
 <h2>Je locatie</h2>
@@ -53,13 +31,16 @@
 <p>Elke dienst waar de app iets ophaalt, ziet je IP-adres. Dat is het internetadres van je verbinding.</p>
 <ul>
 <li><b>GitHub</b> zet deze website online. GitHub bewaart IP-adressen van bezoekers voor de veiligheid. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Privacy bij GitHub</a></li>
-<li><b>OpenStreetMap</b> levert de kaart. Het ziet welk stuk kaart je bekijkt. Staat de kaart op jouw plek, dan is dat dus ongeveer waar je bent. <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">Privacy bij OpenStreetMap</a></li>
-<li><b>PDOK</b>, van de overheid, zoekt straten. Het krijgt wat je in de zoekbalk typt, ook terwijl je typt.</li>
-<li><b>Servers met gegevens van OpenStreetMap</b> (overpass-api.de, ovp.dresel.systems en overpass.private.coffee) gebruikt de app alleen als onze eigen lijst met bakken niet werkt. We vragen dan alle bakken in het hele gebied op. Je plek sturen we niet mee.</li>
+<li><b>OpenFreeMap</b> levert de kaart. Werkt die niet, dan komt de kaart van <b>OpenStreetMap</b>. Zo'n dienst ziet welk stuk kaart je bekijkt. Staat de kaart op jouw plek, dan is dat dus ongeveer waar je bent. <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">Privacy bij OpenStreetMap</a></li>
+<li><b>FOSSGIS</b>, een Duitse vereniging achter OpenStreetMap, berekent de route via straten. Dat gebeurt alleen als je dat wilt: we vragen het eerst. Daarna gaan je plek en de plek van de bak naar FOSSGIS als je op Loop hierheen tikt of een route vraagt. FOSSGIS bewaart aanvragen in een logboek. Uitzetten kan bij Instellingen. <a href="https://www.fossgis.de/datenschutzerkl%C3%A4rung/" target="_blank" rel="noopener">Privacy bij FOSSGIS</a></li>
+<li><b>PDOK</b>, van de overheid, zoekt straten. Het krijgt wat je in de zoekbalk typt, ook terwijl je typt. Tik je bij een melding op Zoek gemeente en straat, dan krijgt het de plek van de bak.</li>
+<li><b>Servers met gegevens van OpenStreetMap</b> (ovp.dresel.systems en overpass.private.coffee) gebruikt de app alleen als onze eigen lijst met bakken niet werkt. We vragen dan alle bakken in het hele gebied op. Je plek sturen we niet mee.</li>
 </ul>
 
 <h2>Als je zelf iets opent of deelt</h2>
 <ul>
+<li><b>Melden bij de gemeente:</b> de app verstuurt zelf niets. Je opent de site van de gemeente of kopieert de tekst.</li>
+<li><b>Stem:</b> de stem komt van je telefoon of browser. Soms gaat de gesproken zin daarvoor naar de maker daarvan.</li>
 <li><b>Kaarten:</b> Apple Kaarten of Google Maps krijgt de plek van de bak. Daarna gelden de regels van Apple of Google.</li>
 <li><b>Delen:</b> in de link staat welke bak het is, niet waar jij bent. Wie de link krijgt, kan wel denken dat je daar in de buurt was.</li>
 <li><b>Ontbreekt er een bak?</b> Dan opent OpenStreetMap op jouw precieze plek, als de app die weet. Je kunt de plek daar nog verschuiven. Plaats je een notitie, dan kan iedereen de tekst en de plek zien. Zet er dus geen naam of telefoonnummer in.</li>
@@ -70,11 +51,12 @@
 <p>Dit staat alleen in de browser op je eigen toestel:</p>
 <ul>
 <li>de bakken die je bewaart;</li>
-<li>de tijden waarop je op Weggegooid tikte;</li>
-<li>je keuze voor kleuren en kaarten-app;</li>
+<li>de tijden waarop je op Weggegooid tikte, en in welke soort bak;</li>
+<li>je badges en je opruimrondje. De weg die je loopt bewaren we niet;</li>
+<li>je instellingen, zoals kleuren, taal en kaarten-app;</li>
 <li>de app zelf en de lijst met bakken, zodat alles sneller opent.</li>
 </ul>
-<p>Alles wissen? Verwijder de gegevens van deze website in de instellingen van je browser. Wij kunnen dit niet zien en ook niet voor je terughalen.</p>
+<p>Alles wissen? Dat kan bij Meer, Jouw resultaten. Of verwijder de gegevens van deze website in de instellingen van je browser. Wij kunnen dit niet zien en ook niet voor je terughalen.</p>
 
 <h2>Vragen</h2>
 <p>Mail naar <a href="mailto:toinejanssenfamilie@gmail.com">toinejanssenfamilie@gmail.com</a>.</p>

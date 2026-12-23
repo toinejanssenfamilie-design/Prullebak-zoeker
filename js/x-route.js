@@ -95,7 +95,7 @@
       const d = el('dialog', { className: 'x-route-vraag', 'aria-labelledby': 'x-route-kop' },
         el('h2', { id: 'x-route-kop', textContent: 'Mag je plek naar de routedienst?' }),
         el('p', { textContent: 'Voor een route via straten sturen we je plek en de plek van de bak naar FOSSGIS, een Duitse vereniging achter OpenStreetMap.' }),
-        el('p', { textContent: 'Die ziet ook je IP-adres en bewaart aanvragen in een logboek. Dit gebeurt alleen als je zelf een route vraagt of op Start tikt. Uitzetten kan bij Meer.' }),
+        el('p', { textContent: 'Die ziet ook je IP-adres en bewaart aanvragen in een logboek. Dit gebeurt alleen als je zelf een route vraagt of op Loop hierheen tikt. Uitzetten kan bij Instellingen.' }),
         btn('Ja, maak de route', 'route', () => d.close('ja'), 'hoofd'), btn('Nee, liever niet', null, () => d.close('')));
       d.addEventListener('click', e => { if (e.target === d) d.close(''); });
       d.addEventListener('close', () => { const yes = d.returnValue === 'ja'; if (yes) { mem.v.ok = true; mem.save(); } d.remove(); done(yes); }, { once: true });

@@ -352,6 +352,7 @@
   function stopGuide() { guiding = false; emit('guide', null); $('guide').hidden = true; $('tabs').hidden = false; layers(); $('card').querySelector('.hoofd')?.focus({ preventScroll: true }); letSleep(); }
   function thrown() {
     const b = chosen; store.log.push(Date.now()); save(); stopGuide(); home(); emit('thrown', b);
+    if (document.querySelector('#xb-feest .xb-kaart')) return;   // een nieuwe badge is al feest genoeg
     const n = store.log.length; toast(n === 1 ? 'Top, je eerste! 🎉' : `Goed bezig! Al ${n} keer weggegooid 🎉`);
   }
 
