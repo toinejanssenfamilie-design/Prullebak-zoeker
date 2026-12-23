@@ -133,7 +133,7 @@
     if (away) { count = overview(farLayer, filter, groupColor(), filter === 'glas' ? '#14261f' : '#ffffff'); farDrawn = true; } else if (farDrawn) { farLayer.clear(); farDrawn = false; }
     if (!away) for (const b of bins) if ((b === chosen || fits(b)) && real.contains([b.lat, b.lon])) count++;
     if (map.gl) drawFast(); else drawPlain();
-    $('map').classList.toggle('bakken-zacht', binsSoft());
+    $('map').classList.toggle('bakken-zacht', binsSoft() && !binsGone());
     drawChosen();
     $('status').textContent = loadState || (!area.contains(map.getCenter()) ? 'Alleen Nederland' : count === 1 ? '1 bak in beeld' : count ? `${count} bakken in beeld` : 'Geen bakken hier. Zoom uit.'); $('status').classList.toggle('stil', /in beeld$/.test($('status').textContent));
   }
