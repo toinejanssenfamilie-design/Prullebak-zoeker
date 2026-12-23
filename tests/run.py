@@ -410,6 +410,24 @@ def kaart_tekent_tikt_schuift(t):
     soort(p, 'glas'); p.wait_for_timeout(300); t.zeg(punten(p)[0] < 60, 'andere soort kiezen laat de oude bakken staan')
 
 
+PLEKKEN = {'date': '2026-12-22T00:00:00Z', 'places': [[52.3819, 4.6294, 'wc', 'node/901', {'f': 'no', 'w': 'yes'}], [52.3872, 4.6369, 'water', 'node/902', {'f': 'no'}]]}
+@proef
+def plekken_knop_op_de_kaart(t):
+    p = t.open(); wacht_plek(t, p); p.route('**/data/plekken.json', lambda r: r.fulfill(json=PLEKKEN)); b = p.locator('#plek-knop'); b.wait_for(); b.click()
+    p.locator('#view [data-plek]').first.wait_for(); t.gelijk(p.locator('.plek-keuze button').all_inner_texts(), ['Toilet', 'Drinkwater'], 'soorten zonder plekken blijven staan'); t.keur(p, 'pagina plekken')
+    p.locator('.plek-keuze button', has_text='Drinkwater').click(); p.get_by_role('button', name='Bekijk op de kaart').click()
+    p.locator('#plek-balk').wait_for(); t.zeg(not b.is_visible(), 'knop staat over de balk'); t.keur(p, 'water op de kaart'); p.locator('#plek-balk button').click(); b.wait_for()
+    b.click(); knop(p, 'terug', p.locator('#view')).click(); b.wait_for(); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p); t.zeg(not b.is_visible(), 'knop staat in de weg bij een gekozen bak')
+
+
+@proef
+def bak_toevoegen(t):
+    p = t.open(init="window.__open = []; window.open = u => { window.__open.push(u); return null; }; navigator.clipboard.writeText = async x => { window.__kopie = x; };"); wacht_plek(t, p); b = p.locator('#bak-erbij'); b.click(); t.keur(p, 'bak toevoegen')
+    p.locator('[data-soort=glas]').click(); p.get_by_role('button', name='Kopieer en open de kaart').click(); t.wacht(p, 'window.__kopie', 'tekst niet gekopieerd'); t.gelijk(p.evaluate('__kopie'), 'Hier staat een glasbak.', 'tekst')
+    u = p.evaluate('__open[0]'); t.zeg(u.startswith('https://www.openstreetmap.org/note/new#map=19/52.38'), f'verkeerde kaart: {u}'); tab(p, 'Meer'); p.locator('#view').get_by_role('button', name=re.compile('Bak toevoegen')).click(); t.zeg(p.locator('.toevoeg-stappen').count(), 'Meer opent de pagina niet')
+    p = t.open(geo=None); p.locator('#bak-erbij').click(); t.lees(p, 'We weten niet waar je bent'); t.keur(p, 'bak toevoegen zonder locatie')
+
+
 # ---------- afspraken voor uitbreidingen ----------
 @proef
 def pbapp_afspraken(t):

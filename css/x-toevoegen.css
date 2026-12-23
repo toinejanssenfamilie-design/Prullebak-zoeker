@@ -1,0 +1,7 @@
+/* Bak toevoegen: knop op de kaart en de pagina */
+#bak-erbij{grid-row:1;grid-column:1;justify-self:start;display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 18px 4px 12px;border:0;border-radius:24px;background:var(--geel);color:var(--op-geel);font-family:var(--kopletter);font-weight:650;font-size:1rem;box-shadow:var(--zacht)}
+#bak-erbij .i,#bak-erbij .i svg{width:24px;height:24px}#bak-erbij:active{transform:scale(.97)}
+:is(.gekozen-bak,.plekken-aan) #bak-erbij{display:none}
+.toevoeg-stappen{list-style:none;margin:4px 0 16px;padding:14px;border-radius:20px;background:var(--paneel);display:grid;gap:14px}
+.toevoeg-stappen li{display:flex;gap:12px}.toevoeg-stappen li>div{min-width:0}.toevoeg-stappen small{display:block;margin-top:2px;font-size:0.882rem;color:var(--grijs)}.toevoeg-stappen small b{color:var(--inkt)}
+.toevoeg-stappen .nr{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--licht);color:var(--op-licht);font-weight:750}

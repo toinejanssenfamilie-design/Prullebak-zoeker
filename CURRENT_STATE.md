@@ -7,3 +7,4 @@ Versie 3. Live: https://toinejanssenfamilie-design.github.io/Prullebak-zoeker/
 - Testen: `python3 tests/run.py`. Engels nalopen: `node scripts/taal-lijst.mjs`.
 - Route via straten: FOSSGIS staat klein, niet-commercieel gebruik toe, hooguit 1 aanvraag per seconde. Bij veel bezoekers of verdienen aan de app: andere dienst zoeken.
 - Open: alles op een echte iPhone testen (kaart, kompas, vegen, stem). Zelf bakken toevoegen heeft een database nodig.
+- 23 dec 2026: twee knoppen op de kaart: `#plek-knop` (Toilet, water en meer, `x-plekken.js`) en `#bak-erbij` (Bak toevoegen, `x-toevoegen.js`: kopieert een tekst en opent een OpenStreetMap-notitie, verstuurt zelf niets). Soorten zonder plekken, zoals Statiegeld, worden weggelaten.

@@ -438,7 +438,7 @@
     v.append(el('h2', { textContent: 'Meer' }),
       ...moreOf(v, false),
       ...list('Help mee',
-        action('plus', 'Er ontbreekt een bak', 'Meld het op OpenStreetMap, voor iedereen zichtbaar', () => { const c = me || { lat: map.getCenter().lat, lon: map.getCenter().lng }; open(noteUrl(c), '_blank', 'noopener'); }),
+        action('plus', 'Bak toevoegen', 'Staat er ergens een bak die wij missen?', () => window.PBApp.addBin()),
         action('deel', 'Deel deze app', 'Stuur de link naar vrienden', () => send('Vind snel een prullenbak in Haarlem:', location.origin + location.pathname))),
       ...list('App',
         action('tandwiel', 'Instellingen', 'Kleuren, taal en route-app', () => openPage('Instellingen', viewSettings)),

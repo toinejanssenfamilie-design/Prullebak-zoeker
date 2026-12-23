@@ -3,7 +3,7 @@
   'use strict';
   const A = window.PBApp, { el, ic, btn, link, round, map } = A, $ = id => document.getElementById(id);
   const SOORT = {
-    wc:           { knop: 'Wc',           een: 'Openbare wc',    veel: 'Openbare wc’s',   hint: 'Openbaar toilet',              kleur: '#4b3fa8' },
+    wc:           { knop: 'Toilet',       een: 'Openbaar toilet', veel: 'Openbare toiletten', hint: 'Hier kun je naar de wc',              kleur: '#4b3fa8' },
     water:        { knop: 'Drinkwater',   een: 'Watertap',       veel: 'Watertappunten',  hint: 'Vul hier je flesje',           kleur: '#00758a' },
     textiel:      { knop: 'Textiel',      een: 'Textielbak',     veel: 'Textielbakken',   hint: 'Kleding en schoenen',          kleur: '#a3246b' },
     batterij:     { knop: 'Batterijen',   een: 'Inleverpunt',    veel: 'Inleverpunten',   hint: 'Batterijen of elektronica',    kleur: '#b3261e' },
@@ -35,6 +35,8 @@
       } catch { return false; } finally { bezig = null; }
     })();
   }
+  // Een soort waar we geen enkele plek van kennen laten we weg.
+  const soorten = () => Object.entries(SOORT).filter(([t]) => plekken ? van(t).length : t !== 'statiegeld');
   const van = t => (plekken || []).filter(p => p.types.includes(t));
   const dichtbij = (punt, t, n) => van(t).map(p => ({ p, d: PB.distance(punt, p) })).sort((a, b) => a.d - b.d).slice(0, n);
 
@@ -73,7 +75,7 @@
     });
   }
   function vul(fout) {
-    const keuze = el('div', { className: 'plek-keuze', role: 'group', 'aria-label': 'Kies een soort plek' }, Object.entries(SOORT).map(([t, s]) =>
+    const keuze = el('div', { className: 'plek-keuze', role: 'group', 'aria-label': 'Kies een soort plek' }, soorten().map(([t, s]) =>
       el('button', { type: 'button', 'aria-pressed': String(t === soort()), onclick: () => { kies(t); vul(); doos.querySelector('[aria-pressed=true]').focus({ preventScroll: true }); } }, beeld(t), el('span', { textContent: s.knop }))));
     const uit = [el('p', { className: 'uitleg', textContent: 'Wat zoek je?' }), keuze], punt = A.from, vak = (tekst, ...k) => el('div', { className: 'leegvak' }, el('p', { textContent: tekst }), ...k);
     if (!plekken) uit.push(fout ? vak('De lijst laden lukt nu niet.', btn('Probeer opnieuw', 'volgende', () => { vul(); laad().then(ok => vul(!ok)); }, 'hoofd')) : vak('Plekken laden…'));
@@ -98,6 +100,9 @@
 
   // ---------- op de kaart ----------
   const laag = A.mapLayer(), balk = el('div', { id: 'plek-balk', hidden: true }), kaartje = el('section', { id: 'plek-kaart', 'aria-label': 'Gekozen plek', hidden: true });
+  // De knop op de kaart, zodat je hier niet naar hoeft te zoeken.
+  $('top').append(el('button', { type: 'button', id: 'plek-knop', onclick: () => pagina() }, beeld('wc'), beeld('water'), el('span', { textContent: 'Toilet, water en meer' })));
+  document.body.classList.add('met-plekken');
   $('top').append(balk); $('bottom').append(kaartje);
   let actief = false, gekozen = null, volg = [];
   const hash = p => history.replaceState(null, '', p ? `#plek=${soort()}/${p.id}` : location.pathname + location.search);
@@ -127,7 +132,7 @@
   }
   function begin() {
     gekozen = null; volg = []; hash(null); document.body.classList.remove('plek-gekozen');
-    kaartje.replaceChildren(btn(`Dichtstbijzijnde ${S().een.toLowerCase().replace('openbare ', '')}`, 'gaan', async () => {
+    kaartje.replaceChildren(btn(`Dichtstbijzijnde ${S().een.toLowerCase().replace('openbaar ', '')}`, 'gaan', async () => {
       try {
         const punt = A.from || await A.locate();
         if (!A.inArea(punt)) return A.toast('Je bent buiten Haarlem en omstreken.');
@@ -187,7 +192,7 @@
     const p = van(m[1]).find(x => x.id === m[2]); if (p) opKaart(m[1], p); else A.toast('Deze plek staat niet meer in de lijst.');
   }
   A.ready.then(vanLink); addEventListener('hashchange', vanLink);
-  A.addMore(10, () => [el('h3', { textContent: 'Andere plekken' }), el('ul', { className: 'lijst' }, A.action('plekken', 'Wc, water, statiegeld en meer', 'Ook textiel, batterijen en de milieustraat', () => pagina()))]);
+  A.addMore(10, () => [el('h3', { textContent: 'Andere plekken' }), el('ul', { className: 'lijst' }, A.action('plekken', 'Toilet, water en meer', 'Ook textiel, batterijen en de milieustraat', () => pagina()))]);
   // Voor andere uitbreidingen: PBPlekken.open('batterij') opent de pagina met die soort gekozen.
   window.PBPlekken = { open: pagina, soorten: Object.keys(SOORT) };
 })();
