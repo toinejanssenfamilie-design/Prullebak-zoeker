@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://overpass-api.de https://ovp.dresel.systems https://overpass.private.coffee; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Prullenbak Zoeker Haarlem en omstreken</title>
+<meta name="description" content="Vind de dichtstbijzijnde prullenbak in Haarlem en omstreken.">
+<meta name="theme-color" content="#0b4f3c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Prullenbak Zoeker</h1><button id="help" type="button">Uitleg</button></header>
+<main>
+  <div id="map" aria-label="Kaart met prullenbakken"></div>
+  <div id="filters" role="group" aria-label="Kies een soort bak"></div>
+  <button id="locate" type="button" aria-label="Ga naar mijn plek"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
+</main>
+<section id="panel" aria-label="Zoeken"><div id="content"></div><p id="status" role="status"></p></section>
+<noscript>Zet JavaScript aan om de kaart te zien.</noscript>
+<script src="vendor/leaflet.js"></script>
+<script src="js/bakken.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+name: Website
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: node scripts/haal-bakken.mjs
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - run: |
+          mkdir _site
+          cp -r index.html privacy.html style.css tokens.css manifest.webmanifest js icons vendor _site/
+          if [ -d data ]; then cp -r data _site/; fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
