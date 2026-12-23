@@ -1,0 +1,265 @@
+"""Gereedschap voor run.py: site klaarzetten, server, nepdiensten, browser. Alleen Python en Playwright nodig."""
+import http.server, json, math, os, random, re, shutil, struct, subprocess, tempfile, threading, time, traceback, zlib
+from pathlib import Path
+from urllib.parse import urlparse, parse_qs, unquote
+
+HIER = Path(__file__).resolve().parent
+BASIS = '/Prullebak-zoeker/'          # net als op GitHub Pages: niet in de hoofdmap
+WACHT = int(os.environ.get('PB_WACHT', '12000'))   # hoogste wachttijd (ms); kost alleen tijd als iets fout is
+THUIS = (52.3813, 4.6368)
+
+# Diensten die de site mag gebruiken. Nieuwe dienst? Eerst het beleid nakijken, dan hier toevoegen.
+DIENSTEN = {'tiles.openfreemap.org', 'routing.openstreetmap.de', 'tile.openstreetmap.org', 'api.pdok.nl', 'overpass-api.de', 'ovp.dresel.systems', 'overpass.private.coffee'}
+CORS = {'Access-Control-Allow-Origin': '*'}
+
+
+# ---------- vaste gegevens ----------
+def maak_bakken():
+    r = random.Random(20)
+    m = lambda n, o: (round(THUIS[0] + n / 111195, 6), round(THUIS[1] + o / 111195 / math.cos(math.radians(THUIS[0])), 6))
+    rij = lambda n, o, t, i, bew=0, hond=0: [*m(n, o), t, i, bew, hond]
+    b = [rij(60, 20, 'straat', 'node/1'), rij(-90, 40, 'straat', 'node/2'), rij(10, 130, 'straat', 'node/3'), rij(150, -100, 'straat', 'way/4'),
+         rij(100, 90, 'glas', 'node/11'), rij(-160, 30, 'papier', 'node/12'), rij(40, -170, 'plastic', 'node/13'), rij(-60, -120, 'container', 'node/14'), rij(220, 60, 'glas,papier', 'node/15'),
+         rij(8, 5, 'straat', 'node/90', 0, 1),       # hondenpoep: heel dichtbij, mag nooit de dichtstbijzijnde zijn
+         rij(12, -9, 'container', 'node/91', 1, 0)]  # alleen bewoners: idem
+    soort = ['straat', 'straat', 'straat', 'glas', 'papier', 'plastic', 'container', 'onbekend', 'glas,papier']
+    for i in range(1500):
+        b.append([round(r.uniform(52.31, 52.45), 6), round(r.uniform(4.50, 4.71), 6), r.choice(soort), f'node/{1000 + i}', int(r.random() < .03), int(r.random() < .03)])
+    return b
+BAKKEN = maak_bakken()
+LIJST = {'date': '2026-12-22T21:21:12Z', 'bins': BAKKEN}
+STRAAT = {'type': 'weg', 'id': 'weg-1', 'weergavenaam': 'Kleverparkweg, Haarlem', 'centroide_ll': 'POINT(4.6300 52.3950)'}
+CODE = {'type': 'weg', 'id': 'weg-2', 'weergavenaam': '<img src=x onerror=alert(1)>, Haarlem', 'centroide_ll': 'POINT(4.6310 52.3950)'}
+VER = {'type': 'weg', 'id': 'weg-3', 'weergavenaam': 'Oudegracht, Utrecht', 'centroide_ll': 'POINT(5.1 52.09)'}
+
+
+def afstand(a, b):
+    r = math.radians; s = math.sin(r(b[0] - a[0]) / 2) ** 2 + math.cos(r(a[0])) * math.cos(r(b[0])) * math.sin(r(b[1] - a[1]) / 2) ** 2
+    return 2 * 6371000 * math.asin(math.sqrt(s))
+def richting(a, b):
+    r = math.radians; y = math.sin(r(b[1] - a[1])) * math.cos(r(b[0]))
+    x = math.cos(r(a[0])) * math.sin(r(b[0])) - math.sin(r(a[0])) * math.cos(r(b[0])) * math.cos(r(b[1] - a[1]))
+    return (math.degrees(math.atan2(y, x)) + 360) % 360
+def dichtst(p, soort='straat', n=1):
+    k = [b for b in BAKKEN if not b[4] and (b[5] if soort == 'hond' else not b[5] and (soort == 'alles' or soort in b[2].split(',')))]
+    return sorted(k, key=lambda b: afstand(p, b))[:n]
+
+
+def maak_tegel():
+    """Grijze tegel met straten, 256x256. Bewust zonder felle kleuren: dan vallen de bakken op."""
+    rijen = b''.join(b'\0' + bytes(v for x in range(256) for v in ((250, 250, 250) if x % 64 < 7 or y % 64 < 7 else (226, 226, 222))) for y in range(256))
+    stuk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    return b'\x89PNG\r\n\x1a\n' + stuk(b'IHDR', struct.pack('>IIBBBBB', 256, 256, 8, 2, 0, 0, 0)) + stuk(b'IDAT', zlib.compress(rijen, 9)) + stuk(b'IEND', b'')
+TEGEL = maak_tegel()
+
+
+# ---------- site klaarzetten zoals de workflow dat doet ----------
+def bouw(repo, doel):
+    """Voert de bouwstap uit .github/workflows uit op een kopie. Zo test je precies wat online komt."""
+    kopie = Path(doel) / 'repo'
+    shutil.copytree(repo, kopie, ignore=shutil.ignore_patterns('.git', 'node_modules', 'uitvoer', '__pycache__', '_site', 'data' if not (Path(repo) / 'data').is_dir() else ' '))
+    if (kopie / 'scripts/bouw.mjs').is_file():
+        u = subprocess.run(['node', 'scripts/bouw.mjs', '_site'], cwd=kopie, capture_output=True, text=True, timeout=90)
+        if u.returncode: raise RuntimeError('bouwen mislukt: ' + (u.stderr + u.stdout)[-600:])
+        return kopie / '_site'
+    for w in sorted((kopie / '.github/workflows').glob('*.y*ml')):
+        regels = w.read_text().splitlines()
+        for i, r in enumerate(regels):
+            m = re.match(r'(\s*)(?:- )?run: \|', r)
+            if not m: continue
+            blok = []
+            for s in regels[i + 1:]:
+                if s.strip() and len(s) - len(s.lstrip()) <= len(m[1]) + (2 if '- ' in r else 0): break
+                blok.append(s.strip())
+            if any('_site' in s for s in blok):
+                u = subprocess.run(['bash', '-e', '-c', '\n'.join(blok)], cwd=kopie, capture_output=True, text=True, timeout=60)
+                if u.returncode: raise RuntimeError('bouwstap van de workflow mislukt: ' + u.stderr[-400:])
+                return kopie / '_site'
+    raise RuntimeError('geen bouwstap met _site gevonden in .github/workflows')
+
+
+class Server:
+    """Eigen server op een vrije poort. Kent Range (nodig voor grote kaartbestanden) en onthoudt 404's."""
+    def __init__(self, map_):
+        self.mist = mist = []
+        class H(http.server.SimpleHTTPRequestHandler):
+            protocol_version = 'HTTP/1.1'
+            extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript', '.mjs': 'text/javascript', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.json': 'application/json', '.pbf': 'application/x-protobuf'}
+            def log_message(s, *a): pass
+            def do_GET(s):
+                pad = unquote(urlparse(s.path).path)
+                if pad == '/favicon.ico': return s.stuur(204, b'')
+                f = None
+                if pad.startswith(BASIS):
+                    rel = pad[len(BASIS):] or 'index.html'
+                    for basis in (Path(map_), HIER):
+                        if basis == HIER and not rel.startswith('data/'): continue   # tests/data vult ontbrekende databestanden aan
+                        k = (basis / rel).resolve()
+                        if k.is_dir(): k = k / 'index.html'
+                        if k.is_relative_to(basis.resolve()) and k.is_file(): f = k; break
+                    if not f and rel == 'data/bakken.json': return s.stuur(200, json.dumps(LIJST).encode(), 'application/json')
+                if not f: mist.append(pad); return s.stuur(404, b'weg')
+                d = f.read_bytes(); soort = s.guess_type(str(f)); m = re.match(r'bytes=(\d+)-(\d*)$', s.headers.get('Range', ''))
+                if m and int(m[1]) < len(d):
+                    a = int(m[1]); z = min(int(m[2] or len(d) - 1), len(d) - 1)
+                    return s.stuur(206, d[a:z + 1], soort, {'Content-Range': f'bytes {a}-{z}/{len(d)}'})
+                s.stuur(200, d, soort, {'Accept-Ranges': 'bytes'})
+            def stuur(s, code, d, soort='text/plain', extra={}):
+                try:
+                    s.send_response(code); s.send_header('Content-Type', soort); s.send_header('Content-Length', str(len(d)))
+                    for k, v in extra.items(): s.send_header(k, v)
+                    s.end_headers(); s.wfile.write(d)
+                except (BrokenPipeError, ConnectionResetError): pass
+        class S(http.server.ThreadingHTTPServer):
+            daemon_threads = True
+            def handle_error(s, *a): pass
+        self.s = S(('127.0.0.1', 0), H)
+        self.poort = self.s.server_address[1]; self.url = f'http://127.0.0.1:{self.poort}{BASIS}'
+        threading.Thread(target=self.s.serve_forever, kwargs={'poll_interval': .05}, daemon=True).start()
+    def stop(self): self.s.shutdown(); self.s.server_close()
+
+
+# ---------- in de pagina, voor alles anders ----------
+STUBS = r"""(() => {
+  window.__t = { open: [], share: [], copy: [], tril: 0 };
+  window.open = (u) => { __t.open.push(String(u)); return null; };
+  if (!%(geen_delen)s) Object.defineProperty(navigator, 'share', { configurable: true, value: async d => { __t.share.push({ ...d }); } });
+  else Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { __t.copy.push(t); }, readText: async () => '' } });
+  Object.defineProperty(navigator, 'vibrate', { configurable: true, value: () => { __t.tril++; return true; } });
+})();"""
+# Locatie die de test zelf bestuurt: __geo.geef(lat, lon, {accuracy, speed, heading}) of __geo.fout(code)
+GEO = r"""(() => {
+  const vraag = [], volg = new Map(); let nr = 0;
+  const maak = (lat, lon, x = {}) => ({ timestamp: Date.now(), coords: { latitude: lat, longitude: lon, accuracy: 6, altitude: null, altitudeAccuracy: null, speed: null, heading: null, ...x } });
+  window.__geo = { get vragen() { return vraag.length; }, get volgers() { return volg.size; },
+    geef(lat, lon, x) { const p = maak(lat, lon, x); vraag.splice(0).forEach(v => v.ok(p)); volg.forEach(v => v.ok(p)); },
+    fout(code) { const e = { code, message: 'test', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }; vraag.splice(0).forEach(v => v.no?.(e)); volg.forEach(v => v.no?.(e)); } };
+  const geo = { getCurrentPosition(ok, no) { vraag.push({ ok, no }); }, watchPosition(ok, no) { volg.set(++nr, { ok, no }); return nr; }, clearWatch(i) { volg.delete(i); } };
+  Object.defineProperty(Navigator.prototype, 'geolocation', { configurable: true, get: () => %(geo)s });
+})();"""
+
+
+class Fout(AssertionError): pass
+
+class Proef:
+    """Een test: opent pagina's, verzamelt fouten en ruimt op."""
+    bekend_scherm, oud = [], set()
+    def __init__(self, browser, server, naam):
+        self.b, self.server, self.naam, self.fouten, self.ctx, self.paginas, self.mag = browser, server, naam, [], [], [], []
+        self.vast = []          # vastgehouden aanvragen (volgorde bepaalt de test)
+        self.gemeld, self.let_op, self.gekeurd = set(), [], 0
+
+    # --- controles
+    def zeg(self, ok, tekst):
+        if not ok and tekst not in self.fouten: self.fouten.append(tekst)
+        return bool(ok)
+    def gelijk(self, is_, moet, tekst): return self.zeg(is_ == moet, f'{tekst}: {is_!r}, verwacht {moet!r}')
+
+    # --- pagina openen
+    def open(self, w=390, h=760, geo=THUIS, eigen_geo=False, donker=False, ua=None, sw=False, data=LIJST, pdok=(STRAAT, CODE, VER), overpass=None, tegels=True,
+             init='', hash_='', pad='', rustig=True, geen_delen=False, rand=None, klaar=True, server=None, opslag=None, nauwkeurig=6):
+        """geo=None: geweigerd. eigen_geo: bestuur __geo. data: lijst, int (HTTP-code), str (letterlijk) of 'vast'. pdok: rij, int, str of 'vast'."""
+        server = server or self.server; g_ok = geo and not eigen_geo
+        c = self.b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=1, has_touch=True, is_mobile=True, locale='nl-NL', timezone_id='Europe/Amsterdam',
+            color_scheme='dark' if donker else 'light', reduced_motion='reduce' if rustig else 'no-preference', service_workers='allow' if sw else 'block',
+            permissions=['geolocation', 'accelerometer', 'gyroscope', 'magnetometer'] if g_ok else [], **({'geolocation': {'latitude': geo[0], 'longitude': geo[1], 'accuracy': nauwkeurig}} if g_ok else {}), **({'user_agent': ua} if ua else {}))
+        c.set_default_timeout(WACHT); self.ctx.append(c)
+        c.add_init_script(STUBS % {'geen_delen': str(geen_delen).lower()})
+        if eigen_geo: c.add_init_script(GEO % {'geo': 'undefined' if eigen_geo == 'geen' else 'geo'})
+        opslag = {'pb_x_welkom': '{"gezien":true}', **(opslag or {})}
+        if opslag: c.add_init_script(f"if (!sessionStorage.getItem('__o')) {{ sessionStorage.setItem('__o', 1); for (const [k, v] of Object.entries({json.dumps(opslag)})) localStorage.setItem(k, v); }}")
+        if init: c.add_init_script(init)
+        p = c.new_page(); p.pb = dict(w=w, h=h, boven=0, onder=0, naam=f'{w}x{h}' + (' donker' if donker else ''))
+        eigen = {'data': data, 'pdok': pdok, 'overpass': overpass, 'tegels': tegels}; p.nep = eigen
+
+        def antwoord(r, x, vorm=lambda x: x):
+            if x == 'vast': self.vast.append(r); return
+            if x == 'weg': return r.abort()
+            if isinstance(x, int): return r.fulfill(status=x, body='fout', headers=CORS)
+            if isinstance(x, str): return r.fulfill(body=x, content_type='application/json', headers=CORS)
+            return r.fulfill(json=vorm(x), headers=CORS)
+        def route(r):
+            u = r.request.url; d = urlparse(u)
+            try:
+                if d.hostname == '127.0.0.1':
+                    if d.path.endswith('/data/bakken.json') and not sw: return antwoord(r, eigen['data'])
+                    return r.continue_()
+                if d.scheme in ('data', 'blob'): return r.continue_()
+                if d.hostname not in DIENSTEN: self.zeg(False, f'onbekende dienst gebruikt: {d.scheme}://{d.hostname} ({r.request.resource_type})')
+                if 'pdok' in d.hostname:
+                    p.vraag = parse_qs(d.query).get('q', [''])[0]
+                    return antwoord(r, eigen['pdok'], lambda x: {'response': {'numFound': len(x), 'start': 0, 'docs': list(x)}})
+                if 'interpreter' in d.path: return antwoord(r, eigen['overpass'] if eigen['overpass'] is not None else 503)
+                if r.request.resource_type == 'image' or re.search(r'\.(png|jpe?g|webp)$', d.path): return r.fulfill(body=TEGEL, content_type='image/png', headers=CORS) if eigen['tegels'] else r.fulfill(status=503, body='', headers=CORS)
+                if d.path.endswith(('.pbf', '.mvt')): return r.fulfill(body=b'', content_type='application/x-protobuf', headers=CORS)
+                return r.fulfill(json={}, headers=CORS)
+            except Exception as e:
+                if 'closed' not in str(e) and 'handled' not in str(e): raise
+        c.route('**/*', route)
+        c.on('page', lambda q: self.luister(q))
+        self.luister(p)
+        if rand:
+            p.pb.update(boven=rand[0], onder=rand[1]); cdp = c.new_cdp_session(p); cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': rand[0], 'bottom': rand[1], 'topMax': rand[0], 'bottomMax': rand[1]}})
+        p.goto(server.url + pad + hash_, wait_until='load')
+        if klaar and not pad:
+            p.evaluate("Promise.race([PBApp.ready.then(() => 1), new Promise((_, no) => setTimeout(() => no(new Error('PBApp.ready komt niet')), %d))])" % WACHT)
+            self.welkom(p)
+        return p
+    def luister(self, p):
+        if p in self.paginas: return
+        self.paginas.append(p)
+        p.on('pageerror', lambda e: self.log('JavaScript-fout: ' + str(e)[:300]))
+        p.on('console', lambda m: self.log(f'console: {m.text[:300]}' + (f' ({m.location.get("url", "")[:90]})' if 'Failed to load' in m.text else '')) if m.type == 'error' else None)
+        def dia(d):
+            if d.type == 'alert': self.log('alert-venster: ' + d.message[:100])
+            d.dismiss()
+        p.on('dialog', dia)
+    def log(self, t):
+        if not any(re.search(m, t) for m in self.mag): self.zeg(False, t)
+    def welkom(self, p):
+        """Een eventueel welkomstvenster: eerst keuren, dan sluiten."""
+        for _ in range(8):
+            v = p.locator('dialog[open], [role=dialog]').filter(visible=True)
+            if not v.count(): return
+            if not self.gekeurd: self.keur(p, 'welkom')
+            k = v.first.get_by_role('button', name=re.compile(r'sluit|overslaan|begrepen|aan de slag|niet nu|later|klaar|verder|volgende|begin|oké', re.I)).filter(visible=True)
+            if not k.count(): return self.zeg(False, 'venster bij de start heeft geen knop om het te sluiten')
+            k.first.click(); p.wait_for_timeout(80)
+
+    def sluit_melding(self, p):
+        """Sluit een losse melding (bijvoorbeeld een nieuwe badge) die over de knoppen ligt."""
+        p.wait_for_timeout(60); p.evaluate("[...document.querySelectorAll('button[aria-label^=Sluit]')].filter(b => b.checkVisibility() && !b.closest('#card,#view,#guide,#map,dialog,[role=dialog]')).forEach(b => b.click())"); p.wait_for_timeout(30)
+
+    # --- hulpjes
+    def keur(self, p, waar):
+        self.gekeurd += 1
+        for f in p.evaluate((HIER / 'keur.js').read_text(), {k: p.pb[k] for k in ('w', 'h', 'boven', 'onder')}):
+            x = f'[{p.pb["naam"]}, {waar}] {f}'; bekend = [u for m, u in self.bekend_scherm if re.search(m, x)]
+            if bekend: self.oud.update(bekend)
+            elif f in self.gemeld: pass          # dezelfde fout op een volgend scherm: een keer noemen is genoeg
+            else: self.gemeld.add(f); (self.let_op.append(x) if f.startswith('LET OP') else self.zeg(False, x))
+    def wacht(self, p, js, tekst, arg=None, ms=None):
+        # Zelf herhalen: wait_for_function gebruikt soms eval in de pagina en dat verbiedt onze CSP.
+        eind = time.time() + (ms or WACHT) / 1000
+        while True:
+            try:
+                if p.evaluate(js, arg): return True
+            except Exception as e:
+                if not re.search('context was destroyed|navigat', str(e)): raise
+            if time.time() > eind: return self.zeg(False, tekst)
+            p.wait_for_timeout(40)
+    def lees(self, p, tekst, waar=None, ms=None):
+        """Wacht tot deze tekst (regex) te lezen is."""
+        return self.wacht(p, "t => new RegExp(t, 'i').test([...document.body.children].filter(e => e.checkVisibility()).map(e => e.innerText).join('\\n'))", waar or f'tekst niet gezien: {tekst}', tekst, ms)
+    def einde(self):
+        for r in self.vast:
+            try: r.abort()
+            except Exception: pass
+        for c in self.ctx:
+            try: c.close()
+            except Exception: pass
+    def foto(self, map_):
+        for i, p in enumerate(self.paginas):
+            try: p.screenshot(path=str(Path(map_) / f'{self.naam}{"-" + str(i) if i else ""}.png'), timeout=4000)
+            except Exception: pass

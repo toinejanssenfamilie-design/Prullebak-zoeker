@@ -17,7 +17,7 @@
   const echt = ios ? 'Safari' : android ? 'Chrome' : 'je browser';
 
   // app.js haalt #bak= even weg tijdens het laden. Daarom ook kijken zodra de bakken er zijn.
-  const isBak = u => /#bak=/.test(decodeURI(u || ''));
+  const isBak = u => /#bak(=|%3D)/i.test(u || '');
   let gedeeld = false;
   try { gedeeld = isBak(location.hash) || isBak(performance.getEntriesByType('navigation')[0]?.name); } catch { /* onbekend */ }
   addEventListener('hashchange', () => { if (isBak(location.hash)) { gedeeld = true; tipWeg(); } });

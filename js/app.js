@@ -442,8 +442,7 @@
       ...list('App',
         action('tandwiel', 'Instellingen', 'Kleuren, taal en route-app', () => openPage('Instellingen', viewSettings)),
         action('telefoon', 'Zet op je beginscherm', ios ? 'Tik in Safari op delen, dan op Zet op beginscherm' : 'Open het menu van je browser en kies App installeren', () => window.PBApp.installeer ? window.PBApp.installeer() : toast(ios ? 'Tik in Safari op de deelknop en kies Zet op beginscherm.' : 'Open het menu van je browser en kies App installeren.')),
-        action('slot', 'Privacy', 'Wat er met je locatie gebeurt', 'privacy.html'),
-        action('deel', 'Contact', 'toinejanssenfamilie@gmail.com', 'mailto:toinejanssenfamilie@gmail.com')),
+        action('slot', 'Privacy en contact', 'Wat er met je locatie gebeurt, en ons mailadres', 'privacy.html')),
       el('p', { className: 'uitleg', textContent: `${bins.length} bakken in Haarlem en omstreken, uit OpenStreetMap${dataDate ? ', bijgewerkt op ' + dataDate : ''}. Er kunnen bakken ontbreken of weg zijn.` }));
     v.lastChild.style.marginTop = '18px';
   }

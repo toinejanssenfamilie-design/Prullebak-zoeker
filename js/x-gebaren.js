@@ -188,9 +188,10 @@
     else if (laag === 'melding') sluitMelding();
     else if (laag === 'bak') { A.home(); vandaan = ''; if (terugNaar) A.go(terugNaar); }
   }
+  const adresHash = () => { try { return decodeURIComponent(location.hash); } catch { return location.hash; } };   // een kapotte link mag niets stoppen
   const zet = (nieuw, url) => { try { history[nieuw ? 'pushState' : 'replaceState']({ pbg: pos }, '', url || location.href); return true; } catch { return false; } };   // Safari staat maar 100 keer per halve minuut toe
   function adres() {
-    const wil = A.chosen ? '#bak=' + A.chosen.id : '', is = decodeURIComponent(location.hash);
+    const wil = A.chosen ? '#bak=' + A.chosen.id : '', is = adresHash();
     if (is !== wil && (!is || is.startsWith('#bak='))) zet(false, location.pathname + location.search + wil);
   }
   function bijwerken() {
@@ -221,7 +222,7 @@
     bijwerken();
   });
   // De juiste bak staat al open: dan niet opnieuw openen.
-  addEventListener('hashchange', e => { if (A.chosen && decodeURIComponent(location.hash) === '#bak=' + A.chosen.id) e.stopImmediatePropagation(); }, true);
+  addEventListener('hashchange', e => { if (A.chosen && adresHash() === '#bak=' + A.chosen.id) e.stopImmediatePropagation(); }, true);
 
   // ---------- alles volgen ----------
   const weggehaald = (l, doel) => l.filter(m => m.target === doel).flatMap(m => [...m.removedNodes]).filter(n => n.nodeType === 1 && !n.isConnected);
