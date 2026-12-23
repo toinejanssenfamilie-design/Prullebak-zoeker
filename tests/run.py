@@ -24,7 +24,7 @@ from playwright.sync_api import sync_playwright
 # Alle teksten waar de proeven op klikken of naar kijken. Verandert een knop? Pas het hier aan.
 N = dict(
     dichtst=r'^Dichtstbijzijnde', start=r'^Loop hierheen', volgende=r'^Volgende', delen=r'^Delen', fout=r'^Melden', bewaar=r'^Bewaren', bewaard=r'^Niet meer bewaren', sluit=r'^Sluiten', terug=r'^Terug',
-    weg=r'^Weggegooid', stop=r'^Stop', mijn_plek=r'^Ga naar mijn plek', wis=r'^Zoeken wissen', gebruik_plek=r'^Gebruik mijn locatie', opnieuw=r'^Probeer opnieuw', instellingen=r'^Instellingen', donker=r'^Donker', licht=r'^Licht', auto=r'^Automatisch')
+    weg=r'^Weggegooid', stop=r'^Stop', mijn_plek=r'^Ga naar mijn plek', wis=r'^Zoeken wissen', gebruik_plek=r'^Gebruik mijn locatie', opnieuw=r'^Probeer opnieuw', instellingen=r'^Alle instellingen', donker=r'^Donker', licht=r'^Licht', auto=r'^Automatisch')
 SOORT = dict(straat='Prullenbakken', glas='Glas', papier='Papier', plastic='Plastic en blik', container='Restafval', hond='Hondenpoep', alles='Alles')
 # Teksten die je moet kunnen lezen (regex, hoofdletters maken niet uit).
 Z = dict(geen_ja='Geen toestemming', niet_gevonden='niet te vinden', te_lang='te lang', geen_gps='kan je locatie niet bepalen', bezig='locatie zoeken', buiten='buiten Nederland', buiten_lijst='buiten Nederland', in_beeld=r'bak(ken)? in beeld|Geen bakken', laden='laden', laden_fout='laden lukt nu niet',
@@ -431,7 +431,7 @@ def heel_nederland(t):
 
 @proef
 def andere_plekken(t):
-    p = t.open(); wacht_plek(t, p); tab(p, 'Meer'); k = p.locator('.plek-keuze button'); t.gelijk(k.all_inner_texts(), ['Toilet', 'Drinkwater', 'Textiel', 'Batterijen', 'Milieustraat'], 'soorten zonder plekken blijven staan')
+    p = t.open(); wacht_plek(t, p); tab(p, 'Meer'); k = p.locator('.plek-keuze button'); t.gelijk(k.all_inner_texts(), ['Drinkwater', 'Textiel', 'Batterijen', 'Milieustraat'], 'soorten zonder plekken blijven staan')
     k.filter(has_text='Drinkwater').click(); p.locator('#view [data-plek]').first.wait_for(); t.keur(p, 'pagina plekken'); p.get_by_role('button', name='Bekijk op de kaart').click()
     p.locator('#plek-balk').wait_for(); t.zeg(not p.locator('#kiesrij').is_visible(), 'schakelaar staat over de balk'); t.keur(p, 'water op de kaart'); p.locator('#plek-balk button').click(); p.locator('#kiesrij').wait_for()
 
@@ -466,6 +466,15 @@ def account(t):
     t.mens['account']['bewaard'] = ['node/2']; p.reload(); t.wacht(p, "JSON.parse(localStorage.getItem('pb_v2')).saved.join() === 'node/2'", 'elders weggehaalde bak komt terug')
     tab(p, 'Meer'); v.get_by_role('button', name=re.compile('^Account')).click(); t.lees(p, 'Test Persoon'); t.lees(p, 'Alles is bijgewerkt'); t.keur(p, 'account'); v.get_by_role('button', name='Verwijder mijn account').click(); t.keur(p, 'account verwijderen'); v.get_by_role('button', name='Ja, verwijder mijn account').click(); t.lees(p, 'Je account is verwijderd'); t.gelijk(t.mens['account'], None, 'account weg'); t.zeg(p.evaluate("!localStorage.getItem('pb_x_sessie') && PBApp.log.length === 2"), 'uitgelogd, toestel houdt gegevens')
     t.mens['weiger'] = True; v.get_by_role('button', name='Inloggen').click(); v.get_by_role('button', name='Ga verder met Google').click(); t.lees(p, 'Inloggen is niet gelukt')
+
+
+@proef
+def nieuwe_instellingen(t):
+    data = {'date': '2026-12-22T00:00:00Z', 'bins': [[THUIS[0] + .0001, THUIS[1], 'straat', 'bgt/7', 0, 0, 'b', 1, 2012], [THUIS[0] + .0009, THUIS[1], 'straat', 'node/8', 0, 0]], 'places': []}
+    p = t.open(data=data); wacht_plek(t, p); t.zeg(p.evaluate("PBApp.nearest(PBApp.me, 'straat', 5).length") == 2 or p.evaluate("PBApp.bins.some(b => b.old)"), 'proefbak niet oud'); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'bgt/7')
+    tab(p, 'Meer'); v = p.locator('#view'); knop(p, 'instellingen', v).click(); t.keur(p, 'instellingen nieuw'); s = v.get_by_role('switch', name=re.compile('Oude bakken')); s.click(); t.gelijk(v.get_by_role('switch', name=re.compile('Oude bakken')).get_attribute('aria-checked'), 'false', 'schakelaar')
+    v.get_by_role('group', name='Straatnamen').get_by_role('button', name='Groot').click(); v.get_by_role('group', name='Begin met').get_by_role('button', name='Toiletten').click(); tab(p, 'Kaart'); knop(p, 'sluit', kaartje(p)).click(); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/8', 'oude bak wordt nog gekozen')
+    p.goto(p.url.split('#')[0]); t.wacht(p, "document.body.classList.contains('wc-aan')", 'begint niet met toiletten'); tab(p, 'Meer'); t.keur(p, 'meer nieuw'); p.locator('#view').get_by_role('button', name=re.compile('Jouw resultaten')).click(); t.keur(p, 'resultaten')
 
 
 # ---------- afspraken voor uitbreidingen ----------

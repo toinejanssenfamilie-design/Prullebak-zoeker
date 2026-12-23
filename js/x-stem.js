@@ -191,7 +191,9 @@
   A.addMore(80, () => [
     ...(kan ? [...keuze('Stem in de route', v.stem, [[false, 'Uit'], [true, 'Aan']], w => { if (w === v.stem) return; if (zet(w) && w) zeg('De stem staat aan.'); }, 'stemkeuze'),
       el('p', { className: 'uitleg stemuitleg', textContent: 'Zegt hoe ver de bak is en aan welke kant. Hoor je niets? Zet het geluid harder en de stille stand uit.' })]
-      : [el('h3', { textContent: 'Stem in de route' }), el('p', { className: 'uitleg stemuitleg', textContent: 'Deze browser kan niet voorlezen.' })]),
+      : [el('h3', { textContent: 'Stem in de route' }), el('p', { className: 'uitleg stemuitleg', textContent: 'Deze browser kan niet voorlezen.' })])
+  ]);
+  A.addMore(87, () => [
     ...keuze('Grootte van de letters', v.tekst, [['gewoon', 'Gewoon'], ['groot', 'Groot'], ['extra', 'Extra groot']], w => { v.tekst = w; bewaar(); weergave(); }),
     ...keuze('Contrast', v.contrast, [['auto', 'Automatisch'], ['gewoon', 'Gewoon'], ['hoog', 'Hoog']], w => { v.contrast = w; bewaar(); weergave(); })
   ]);

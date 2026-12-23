@@ -92,7 +92,7 @@
     },
     _straks(f) { if (this._klaar) f(); else this._rij.push(f); },
     _stijl() {
-      const lagen = PBStijl.maak(donker()), leeg = { type: 'FeatureCollection', features: [] };
+      const lagen = PBStijl.maak(donker(), this.o.namen), leeg = { type: 'FeatureCollection', features: [] };
       return { version: 8, sources: { ofm: { type: 'vector', url: TEGELS }, [IDEE]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 66, clusterMaxZoom: 16, maxzoom: 18, tolerance: 0 },
         [OVER]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 104, clusterMaxZoom: DICHT, maxzoom: DICHT + 1, clusterProperties: { n: ['+', ['get', 'n']] } } },
         transition: { duration: rustig() ? 0 : 250, delay: 0 },
@@ -111,6 +111,7 @@
         { id: 'over-tekst', type: 'symbol', source: OVER, maxzoom: DICHT, layout: { 'text-field': ['case', ['<', n, 1000], ['to-string', n], ['<', n, 9950], ['concat', ['number-format', ['/', n, 1000], { locale: 'nl', 'max-fraction-digits': 1 }], 'k'], ['concat', ['to-string', ['round', ['/', n, 1000]]], 'k']], 'text-font': PBStijl.VET, 'text-size': 13, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff' } }
       ];
     },
+    namen(n) { this.o.namen = n; this._straks(() => { for (const l of PBStijl.maak(donker(), n)) if (/^(straat|weg)naam$/.test(l.id)) this.gl?.setLayoutProperty(l.id, 'text-size', l.layout['text-size']); }); },   // grootte van de straatnamen
     _verf() {   // ander thema: alleen kleuren wisselen, de kaart blijft staan
       const gl = this.gl; if (!gl) return;
       this._straks(() => { for (const l of PBStijl.maak(donker())) for (const [k, v] of Object.entries(l.paint)) if (/color/.test(k)) gl.setPaintProperty(l.id, k, v); for (const l of Object.values(this._lagen)) if (l.options?.className && l instanceof L.Path) l.redraw(); });

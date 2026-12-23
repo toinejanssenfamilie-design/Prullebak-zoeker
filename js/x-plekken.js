@@ -227,11 +227,12 @@
   }
   plaatsSchakel();
   // Koos je de vorige keer toiletten, dan begin je daar weer.
-  A.ready.then(async () => { if (/^#plek=/.test(location.hash)) return vanLink(); if (mem.v.aan && !A.chosen && !/doe=/.test(location.search) && A.tab === 'kaart') opKaart('wc', null, true); });
+  A.ready.then(async () => { if (/^#plek=/.test(location.hash)) return vanLink(); const begin_ = A.pref('begin'); if ((begin_ === 'wc' || begin_ !== 'bakken' && mem.v.aan) && !A.chosen && !/doe=/.test(location.search) && A.tab === 'kaart') opKaart('wc', null, true); });
   A.on('bins', () => { if (actief) { stop(); mem.v.aan = false; mem.save(); } });
   addEventListener('hashchange', vanLink);
   const tegels = () => [el('h3', { textContent: 'Andere plekken' }), el('div', { className: 'plek-keuze' }, soorten().map(([t, s]) => el('button', { type: 'button', onclick: () => pagina(t) }, beeld(t), el('span', { textContent: s.knop }))))];
-  A.addMore(1, tegels);
+  A.addMore(1, () => { const [kop, rij] = tegels(); kop.className = 'groepkop'; rij.classList.add('vijf'); if (soorten()[0]?.[0] === 'wc') rij.firstChild.remove();   // toilet zit al in de schakelaar
+    return rij.firstChild && [kop, rij]; });
   // Bij Dichtbij, als de schakelaar op toiletten staat.
   function lijst(p) {
     const l = dichtbij(p, 'wc', 12); if (!l.length) return [el('div', { className: 'leegvak', textContent: 'Geen toilet van deze soort gevonden.' })];

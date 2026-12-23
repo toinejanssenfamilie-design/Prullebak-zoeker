@@ -8,6 +8,28 @@
 // Tekst buiten de pagina (spraak, tekening)? Gebruik PBTaal.t('...') en PBTaal.lang.
 PBTaal.start({
   teksten: {
+    // Meer en Instellingen
+    'Doe mee': 'Join in',
+    'Mis je er een? Zet hem op de kaart': 'Missing one? Put it on the map',
+    'Alle instellingen': 'All settings',
+    'Kaart, route, letters en taal': 'Map, route, text and language',
+    'Over Binloo': 'About Binloo',
+    'Wat er met je locatie gebeurt': 'What happens with your location',
+    'Onderweg': 'On the way',
+    'Uiterlijk': 'Appearance',
+    'Begin met': 'Start with',
+    'Laatste': 'Last used',
+    'Kaart opent op': 'Map opens at',
+    'Mijn plek': 'My location',
+    'Laatste plek': 'Last place',
+    'Straatnamen': 'Street names',
+    'Oude bakken tonen': 'Show old bins',
+    'Bakken die misschien al weg zijn': 'Bins that may already be gone',
+    'Scherm blijft aan': 'Keep screen on',
+    'Zolang je naar een bak loopt': 'While you walk to a bin',
+    'keer': 'times',
+    '{n1} van de {n2} badges': '{n1} of {n2} badges',
+    'Volgende: {t}': 'Next: {t}',
     ", van de overheid. Zo'n dienst ziet welk stuk kaart je bekijkt. Staat de kaart op jouw plek, dan is dat dus ongeveer waar je bent.": ", from the Dutch government. Such a service can see which part of the map you’re viewing. If the map shows where you are, that is roughly your location.",
     "bewaart onze database, in Frankfurt. Daarin staan de bakken en toiletten die mensen toevoegen, en of iemand zei dat een bak er nog staat. De app vraagt op wat er staat in het gebied waar je kijkt of zoekt. Voeg je iets toe of kijk je iets na, dan sturen we je plek van dat moment mee, om te controleren dat je er echt bij staat. Van wat je toevoegt, bewaren we de plek en het moment. Ook bewaren we een versleutelde code van je toestel, zodat je je eigen plekken kunt weghalen, en maximaal twee dagen een versleutelde code van je internetadres, tegen misbruik. Zonder account weten we niet wie je bent.": "hosts our database, in Frankfurt. It holds the bins and toilets people add, and whether someone said a bin is still there. The app asks what’s in the area you’re viewing or searching. If you add or check something, we send your location at that moment, to verify that you’re really there. For what you add, we store the spot and the time. We also store a scrambled code of your device, so you can remove your own spots, and for at most two days a scrambled code of your internet address, to prevent abuse. Without an account, we don’t know who you are.",
     // privacy: database en account

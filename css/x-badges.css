@@ -2,7 +2,12 @@
 :root{--xb-staaf:#0a7a50}
 :root[data-theme=dark]{--xb-staaf:#3fae83}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--xb-staaf:#3fae83}}
-.xb-ingang{margin-top:26px}
+/* bovenaan Meer */
+.xb-held{display:flex;align-items:center;gap:15px;width:100%;padding:14px 16px;border:0;border-radius:22px;background:#0b4f3c;color:#fff;text-align:left;box-shadow:var(--zacht)}
+.xb-held .xb-getal{flex:none;display:grid;place-content:center;min-width:74px;height:74px;padding:0 8px;border-radius:50px;background:#ffd23f;color:#14261f;text-align:center}
+.xb-held .xb-getal b{font-size:1.65rem;line-height:1;font-family:var(--kopletter);font-variant-numeric:tabular-nums}.xb-held .xb-getal small{font-size:.79rem}
+.xb-held .t{flex:1;min-width:0}.xb-held .t>b{display:block;font-family:var(--kopletter);font-size:1.18rem;line-height:1.25}.xb-held .t>small{display:block;font-size:.882rem;color:#d5e9df}
+.xb-balk{display:block;height:8px;margin:7px 0 5px;border-radius:4px;background:#ffffff33;overflow:hidden}.xb-balk i{display:block;height:100%;min-width:4px;border-radius:4px;background:#ffd23f}
 .xb-vak{margin-top:10px;padding:18px 16px;border-radius:var(--r);background:var(--paneel)}
 .xb-som b{display:block;font-size:1.882rem;line-height:1.1;letter-spacing:-.02em}.xb-som span{color:var(--grijs)}
 .xb-klein{margin-top:10px;font-size:0.882rem;color:var(--grijs)}

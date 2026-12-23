@@ -26,7 +26,8 @@
   // Rekent de straal van een cirkel in meters om naar pixels, op elk zoomniveau precies goed.
   const straal = (m, lat) => { const px = m / (78271.517 * Math.cos(lat * Math.PI / 180)); return ['interpolate', ['exponential', 2], ['zoom'], 0, px, 24, px * 2 ** 24]; };
 
-  function maak(donker) {
+  function maak(donker, namen) {
+    const groot = namen === 'groot' ? 1.3 : 1, maat = (...p) => glad(...p.map((x, i) => i % 2 ? Math.round(x * groot * 10) / 10 : x));
     const k = donker ? DONKER : LICHT, rond = { 'line-cap': 'round', 'line-join': 'round' };
     const L = (id, laag, type, filter, paint, layout, extra) => ({ id, type, source: 'ofm', 'source-layer': laag, ...(filter && { filter }), paint, ...(layout && { layout }), ...extra });
     const wit = { 'text-color': k.tekst, 'text-halo-color': k.rand, 'text-halo-width': 1.8, 'text-halo-blur': .3 };
@@ -56,8 +57,8 @@
       // hier komen lijnen en cirkels van de app (zie VOOR in kaart.js)
       L('waternaam', 'waterway', 'symbol', ['all', ['has', 'name'], soort('river', 'canal')], { 'text-color': k.watertekst, 'text-halo-color': k.rand, 'text-halo-width': 1 }, { 'symbol-placement': 'line', 'symbol-spacing': 700, 'text-field': NAAM, 'text-font': GEWOON, 'text-size': 13, 'text-letter-spacing': .06 }, { minzoom: 14 }),
       // Straatnamen: grote wegen eerst, kleine straten pas als je dichtbij kijkt, en niet steeds herhaald.
-      L('straatnaam', 'transportation_name', 'symbol', ['all', STRAAT, ['has', 'name']], { ...wit, 'text-color': k.bij }, { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-field': NAAM, 'text-font': VET, 'text-size': glad(14.6, 11.5, 16, 13, 18, 16), 'text-max-angle': 35, 'text-padding': 4 }, { minzoom: 14.6 }),
-      L('wegnaam', 'transportation_name', 'symbol', ['all', soort(...HOOFD), ['has', 'name']], wit, { 'symbol-placement': 'line', 'symbol-spacing': 600, 'text-field': NAAM, 'text-font': VET, 'text-size': glad(13, 12, 18, 16), 'text-max-angle': 30, 'text-padding': 12 }, { minzoom: 13.6 }),
+      L('straatnaam', 'transportation_name', 'symbol', ['all', STRAAT, ['has', 'name']], { ...wit, 'text-color': k.bij }, { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-field': NAAM, 'text-font': VET, 'text-size': maat(14.6, 11.5, 16, 13, 18, 16), 'text-max-angle': 35, 'text-padding': 4 }, { minzoom: 14.6 }),
+      L('wegnaam', 'transportation_name', 'symbol', ['all', soort(...HOOFD), ['has', 'name']], wit, { 'symbol-placement': 'line', 'symbol-spacing': 600, 'text-field': NAAM, 'text-font': VET, 'text-size': maat(13, 12, 18, 16), 'text-max-angle': 30, 'text-padding': 12 }, { minzoom: 13.6 }),
       L('groennaam', 'poi', 'symbol', ['all', soort('park'), ['has', 'name'], ['<=', ['get', 'rank'], 12]], { 'text-color': k.groentekst, 'text-halo-color': k.rand, 'text-halo-width': 1.2 }, { 'text-field': NAAM, 'text-font': GEWOON, 'text-size': 13, 'text-max-width': 8, 'text-padding': 16 }, { minzoom: 15 }),
       L('station', 'poi', 'symbol', ['all', soort('railway'), ['==', ['get', 'subclass'], 'station']], { ...wit, 'text-color': k.watertekst }, { 'text-field': ['concat', 'Station ', NAAM], 'text-font': VET, 'text-size': 14, 'text-max-width': 8 }, { minzoom: 13 }),
       L('buurt', 'place', 'symbol', soort('suburb', 'quarter', 'neighbourhood'), { ...wit, 'text-color': k.bij, 'text-opacity': glad(14.6, 1, 15.2, 0) }, { 'text-field': NAAM, 'text-font': GEWOON, 'text-size': 13, 'text-max-width': 8, 'text-padding': 20 }, { minzoom: 12.5, maxzoom: 15.2 }),

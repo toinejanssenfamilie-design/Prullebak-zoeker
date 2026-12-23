@@ -151,7 +151,13 @@
     v.append(el('h3', { textContent: 'Badges' }), ...badges(), el('h3', { textContent: 'Jouw gegevens' }), el('p', { className: 'uitleg', textContent: window.PBSessie?.user ? 'Dit staat op dit toestel en in je account. Per keer bewaren we de tijd en de soort bak, niet de plek.' : 'Alles staat alleen op dit toestel. Per keer bewaren we de tijd en de soort bak, niet de plek.' }), dataPart());
   }
   const open = () => { A.go('meer'); A.openPage(NAME, page); };
-  A.addMore(15, () => [el('ul', { className: 'lijst xb-ingang' }, A.action('xb-grafiek', NAME, 'Grafiek, badges en je gegevens', open))]);
+  // Bovenaan Meer: hoe vaak je iets weggooide en hoe ver je bent met de badges.
+  A.addMore(15, () => {
+    const all = state(A.log), got = all.filter(x => x.got), next = all.filter(x => !x.got && x.n).sort((a, b) => b.n / b.b.need - a.n / a.b.need)[0] || all.find(x => !x.got), bar = el('i'); bar.style.width = Math.round((next ? next.n / next.b.need : 1) * 100) + '%';
+    return el('button', { type: 'button', className: 'xb-held', onclick: open },
+      el('span', { className: 'xb-getal' }, el('b', { textContent: String(A.log.length) }), el('small', { textContent: 'keer' })),
+      el('span', { className: 't' }, el('b', { textContent: NAME }), el('small', { textContent: `${got.length} van de ${all.length} badges` }), el('span', { className: 'xb-balk', 'aria-hidden': 'true' }, bar), next && el('small', { textContent: `Volgende: ${next.b.name}` })));
+  });
 
   // ---------- nieuwe badge ----------
   const party = el('div', { id: 'xb-feest', role: 'status' }); document.body.append(party);
