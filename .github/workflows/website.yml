@@ -16,7 +16,7 @@ concurrency:
 jobs:
   bouwen:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     permissions:
       contents: read
       pages: read
@@ -30,12 +30,19 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
       - run: node scripts/test-bakken.mjs
-      - run: node scripts/haal-bakken.mjs
-        env:
-          SITE_URL: ${{ steps.pages.outputs.base_url }}
-      - run: node scripts/haal-plekken.mjs
-        env:
-          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      # Bewaarde lijsten per bron. Zo halen we Nederland maar één keer per week op, ook als de code vaker verandert.
+      - uses: actions/cache/restore@v4
+        with:
+          path: werk
+          key: werk-zoek
+          restore-keys: werk-
+      - run: bash scripts/osm.sh || echo '::warning::OpenStreetMap ophalen mislukt, we gebruiken de bewaarde lijst'
+      - run: node scripts/haal.mjs
+      - run: rm -f werk/osm.geojsonseq
+      - uses: actions/cache/save@v4
+        with:
+          path: werk
+          key: werk-${{ github.run_id }}
       - run: node scripts/bouw.mjs _site
         env:
           NOODREM: ${{ inputs.noodrem }}

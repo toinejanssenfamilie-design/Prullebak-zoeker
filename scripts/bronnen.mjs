@@ -4,7 +4,6 @@ import '../js/bakken.js';
 const { AREA, TYPE_IDS, distance, pack, unpack } = PB;
 
 const HEEMSTEDE = 'https://services-eu1.arcgis.com/h86hdOT6YJ5idCjT/arcgis/rest/services/Afvalbakken/FeatureServer/4/query';
-const BGT = 'https://api.pdok.nl/lv/bgt/ogc/v1/collections/bak/items';
 const OLD_AFTER = 5;   // jaar
 
 // Rijksdriehoek (EPSG:28992) naar WGS84. Benadering van Schreutelkamp en Strang van Hees, goed tot ongeveer een halve meter.
@@ -75,46 +74,64 @@ export async function getHeemstede(opt) {
   }
   throw new Error('lijst niet compleet');
 }
-export async function getBgt(opt, now = new Date()) {
-  let url = BGT + '?' + new URLSearchParams({ f: 'json', limit: 1000, bbox: [AREA.west, AREA.south, AREA.east, AREA.north].join(), plus_type: 'afvalbak', datetime: now.toISOString().slice(0, 19) + 'Z' });
-  const out = [];
-  for (let page = 0; page < 30; page++) {
+async function getPdok(collection, filter, make, opt, now) {
+  let url = `https://api.pdok.nl/lv/bgt/ogc/v1/collections/${collection}/items?` + new URLSearchParams({ f: 'json', limit: 1000, ...filter, datetime: now.toISOString().slice(0, 19) + 'Z' });
+  const out = new Map(); let seen = 0;
+  for (let page = 1; page <= 3000; page++) {
     const d = await getJson(url, opt);
     if (!Array.isArray(d.features)) throw new Error('onbekend antwoord');
-    out.push(...d.features);
+    seen += d.features.length; for (const f of d.features) { const b = make(f, now); if (b && inArea(b)) out.set(b.key, b); }
+    if (page % 50 === 0) console.log(collection, page, seen, out.size);
     const next = d.links?.find(l => l.rel === 'next')?.href;
-    if (!next) return unique(out.map(f => fromBgt(f, now)).filter(b => b && inArea(b)));
+    if (!next) { console.log(collection, 'klaar:', seen, 'gezien,', out.size, 'goed'); return [...out.values()]; }
     const u = new URL(next, url);
     if (u.origin !== 'https://api.pdok.nl') throw new Error('vreemde vervolglink');
     url = u.href;
   }
   throw new Error('lijst niet compleet');
 }
+export const getBgt = (opt, now = new Date()) => getPdok('bak', { plus_type: 'afvalbak' }, fromBgt, opt, now);
+// De BGT kent ook openbare toiletten, als straatmeubilair.
+export function fromBgtToilet(f, now = new Date()) {
+  const b = fromBgt({ ...f, properties: { ...f.properties, plus_type: f.properties?.plus_type === 'openbaar toilet' ? 'afvalbak' : '' } }, now);
+  return b && { ...b, id: b.key.slice(4) };
+}
+export const getBgtToilets = (opt, now = new Date()) => getPdok('straatmeubilair', { plus_type: 'openbaar toilet' }, fromBgtToilet, opt, now);
 
 // ---------- samenvoegen ----------
 const same = (a, b, m) => Math.abs(a.lat - b.lat) < m / 111000 && distance(a, b) <= m;
 // Containers op dezelfde plek worden één bak met meer soorten, zoals ook in OpenStreetMap.
+// Vindt snel wat vlakbij ligt: alles in vakjes van ongeveer 30 meter.
+export function raster() {
+  const m = new Map(), y = p => Math.floor(p.lat * 3600), x = p => Math.floor(p.lon * 2200);
+  return {
+    add(o) { const k = y(o) + '_' + x(o); if (m.has(k)) m.get(k).push(o); else m.set(k, [o]); return o; },
+    near(p) { const out = [], a = y(p), b = x(p); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const l = m.get(i + '_' + j); if (l) out.push(...l); } return out; }
+  };
+}
 export function group(list) {
-  const out = [];
+  const out = [], grid = raster();
   for (const b of list) {
     const straat = b.types.includes('straat');
-    const g = out.find(o => o.types.includes('straat') === straat && o.restricted === b.restricted && same(o, b, straat ? 1 : 12));
-    if (!g) { out.push({ ...b, types: [...b.types] }); continue; }
+    const g = grid.near(b).find(o => o.types.includes('straat') === straat && o.restricted === b.restricted && same(o, b, straat ? 1 : 12));
+    if (!g) { out.push(grid.add({ ...b, types: [...b.types] })); continue; }
     g.types = TYPE_IDS.filter(t => g.types.includes(t) || b.types.includes(t)); g.old = g.old && b.old;
   }
   return out;
 }
 // Voegt rijen toe aan de basis. Staat er al een bak van dezelfde soort vlakbij, dan telt de eerste bron.
 export function merge(base, ...extras) {
-  const all = base.map(unpack), rows = [...base], ids = new Set(base.map(r => r[3]));
+  const grid = raster(), rows = [...base], ids = new Set(base.map(r => r[3]));
+  for (const r of base) grid.add(unpack(r));
   for (const extra of extras) {
-    const before = all.length;   // bakken uit dezelfde bron zijn geen dubbele van elkaar
+    const fresh = [];   // bakken uit dezelfde bron zijn geen dubbele van elkaar
     for (const row of extra) {
-      const b = unpack(row), near = all.slice(0, before).filter(o => !o.dog && same(o, b, b.types.includes('straat') ? 15 : 25));
+      const b = unpack(row), near = grid.near(b).filter(o => !o.dog && same(o, b, b.types.includes('straat') ? 15 : 25));
       const types = b.types.filter(t => !near.some(o => o.types.includes(t)));
       if (!types.length || ids.has(b.id)) continue;
-      ids.add(b.id); all.push({ ...b, types }); rows.push([row[0], row[1], types.join(','), ...row.slice(3)]);
+      ids.add(b.id); fresh.push({ ...b, types }); rows.push([row[0], row[1], types.join(','), ...row.slice(3)]);
     }
+    fresh.forEach(grid.add);
   }
   return rows;
 }

@@ -71,11 +71,12 @@
     return { key: `osm:${e.type}/${e.id}`, source: 'osm', types, lat, lon, status: 'approved', restricted, note };
   }
 
-  const AREA = { south: 52.30, west: 4.49, north: 52.46, east: 4.72 };   // Haarlem en omstreken
-  // Eerst servers die gebruik door apps toestaan. overpass-api.de is vooral voor kaartenmakers: alleen de wekelijkse bouw gebruikt die, als laatste.
-  const SERVERS = ['https://overpass.private.coffee/api/interpreter', 'https://ovp.dresel.systems/api/interpreter'];
-  const QUERY = `[out:json][timeout:60];nwr["amenity"~"^(waste_basket|waste_disposal|recycling)$"](${AREA.south},${AREA.west},${AREA.north},${AREA.east});out center tags;`;
-
+  const AREA = { south: 50.74, west: 3.34, north: 53.58, east: 7.25 };   // Nederland
+  // De lijst is geknipt in vakjes van ongeveer 5,5 bij 5,5 km. De app haalt alleen de vakjes op die je nodig hebt.
+  const vakVan = p => Math.floor(p.lat * 20 + 1e-9) + '_' + Math.floor(p.lon * 12.5 + 1e-9);
+  const vakRand = k => { const [y, x] = k.split('_').map(Number); return { south: y / 20, north: (y + 1) / 20, west: x / 12.5, east: (x + 1) / 12.5 }; };
+  // Wat we per vakje tellen, in deze volgorde. Zo weet de app waar de dichtstbijzijnde te vinden is zonder alles op te halen.
+  const TEL = ['straat', 'container', 'glas', 'papier', 'plastic', 'onbekend', 'hond', 'alles', 'wc', 'wcvrij', 'water', 'textiel', 'batterij', 'milieustraat', 'statiegeld'];
   // Bronnen. Een letter in de rij zegt uit welke bron een bak komt; zonder letter is het OpenStreetMap.
   const SOURCES = {
     osm:       { code: '',  name: 'OpenStreetMap', credit: '© OpenStreetMap-bijdragers', licence: 'ODbL', url: 'https://www.openstreetmap.org/copyright' },
@@ -100,32 +101,5 @@
     typeof r[3] === 'string' && /^\w{1,12}\/\d{1,15}$/.test(r[3]);
   const clean = rows => Array.isArray(rows) ? rows.slice(0, 20000).filter(okRow) : [];
 
-  // Haalt OpenStreetMap op. Extra's voor de bouw: servers, headers, rounds (aantal rondes), wait (ms tussen rondes), check(lijst), log(tekst).
-  async function download(minimum, { servers = SERVERS, headers = {}, rounds = 1, wait = 30000, check, log = () => {} } = {}) {
-    const errors = {}, refused = new Set();
-    for (let round = 1; round <= rounds; round++) {
-      let pause = wait * round;
-      for (const url of servers) {
-        if (refused.has(url)) continue;
-        try {
-          const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: QUERY }), headers, signal: AbortSignal.timeout(70000) });
-          if (!r.ok) {
-            if (r.status >= 400 && r.status < 500 && r.status !== 429 && r.status !== 408) refused.add(url);   // nog eens vragen heeft dan geen zin
-            const after = Number(r.headers.get('retry-after')); if (after > 0) pause = Math.max(pause, Math.min(after, 180) * 1000);
-            throw new Error('HTTP ' + r.status);
-          }
-          const d = await r.json();
-          const rows = clean((d.elements || []).map(fromOsm).filter(Boolean).map(pack));
-          if (d.remark || rows.length < minimum) throw new Error(d.remark || 'te weinig bakken: ' + rows.length);
-          const list = { date: d.osm3s?.timestamp_osm_base || new Date().toISOString(), bins: rows };
-          check?.(list);
-          return list;
-        } catch (e) { errors[url] = e.message; log(`Ronde ${round}, ${url}: ${e.message}`); }
-      }
-      if (round === rounds || servers.every(u => refused.has(u))) break;
-      await new Promise(ok => setTimeout(ok, pause));
-    }
-    throw new Error(Object.entries(errors).map(e => e.join(': ')).join('; ') || 'geen server');
-  }
-  root.PB = { TYPES, TYPE_IDS, AREA, SOURCES, SERVERS, distance, bearing, wind, formatDistance, fromOsm, pack, unpack, clean, download };
+  root.PB = { TYPES, TYPE_IDS, AREA, SOURCES, TEL, vakVan, vakRand, distance, bearing, wind, formatDistance, fromOsm, pack, unpack, clean };
 })(globalThis);
