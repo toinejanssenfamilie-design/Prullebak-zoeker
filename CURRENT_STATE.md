@@ -20,6 +20,6 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - `js/mens.js` praat met de database (alleen de publieke sleutel). `js/x-toevoegen.js` voegt toe, `js/x-check.js` vraagt "Staat hij er nog?".
 - Geen foto's: iemand zou elke foto moeten nakijken op gezichten en kentekens. Bevestigen door een ander doet de controle.
 - Accounts: `js/sessie.js` (Google via Supabase Auth, PKCE) en `js/x-account.js` (pagina en samenvoegen). De knop verschijnt vanzelf zodra Google aan staat in Supabase.
-- **NOG NIET toegepast op Supabase:** het accountdeel onderaan `database/schema.sql` (vanaf "accounts", plus de regel met `auth.uid()` in `binloo_area`). Eerst toepassen, dan pas Google aanzetten.
+- Accountdeel van `database/schema.sql` is op 23 december 2026 toegepast (migratie `binloo_accounts`). Nog te doen door Toine: Google aanzetten in Google Cloud en Supabase.
 - Terugkeeradres voor Google in Google Cloud: `https://ppvwlsxonuybcopdvubd.supabase.co/auth/v1/callback`. In Supabase bij URL Configuration: de live link van de app.
 - Een gratis project kan pauzeren als bijna niemand het gebruikt; de rest van de app werkt dan gewoon door.
