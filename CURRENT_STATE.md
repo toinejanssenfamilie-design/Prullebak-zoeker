@@ -1,5 +1,8 @@
 # Stand van zaken (23 december 2026)
-Versie 1: kaart, soorten, filter, locatie, dichtstbijzijnde bak, looproute. Geen database of accounts.
-- Bakken: `data/bakken.json`, gemaakt door `scripts/haal-bakken.mjs` tijdens de workflow. Ontbreekt die, dan vraagt de browser ze een keer op en bewaart ze 7 dagen.
-- Later (versie 2): zelf toevoegen binnen 5 meter, controle door 2 anderen, foto's, vol of kapot melden. Het voorwerk staat niet in deze repository.
-- Open: testen op een echte iPhone; privacypagina heeft nog geen contactadres.
+Versie 2, live op https://toinejanssenfamilie-design.github.io/Prullebak-zoeker/
+- Tabs: Kaart, Dichtbij, Afvalhulp, Meer. Zoeken op straat (PDOK), wijzer met kompas, bewaren, delen, teller, licht/donker, werkt deels zonder internet (`sw.js`).
+- Alles staat op het toestel zelf (localStorage `pb_v2`). Geen database of accounts.
+- Bakken: `scripts/haal-bakken.mjs` maakt `data/bakken.json` tijdens de workflow, elke maandag.
+- Nieuwe bestanden toevoegen? Zet ze ook in `FILES` in `sw.js` en in de kopieerregel van `.github/workflows/website.yml`.
+- Later: zelf bakken toevoegen met controle en foto (heeft een database nodig).
+- Open: kompas en locatie op een echte iPhone; privacypagina heeft geen contactadres.

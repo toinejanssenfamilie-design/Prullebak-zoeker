@@ -29,7 +29,7 @@ jobs:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
       - run: |
           mkdir _site
-          cp -r index.html privacy.html style.css tokens.css manifest.webmanifest js icons vendor _site/
+          cp -r index.html privacy.html style.css tokens.css manifest.webmanifest js icons vendor sw.js _site/
           if [ -d data ]; then cp -r data _site/; fi
       - uses: actions/upload-pages-artifact@v3
         with:
