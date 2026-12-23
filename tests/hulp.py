@@ -1,4 +1,6 @@
 """Gereedschap voor run.py: site klaarzetten, server, nepdiensten, browser. Alleen Python en Playwright nodig."""
+import base64, hashlib
+from urllib.parse import parse_qs
 import http.server, json, math, os, random, re, shutil, struct, subprocess, tempfile, threading, time, traceback, zlib
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs, unquote
@@ -216,6 +218,7 @@ class Proef:
                 if d.hostname not in DIENSTEN: self.zeg(False, f'onbekende dienst gebruikt: {d.scheme}://{d.hostname} ({r.request.resource_type})')
                 if 'supabase' in d.hostname:
                     if r.request.method == 'OPTIONS': return r.fulfill(status=204, headers={**CORS, 'Access-Control-Allow-Headers': '*'})
+                    if '/auth/v1/' in d.path: return self.nepinlog(r, d)
                     return self.nepbank(r, d.path.rsplit('/', 1)[-1], json.loads(r.request.post_data or '{}'))
                 if 'pdok' in d.hostname:
                     p.vraag = parse_qs(d.query).get('q', [''])[0]
@@ -237,10 +240,26 @@ class Proef:
             p.evaluate('PBApp.map.mooi')
             self.welkom(p)
         return p
+    def nepinlog(self, r, d):
+        """Doet Supabase Auth na: instellingen, omweg via Google, sleutel ophalen en uitloggen."""
+        m = self.mens; q = parse_qs(d.query); m['inlog'] = m.get('inlog', []) + [d.path.rsplit('/', 1)[-1]]
+        if d.path.endswith('/settings'): return r.fulfill(json={'external': {'google': m.get('google', False)}}, headers=CORS)
+        if d.path.endswith('/authorize'): m['pkce'] = q['code_challenge'][0]; return r.fulfill(status=302, headers={'Location': q['redirect_to'][0] + ('?error=access_denied' if m.get('weiger') else '?code=abc')})
+        if d.path.endswith('/token'):
+            b = json.loads(r.request.post_data)
+            if 'auth_code' in b and base64.urlsafe_b64encode(hashlib.sha256(b['code_verifier'].encode()).digest()).rstrip(b'=').decode() != m['pkce']: return r.fulfill(status=400, json={}, headers=CORS)
+            return r.fulfill(json={'access_token': 'sleutel', 'refresh_token': 'verder', 'expires_in': 3600, 'user': {'id': 'u1', 'email': 'test@voorbeeld.nl', 'user_metadata': {'full_name': 'Test Persoon'}}}, headers=CORS)
+        return r.fulfill(status=204, headers=CORS)
     def nepbank(self, r, naam, a):
         """Doet de functies uit database/schema.sql na, zonder de limieten."""
         m = self.mens; m['vragen'].append((naam, a)); klaar = lambda x=None: r.fulfill(json=x, headers=CORS); mis = lambda c: r.fulfill(status=400, json={'message': c}, headers=CORS)
         if m['fout'] and naam != 'binloo_area': return mis(m['fout'])
+        if naam.startswith('binloo_account'):
+            if r.request.headers.get('authorization') != 'Bearer sleutel': return mis('NIET_INGELOGD')
+            if naam == 'binloo_account': return klaar(m.get('account'))
+            if naam == 'binloo_account_save': m['account'] = a['p_data']
+            if naam == 'binloo_account_delete': m['account'] = None
+            return klaar()
         if naam == 'binloo_area':
             if m['fout'] == 'weg': return r.abort()
             in_ = lambda x: a['min_lat'] <= x['lat'] <= a['max_lat'] and a['min_lon'] <= x['lon'] <= a['max_lon']
@@ -297,7 +316,7 @@ class Proef:
             p.wait_for_timeout(40)
     def lees(self, p, tekst, waar=None, ms=None):
         """Wacht tot deze tekst (regex) te lezen is."""
-        return self.wacht(p, "t => new RegExp(t, 'i').test([...document.body.children].filter(e => e.checkVisibility()).map(e => e.innerText).join('\\n'))", waar or f'tekst niet gezien: {tekst}', tekst, ms)
+        return self.wacht(p, "t => new RegExp(t, 'i').test([...(document.body?.children || [])].filter(e => e.checkVisibility()).map(e => e.innerText).join('\\n'))", waar or f'tekst niet gezien: {tekst}', tekst, ms)
     def einde(self):
         for r in self.vast:
             try: r.abort()

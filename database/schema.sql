@@ -56,12 +56,6 @@ create or replace function private.meters(lat1 double precision, lon1 double pre
 returns double precision language sql immutable set search_path = '' as $$
   select 2 * 6371000 * asin(least(1, sqrt(power(sin(radians(lat2 - lat1) / 2), 2) + cos(radians(lat1)) * cos(radians(lat2)) * power(sin(radians(lon2 - lon1) / 2), 2))))
 $$;
-create or replace function private.device(p text) returns bytea
-language plpgsql immutable set search_path = '' as $$
-begin
-  if p is null or p !~ '^[0-9a-f]{32,64}$' then raise exception 'TOESTEL_ONGELDIG'; end if;
-  return pg_catalog.sha256(pg_catalog.convert_to(p, 'UTF8'));
-end $$;
 -- Het adres komt van Cloudflare, niet van de bezoeker zelf.
 create or replace function private.ip() returns bytea
 language plpgsql stable security definer set search_path = '' as $$
@@ -93,7 +87,7 @@ end $$;
 -- Alles in een gebied. Zegt nooit wie iets deed, en alleen datums, geen tijden.
 create or replace function public.binloo_area(min_lat double precision, min_lon double precision, max_lat double precision, max_lon double precision, p_device text default null)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare d bytea := case when p_device is null then null else private.device(p_device) end;
+declare d bytea := case when p_device is null and auth.uid() is null then null else private.device(p_device) end;
 begin
   if min_lat is null or min_lon is null or max_lat is null or max_lon is null or not (max_lat - min_lat between 0 and 0.5) or not (max_lon - min_lon between 0 and 0.8) then raise exception 'GEBIED_TE_GROOT'; end if;
   return jsonb_build_object(
@@ -160,21 +154,84 @@ begin
   if not found then raise exception 'PLEK_WEG'; end if;
 end $$;
 
--- Wis alles van dit toestel. Bevestigde plekken blijven staan, maar zonder maker.
+-- ============ accounts ============ inloggen met Google via Supabase Auth. Niet verplicht.
+-- Bewaarde bakken en telling, zodat ze op elke telefoon staan waar je inlogt.
+create table if not exists private.accounts (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  data       jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table private.accounts enable row level security;
+revoke all on private.accounts from public, anon, authenticated;
+
+-- Ben je ingelogd, dan telt je account en niet je toestel.
+create or replace function private.device(p text) returns bytea
+language plpgsql stable set search_path = '' as $$
+declare u uuid := auth.uid();
+begin
+  if u is not null then return pg_catalog.sha256(pg_catalog.convert_to('account:' || u::text, 'UTF8')); end if;
+  if p is null or p !~ '^[0-9a-f]{32,64}$' then raise exception 'TOESTEL_ONGELDIG'; end if;
+  return pg_catalog.sha256(pg_catalog.convert_to(p, 'UTF8'));
+end $$;
+create or replace function private.user_id() returns uuid
+language plpgsql stable set search_path = '' as $$
+begin
+  if auth.uid() is null or not exists (select 1 from auth.users where id = auth.uid()) then raise exception 'NIET_INGELOGD'; end if;
+  return auth.uid();
+end $$;
+
+create or replace function public.binloo_account() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin return (select data from private.accounts where user_id = private.user_id()); end $$;
+
+create or replace function public.binloo_account_save(p_data jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.user_id();
+begin
+  if p_data is null or jsonb_typeof(p_data) <> 'object' or octet_length(p_data::text) > 1000000 then raise exception 'TE_GROOT'; end if;
+  insert into private.accounts (user_id, data) values (u, p_data) on conflict (user_id) do update set data = excluded.data, updated_at = now();
+end $$;
+
+-- Wat je op dit toestel toevoegde voordat je inlogde, hoort daarna bij je account.
+create or replace function public.binloo_account_link(p_device text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare a bytea; d bytea;
+begin
+  perform private.user_id(); a := private.device(null);
+  if p_device is null or p_device !~ '^[0-9a-f]{32,64}$' then raise exception 'TOESTEL_ONGELDIG'; end if;
+  d := pg_catalog.sha256(pg_catalog.convert_to(p_device, 'UTF8'));
+  update private.spots set device = a where device = d;
+  insert into private.votes (target, device, gone, lat, lon, created_at) select target, a, gone, lat, lon, created_at from private.votes where device = d on conflict do nothing;
+  insert into private.confirms (spot, device, created_at) select spot, a, created_at from private.confirms where device = d on conflict do nothing;
+  delete from private.votes where device = d; delete from private.confirms where device = d;
+  update private.log set device = a where device = d;
+end $$;
+
+-- Verwijdert het account en alles wat erbij hoort. Bevestigde plekken blijven staan, zonder maker.
+create or replace function public.binloo_account_delete() returns void
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.user_id();
+begin
+  perform public.binloo_wipe(null);
+  delete from auth.users where id = u;
+end $$;
+
+-- Wis alles van dit toestel, of van je account als je bent ingelogd.
 create or replace function public.binloo_wipe(p_device text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare d bytea := private.device(p_device);
 begin
   delete from private.votes where device = d; delete from private.confirms where device = d;
   delete from private.spots where device = d and not approved; update private.spots set device = null where device = d;
-  delete from private.log where device = d;
+  delete from private.log where device = d; delete from private.accounts where user_id = auth.uid();
 end $$;
 
--- ============ rechten ============ alles dicht, daarna alleen de zes functies open
+-- ============ rechten ============ alles dicht, daarna alleen de functies voor de app open
 revoke execute on all functions in schema private from public, anon, authenticated;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'binloo\_%' loop
     execute format('revoke execute on function %s from public, anon, authenticated', f);
-    execute format('grant execute on function %s to anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+    if f::text not like '%binloo\_account%' then execute format('grant execute on function %s to anon', f); end if;
   end loop;
 end $$;

@@ -1,11 +1,11 @@
 // Bakken en toiletten van gebruikers, en "staat hij er nog?". Staat in een database bij Supabase (zie database/schema.sql).
-// De sleutel hieronder is openbaar en mag alleen de zes functies aanroepen die daar klaarstaan.
+// De openbare sleutel (js/sessie.js) mag alleen de functies aanroepen die daar klaarstaan. Ben je ingelogd, dan telt je account.
 (function (root) {
   'use strict';
-  const URL_ = 'https://ppvwlsxonuybcopdvubd.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_2QqXrFV77Yc1_z9xbkPFwQ_RaIAsygY', DEV = 'pb_x_toestel', FRESH = 3 * 60000;
+  const S = root.PBSessie, URL_ = S.BASE + '/rest/v1/rpc/', DEV = 'pb_x_toestel', FRESH = 3 * 60000;
   const FOUT = {
     TOESTEL_ONGELDIG: 'Er ging iets mis. Sluit de app en probeer het opnieuw.', SOORT_ONGELDIG: 'Kies eerst een soort.', PLEK_ONGELDIG: 'Dit werkt alleen in Nederland.',
-    GPS_ONNAUWKEURIG: 'Je locatie is nog niet precies genoeg. Wacht even, liefst buiten, en probeer het opnieuw.', TE_VAAK: 'Je hebt dit vandaag al vaak gedaan. Probeer het later nog eens.', DUBBEL: 'Deze staat er al.',
+    GPS_ONNAUWKEURIG: 'Je locatie is nog niet precies genoeg. Wacht even, liefst buiten, en probeer het opnieuw.', NIET_INGELOGD: 'Log opnieuw in.', TE_VAAK: 'Je hebt dit vandaag al vaak gedaan. Probeer het later nog eens.', DUBBEL: 'Deze staat er al.',
     PLEK_WEG: 'Deze plek is al weg.', EIGEN_PLEK: 'Je hebt deze zelf toegevoegd. Iemand anders moet hem bevestigen.', TE_VER: 'Je staat er te ver vanaf. Ga er dichterbij staan.', ZELFDE_NETWERK: 'Iemand met een ander internet moet deze bevestigen.', STEM_ONGELDIG: 'Dit lukt niet bij deze bak.'
   };
   // Geheime code van dit toestel, zodat je je eigen plekken kunt weghalen. Pas gemaakt als je iets toevoegt of stemt.
@@ -16,8 +16,8 @@
     if (!d && make) { d = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join(''); memory = d; try { localStorage.setItem(DEV, d); } catch { /* alleen nu */ } }
     return d || null;
   }
-  async function call(name, args) {
-    let r; try { r = await fetch(URL_ + name, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: AbortSignal.timeout(12000), referrerPolicy: 'no-referrer', credentials: 'omit' }); } catch { throw new Error('Dat lukt nu niet. Heb je internet?'); }
+  async function call(name, args = {}) {
+    const at = await S.token(); let r; try { r = await fetch(URL_ + name, { method: 'POST', headers: { apikey: S.KEY, ...(at && { Authorization: 'Bearer ' + at }), 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: AbortSignal.timeout(12000), referrerPolicy: 'no-referrer', credentials: 'omit' }); } catch { throw new Error('Dat lukt nu niet. Heb je internet?'); }
     const d = await r.json().catch(() => null); if (r.ok) return d;
     throw Object.assign(new Error(Object.hasOwn(FOUT, d?.message) ? FOUT[d.message] : 'Dat lukt nu niet. Probeer het later nog eens.'), { code: d?.message });
   }
@@ -54,7 +54,9 @@
     async confirm(b, me) { await call('binloo_confirm', { p_device: device(true), p_id: +b.id.split('/')[1], ...gps(me) }); await refresh(b); },
     async vote(b, gone, me) { await call('binloo_vote', { p_device: device(true), p_target: b.id, p_gone: gone, p_lat: b.lat, p_lon: b.lon, p_user_lat: me.lat, p_user_lon: me.lon, p_accuracy: me.acc }); await refresh(b); },
     async remove(b) { await call('binloo_remove', { p_device: device(true), p_id: +b.id.split('/')[1] }); await refresh(b); },
-    async wipe() { const d = device(false); if (d) await call('binloo_wipe', { p_device: d }); },
+    async wipe() { const d = device(false); if (d || S.user) await call('binloo_wipe', { p_device: d }); },
+    call, async link() { const d = device(false); if (d) await call('binloo_account_link', { p_device: d }); },
+    fresh() { if (got.size) load([...got.keys()], true); },
     can: b => okId.test(b.id)
   };
 })(globalThis);

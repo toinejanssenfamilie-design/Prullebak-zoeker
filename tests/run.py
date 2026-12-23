@@ -456,6 +456,18 @@ def staat_hij_er_nog(t):
     t.mens['fout'] = 'weg'; t.mag += [r'Failed to load', r'net::ERR']; p = t.open(geo=bij); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, None, 'zonder database werkt zoeken niet')
 
 
+@proef
+def account(t):
+    p = t.open(); wacht_plek(t, p); tab(p, 'Meer'); t.zeg(not p.locator('#view').get_by_role('button', name='Inloggen').count(), 'inlogknop zichtbaar terwijl Google uit staat')
+    t.mens['google'] = True; t.mens['account'] = {'app': 'prullenbak-zoeker', 'versie': 1, 'weggegooid': [[1700000000000, 'glas']], 'bewaard': ['node/2'], 'waar': {}}
+    p = t.open(); wacht_plek(t, p); p.evaluate("localStorage.setItem('pb_v2', JSON.stringify({ ...JSON.parse(localStorage.getItem('pb_v2') || '{}'), saved: ['node/1'], log: [1710000000000], where: {} }))"); p.reload(); wacht_plek(t, p)
+    tab(p, 'Meer'); v = p.locator('#view'); v.get_by_role('button', name='Inloggen').click(); t.lees(p, 'Heb je nog geen account'); t.keur(p, 'inloggen'); v.get_by_role('button', name='Ga verder met Google').click(); t.lees(p, 'Je bent ingelogd')
+    t.wacht(p, "PBApp.log.length === 2", 'telling niet samengevoegd'); t.zeg('code=' not in p.url, 'code blijft in het adres'); t.wacht(p, "!!localStorage.getItem('pb_x_basis')", 'niet bijgewerkt'); t.gelijk(sorted(t.mens['account']['bewaard']), ['node/1', 'node/2'], 'bewaard in account')
+    t.mens['account']['bewaard'] = ['node/2']; p.reload(); t.wacht(p, "JSON.parse(localStorage.getItem('pb_v2')).saved.join() === 'node/2'", 'elders weggehaalde bak komt terug')
+    tab(p, 'Meer'); v.get_by_role('button', name=re.compile('^Account')).click(); t.lees(p, 'Test Persoon'); t.lees(p, 'Alles is bijgewerkt'); t.keur(p, 'account'); v.get_by_role('button', name='Verwijder mijn account').click(); t.keur(p, 'account verwijderen'); v.get_by_role('button', name='Ja, verwijder mijn account').click(); t.lees(p, 'Je account is verwijderd'); t.gelijk(t.mens['account'], None, 'account weg'); t.zeg(p.evaluate("!localStorage.getItem('pb_x_sessie') && PBApp.log.length === 2"), 'uitgelogd, toestel houdt gegevens')
+    t.mens['weiger'] = True; v.get_by_role('button', name='Inloggen').click(); v.get_by_role('button', name='Ga verder met Google').click(); t.lees(p, 'Inloggen is niet gelukt')
+
+
 # ---------- afspraken voor uitbreidingen ----------
 @proef
 def pbapp_afspraken(t):

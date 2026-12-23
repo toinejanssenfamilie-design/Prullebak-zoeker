@@ -268,7 +268,7 @@
   function toggleSaved(b) {
     const i = store.saved.indexOf(b.id);
     if (i < 0) { store.saved.push(b.id); store.where[b.id] = [b.lat, b.lon]; } else { store.saved.splice(i, 1); delete store.where[b.id]; }
-    save(); if (i < 0) navigator.storage?.persist?.().catch(() => {}); toast(i < 0 ? 'Bewaard. Je vindt hem bij Dichtbij.' : 'Niet meer bewaard.');
+    save(); if (i < 0) navigator.storage?.persist?.().catch(() => {}); emit('saved'); toast(i < 0 ? 'Bewaard. Je vindt hem bij Dichtbij.' : 'Niet meer bewaard.');
   }
   function next(b) {
     if (!order.length) order = nearest(from() || b, filter, 12).map(x => x.b);
@@ -592,6 +592,7 @@
     get sources() { return sources; }, get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get heading() { return heading; }, get log() { return [...store.log]; },
     steer(f) { steer = f; if (guiding) updateGuide(); },   // f(me, bak) => null | { to: {lat, lon}, left: meters, say: tekst }
     on(name, f) { (hooks[name] ||= []).push(f); },
+    setOwn(o) { store.log = o.log; store.saved = o.saved; store.where = o.where; savedDone = false; save(); if (chosen) choose(chosen, true, true); if ((tab === 'meer' && page?.title !== 'Account') || tab === 'dichtbij') render(); },   // na bijwerken uit je account
     addIcon(name, svg) { P[name] ??= svg; },
     addMore(order, make) { moreParts.push({ order, make }); if (tab === 'meer') render(); },
     addCard(order, make) { cardParts.push({ order, make }); },

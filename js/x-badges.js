@@ -89,7 +89,7 @@
 
   // ---------- je gegevens ----------
   const readMain = () => { try { const o = JSON.parse(localStorage.getItem(MAIN)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } };
-  const okId = s => typeof s === 'string' && /^(node|way|relation)\/\d{1,15}$/.test(s);
+  const okId = s => typeof s === 'string' && /^(node|way|relation|bgt|heemstede|mens)\/\d{1,16}$/.test(s);
   const okTime = t => Number.isInteger(t) && t > 1577836800000 && t < Date.now() + 86400000;
   const okWhere = w => Array.isArray(w) && w.length === 2 && w.every(Number.isFinite);
   const savedNow = () => { const s = readMain().saved; return Array.isArray(s) ? s.filter(okId) : []; };
@@ -100,6 +100,12 @@
     if (o?.app !== 'prullenbak-zoeker' || o.versie !== 1 || !Array.isArray(o.weggegooid) || !Array.isArray(o.bewaard) || o.weggegooid.length > 50000 || o.bewaard.length > 5000) throw new Error('Deze tekst komt niet uit deze app.');
     return { log: o.weggegooid.filter(x => Array.isArray(x) && okTime(x[0])), saved: o.bewaard.filter(okId), where: Object.fromEntries(Object.entries(o.waar && typeof o.waar === 'object' ? o.waar : {}).filter(([id, w]) => okId(id) && okWhere(w)).slice(0, 5000)) };
   }
+  // Voor je account: lezen, controleren en live terugzetten.
+  window.PBKopie = {
+    read: () => JSON.parse(exportText()),
+    clean(o) { try { const d = readText(JSON.stringify(o)); return { app: 'prullenbak-zoeker', versie: 1, weggegooid: d.log.map(([t, k]) => [t, known(k) ? k : null]), bewaard: d.saved, waar: d.where }; } catch { return { app: 'prullenbak-zoeker', versie: 1, weggegooid: [], bewaard: [], waar: {} }; } },
+    put(o) { for (const [t, k] of o.weggegooid) if (k) mine.v.soort[t] = k; mine.save(); A.setOwn({ log: o.weggegooid.map(x => x[0]), saved: o.bewaard, where: o.waar }); }
+  };
   // app.js houdt de telling in het geheugen. Daarom laden we na wissen of terugzetten opnieuw.
   function restart(message) {
     try { sessionStorage.setItem(NOTE, message); } catch { /* dan zonder melding */ }
@@ -142,7 +148,7 @@
     const host = el('div'); chart(host); v.append(host);
     if (A.log.length) v.append(el('h3', { textContent: 'Per soort bak' }), ...kinds().filter(Boolean));
     else v.append(el('div', { className: 'leegvak xb-leeg' }, el('p', { textContent: 'Hier komt je telling. Loop naar een bak en tik daar op Weggegooid!' }), btn('Zoek een bak', 'gaan', () => A.find(), 'hoofd')));
-    v.append(el('h3', { textContent: 'Badges' }), ...badges(), el('h3', { textContent: 'Jouw gegevens' }), el('p', { className: 'uitleg', textContent: 'Alles staat alleen op dit toestel. Per keer bewaren we de tijd en de soort bak, niet de plek.' }), dataPart());
+    v.append(el('h3', { textContent: 'Badges' }), ...badges(), el('h3', { textContent: 'Jouw gegevens' }), el('p', { className: 'uitleg', textContent: window.PBSessie?.user ? 'Dit staat op dit toestel en in je account. Per keer bewaren we de tijd en de soort bak, niet de plek.' : 'Alles staat alleen op dit toestel. Per keer bewaren we de tijd en de soort bak, niet de plek.' }), dataPart());
   }
   const open = () => { A.go('meer'); A.openPage(NAME, page); };
   A.addMore(15, () => [el('ul', { className: 'lijst xb-ingang' }, A.action('xb-grafiek', NAME, 'Grafiek, badges en je gegevens', open))]);
