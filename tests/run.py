@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Proeven voor de Bakbij. Draai na elke samenvoeging:
+"""Proeven voor de Binloo. Draai na elke samenvoeging:
 
     python3 tests/run.py                 alles (doel: onder 3 minuten op 2 kernen)
     python3 tests/run.py zoek guide      alleen proeven met dit in de naam
@@ -27,12 +27,11 @@ N = dict(
     weg=r'^Weggegooid', stop=r'^Stop', mijn_plek=r'^Ga naar mijn plek', wis=r'^Zoeken wissen', gebruik_plek=r'^Gebruik mijn locatie', opnieuw=r'^Probeer opnieuw', instellingen=r'^Instellingen', donker=r'^Donker', licht=r'^Licht', auto=r'^Automatisch')
 SOORT = dict(straat='Prullenbakken', glas='Glas', papier='Papier', plastic='Plastic en blik', container='Restafval', hond='Hondenpoep', alles='Alles')
 # Teksten die je moet kunnen lezen (regex, hoofdletters maken niet uit).
-Z = dict(geen_ja='Geen toestemming', niet_gevonden='niet te vinden', te_lang='te lang', geen_gps='kan je locatie niet bepalen', bezig='locatie zoeken', buiten='buiten het gebied', buiten_lijst='buiten Haarlem', in_beeld=r'bak(ken)? in beeld|Geen bakken', laden='laden', laden_fout='laden lukt nu niet',
+Z = dict(geen_ja='Geen toestemming', niet_gevonden='niet te vinden', te_lang='te lang', geen_gps='kan je locatie niet bepalen', bezig='locatie zoeken', buiten='buiten Nederland', buiten_lijst='buiten Nederland', in_beeld=r'bak(ken)? in beeld|Geen bakken', laden='laden', laden_fout='laden lukt nu niet',
     zoek_niets='Niets gevonden|niet gevonden|Zoeken lukt nu niet', hier='Hier!', volg='Volg de pijl', zonder_kompas='Loop een stukje', eerste='eerste', geen_bewaard='Tik bij een bak op het hartje')
 
 # Schermfouten die al in de app zaten. Ze tellen niet mee. Opgelost? Haal de regel weg.
 BEKEND_SCHERM = [
-    (r'lang kaartje\] (buiten beeld|bedekt)', 'kaartje met meer soorten is te hoog voor een klein of liggend scherm'),
 ]
 IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 SCHERMEN = {'klein': dict(w=320, h=568), 'laag_donker': dict(w=390, h=660, donker=True), 'gewoon': dict(w=390, h=760), 'liggend': dict(w=760, h=360), 'iphone_rand': dict(w=390, h=844, rand=(47, 34), ua=IPHONE)}
@@ -182,7 +181,7 @@ def paginas_meer_liggend(t): paginas(t, SCHERMEN['liggend'], 0)
 # ---------- zoeken, kiezen, bewaren ----------
 @proef
 def dichtstbijzijnde_per_soort(t):
-    p = t.open(); wacht_plek(t, p); t.gelijk(p.evaluate('PBApp.bins.length'), len(BAKKEN), 'aantal bakken')
+    p = t.open(); wacht_plek(t, p); t.zeg(p.evaluate('PBApp.bins.length') > 100, 'geen bakken geladen'); t.gelijk(p.evaluate("PBLijst.total('alles')"), len([b for b in BAKKEN if not b[4] and not b[5]]), 'telling')
     for naam, s in [(x, x) for x in ('glas', 'papier', 'plastic', 'container', 'hond', 'alles', 'straat')]:
         soort(p, naam); t.gelijk(p.evaluate('PBApp.filter'), s, 'gekozen soort')
         b = dichtst(THUIS, s)[0]; knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, b[3], f'verkeerde dichtstbijzijnde bij {naam}')
@@ -213,7 +212,7 @@ def bewaren_thema_teller_blijven(t):
 @proef
 def delen_en_links_naar_buiten(t):
     p = t.open(); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p); k = kaartje(p)
-    knop(p, 'delen', k).click(); t.wacht(p, '__t.share.length', 'delen opent niets'); t.gelijk(p.evaluate('__t.share[0]?.url'), t.server.url + '#bak=node/1', 'gedeelde link')
+    knop(p, 'delen', k).click(); t.wacht(p, '__t.share.length', 'delen opent niets'); t.gelijk(p.evaluate('__t.share[0]?.url'), t.server.url + f'#bak=node/1@{BAKKEN[0][0]:.4f},{BAKKEN[0][1]:.4f}', 'gedeelde link')
     u = k.get_by_role('link').evaluate_all('l => l.map(e => e.href)'); lat, lon = BAKKEN[0][:2]; t.zeg(any('google.com/maps' in x and f'{lat},{lon}' in x for x in u), f'geen route naar Google Maps: {u}')
     knop(p, 'fout', k).click(); u = k.get_by_role('link').evaluate_all('l => l.map(e => e.href)'); t.zeg(any('openstreetmap.org/note/new#map=19/52.38' in x for x in u), f'geen link naar OpenStreetMap: {u}')
     p = t.open(ua=IPHONE, geen_delen=True); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p)
@@ -231,7 +230,7 @@ def afvalhulp(t):
 @proef
 def zoeken_straat(t):
     p = t.open(); wacht_plek(t, p); zoekvak(p).fill('klever'); uitslag(p).first.wait_for(); r = uitslag(p).all_inner_texts()
-    t.zeg(any('Kleverparkweg' in x for x in r), f'straat niet gevonden: {r}'); t.zeg(any('<img src=x' in x for x in r), 'vreemde tekst wordt niet als tekst getoond'); t.zeg(not any('Utrecht' in x for x in r), 'plek buiten het gebied staat ertussen')
+    t.zeg(any('Kleverparkweg' in x for x in r), f'straat niet gevonden: {r}'); t.zeg(any('<img src=x' in x for x in r), 'vreemde tekst wordt niet als tekst getoond'); t.zeg(not any('Antwerpen' in x for x in r), 'plek buiten het gebied staat ertussen')
     uitslag(p).filter(has_text='Kleverparkweg').first.click(); s = (52.3950, 4.6300); wacht_bak(t, p, dichtst(s)[0][3], 'verkeerde bak bij straat'); t.zeg('Kleverparkweg' in kaartje(p).inner_text(), 'kaartje noemt de straat niet'); t.zeg(not uitslag(p).count(), 'lijst blijft open')
     knop(p, 'mijn_plek').click(); t.wacht(p, "PBApp.from === PBApp.me", 'Ga naar mijn plek vergeet de straat niet'); t.gelijk(zoekvak(p).input_value(), '', 'zoekvak na mijn plek')
     zoekvak(p).fill('kleverpark'); zoekvak(p).press('Enter'); t.wacht(p, "PBApp.from !== PBApp.me", 'Enter kiest geen straat')
@@ -282,7 +281,7 @@ def locatie_fouten_en_traag(t):
 @proef
 def locatie_onnauwkeurig_en_buiten(t):
     p = t.open(nauwkeurig=900); wacht_plek(t, p); t.gelijk(p.evaluate('PBApp.me.acc'), 900, 'nauwkeurigheid'); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/1'); t.keur(p, 'onnauwkeurig'); knop(p, 'start', kaartje(p)).click(); gids(p).wait_for(); t.zeg('Hier!' not in gids(p).inner_text(), 'zegt Hier! bij een onnauwkeurige plek')
-    p = t.open(geo=(52.09, 5.12)); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); t.lees(p, Z['buiten']); t.gelijk(gekozen(p), None, 'bak buiten het gebied'); tab(p, 'Dichtbij'); t.lees(p, Z['buiten_lijst']); t.keur(p, 'dichtbij buiten gebied')
+    p = t.open(geo=(50.60, 3.12)); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); t.lees(p, Z['buiten']); t.gelijk(gekozen(p), None, 'bak buiten het gebied'); tab(p, 'Dichtbij'); t.lees(p, Z['buiten_lijst']); t.keur(p, 'dichtbij buiten gebied')
 
 @proef
 def lopen_en_aankomen(t):
@@ -312,25 +311,25 @@ def kompas(t):
 
 
 # ---------- bakken ontbreken of zijn kapot ----------
-OSM = {'osm3s': {'timestamp_osm_base': '2026-12-20T10:00:00Z'}, 'elements': [{'type': 'node', 'id': 1, 'lat': BAKKEN[0][0], 'lon': BAKKEN[0][1], 'tags': {'amenity': 'waste_basket'}}, {'type': 'way', 'id': 2, 'center': {'lat': 52.3850, 'lon': 4.6400}, 'tags': {'amenity': 'recycling', 'recycling:glass_bottles': 'yes'}}]}
 @proef
 def bakken_ontbreken(t):
     t.mag += [r'Failed to load resource']
-    for d, naam in ((404, 'lijst ontbreekt'), ('{kapot', 'lijst kapot'), ({'date': 'x', 'bins': []}, 'lijst leeg'), ({'bins': None}, 'geen bakken')):
-        p = t.open(data=d, overpass=OSM); t.gelijk(p.evaluate('PBApp.bins.length'), 2, f'{naam}: haalt bakken niet zelf op'); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/1', naam)
-    p.nep.update(data=404, overpass=503); p.evaluate("history.replaceState(null, '', location.pathname)"); p.reload(); p.evaluate('PBApp.ready'); t.gelijk(p.evaluate('PBApp.bins.length'), 2, 'gebruikt de bewaarde bakken niet')
-    p = t.open(data=404, overpass=503); t.lees(p, Z['laden_fout']); t.keur(p, 'geen bakken'); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); p.wait_for_timeout(60); t.gelijk(gekozen(p), None, 'bak zonder gegevens')
+    for d, naam in ((404, 'overzicht ontbreekt'), ('{kapot', 'overzicht kapot'), ('{"iets":1}', 'ander antwoord'), ({'date': 'x', 'bins': []}, 'leeg')):
+        p = t.open(data=d); t.lees(p, Z['laden_fout'], naam); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); p.wait_for_timeout(120); t.gelijk(gekozen(p), None, f'{naam}: bak zonder gegevens')
+    p.nep['data'] = LIJST; knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/1', 'probeert het later niet opnieuw')
+    p = t.open(geo=None); p.nep['vak'] = 503; p.evaluate('PBApp.map.setView([52.44, 4.52], 15)'); p.wait_for_timeout(200); p.nep['vak'] = None; p.evaluate('PBApp.map.setView([52.441, 4.521], 15)'); t.wacht(p, 'PBLijst.bins.some(b => b.lat > 52.4 && b.lon < 4.56)', 'een mislukt vakje komt niet alsnog')
+    p = t.open(data=404); t.keur(p, 'geen bakken')
     for x in ('Dichtbij', 'Afvalhulp', 'Meer'): tab(p, x); t.keur(p, 'geen bakken, ' + x)
 
 @proef
 def bakken_traag(t):
     p = t.open(data='vast', klaar=False); t.wacht(p, '!!window.PBApp', 'app start niet'); t.welkom(p); t.lees(p, Z['laden']); t.keur(p, 'bakken laden')
     for x in ('Dichtbij', 'Meer', 'Kaart'): tab(p, x)
-    wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); tab(p, 'Dichtbij'); tab(p, 'Kaart'); t.vast[0].fulfill(json=LIJST); wacht_bak(t, p, 'node/1', 'tik tijdens laden gaat verloren'); t.gelijk(p.evaluate('PBApp.bins.length'), len(BAKKEN), 'bakken na traag laden')
+    wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); tab(p, 'Dichtbij'); tab(p, 'Kaart'); t.vast[0].fulfill(json=knip(LIJST)[0]); wacht_bak(t, p, 'node/1', 'tik tijdens laden gaat verloren')
 
 @proef
 def bakken_vreemde_regel(t):
-    p = t.open(data={**LIJST, 'bins': [*BAKKEN[:9], [52.3820, 4.6370, 'straat', 'node/55'], [52.3821, 4.6371, 'straat', 'node/56', None, None]]}, overpass=OSM); t.gelijk(p.evaluate('PBApp.bins.length'), 11, 'korte regels in de lijst'); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p)
+    p = t.open(data={**LIJST, 'bins': [*BAKKEN[:9], [52.3820, 4.6370, 'straat', 'node/55'], [52.3821, 4.6371, 'straat', 'node/56', None, None]]}); t.gelijk(p.evaluate('PBApp.bins.length'), 11, 'korte regels in de lijst'); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p)
 
 @proef
 def kaart_zonder_beeld(t):
@@ -360,7 +359,7 @@ def opslag_uit(t):
 # ---------- gedeelde links ----------
 @proef
 def gedeelde_links(t):
-    p = t.open(geo=None, hash_='#bak=node/11'); wacht_bak(t, p, 'node/11', 'gedeelde link opent de bak niet'); t.zeg('Glasbak' in kaartje(p).inner_text(), 'kaartje bij gedeelde link'); t.gelijk(p.evaluate('location.hash'), '#bak=node/11', 'adres blijft')
+    p = t.open(geo=None, hash_='#bak=node/11'); wacht_bak(t, p, 'node/11', 'gedeelde link opent de bak niet'); t.zeg('Glasbak' in kaartje(p).inner_text(), 'kaartje bij gedeelde link'); t.zeg(p.evaluate('location.hash').startswith('#bak=node/11'), 'adres blijft')
     p.evaluate("location.hash = '#bak=way/4'"); wacht_bak(t, p, 'way/4', 'andere link in hetzelfde venster')
     p = t.open(hash_='#bak=node/12'); wacht_plek(t, p); p.wait_for_timeout(150); t.gelijk(gekozen(p), 'node/12', 'locatie neemt de gedeelde bak weg')
     for h in ('#bak=node/404', '#bak=<img src=x onerror=alert(1)>', '#iets', '#bak=', '?bron=app'):
@@ -374,7 +373,7 @@ def zonder_internet(t):
     if t.fouten: return s.stop()
     t.wacht(p, "caches.keys().then(async k => { for (const n of k) if (await (await caches.open(n)).match('js/app.js')) return true; })", 'app wordt niet bewaard voor zonder internet')
     p.reload(); p.evaluate('PBApp.ready'); t.wacht(p, '!!navigator.serviceWorker.controller', 'bewaarde versie neemt het niet over'); p.wait_for_timeout(100)
-    s.stop(); t.mag += [r'Failed to load resource', r'net::ERR']; p.reload(); t.wacht(p, '!!window.PBApp', 'app start niet'); p.evaluate('PBApp.ready'); t.gelijk(p.evaluate('PBApp.bins.length'), len(BAKKEN), 'bakken zonder internet'); wacht_plek(t, p)
+    s.stop(); t.mag += [r'Failed to load resource', r'net::ERR']; p.reload(); t.wacht(p, '!!window.PBApp', 'app start niet'); p.evaluate('PBApp.ready'); t.zeg(p.evaluate('PBApp.bins.length') > 100, 'geen bakken zonder internet'); wacht_plek(t, p)
     knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/1', 'zoeken zonder internet'); t.keur(p, 'zonder internet')
     for n in ('Dichtbij', 'Afvalhulp', 'Meer'): tab(p, n); t.keur(p, 'zonder internet, ' + n)
     p.goto(s.url + 'privacy.html'); t.zeg('Privacy' in p.inner_text('body'), 'privacypagina zonder internet')
@@ -414,21 +413,37 @@ def kaart_tekent_tikt_schuift(t):
     soort(p, 'glas'); p.wait_for_timeout(300); t.zeg(punten(p)[0] < 60, 'andere soort kiezen laat de oude bakken staan')
 
 
-PLEKKEN = {'date': '2026-12-22T00:00:00Z', 'places': [[52.3819, 4.6294, 'wc', 'node/901', {'f': 'no', 'w': 'yes'}], [52.3872, 4.6369, 'water', 'node/902', {'f': 'no'}]]}
 @proef
-def plekken_knop_op_de_kaart(t):
-    p = t.open(); wacht_plek(t, p); p.route('**/data/plekken.json', lambda r: r.fulfill(json=PLEKKEN)); b = p.locator('#plek-knop'); b.wait_for(); b.click()
-    p.locator('#view [data-plek]').first.wait_for(); t.gelijk(p.locator('.plek-keuze button').all_inner_texts(), ['Toilet', 'Drinkwater'], 'soorten zonder plekken blijven staan'); t.keur(p, 'pagina plekken')
-    p.locator('.plek-keuze button', has_text='Drinkwater').click(); p.get_by_role('button', name='Bekijk op de kaart').click()
-    p.locator('#plek-balk').wait_for(); t.zeg(not b.is_visible(), 'knop staat over de balk'); t.keur(p, 'water op de kaart'); p.locator('#plek-balk button').click(); b.wait_for()
-    b.click(); knop(p, 'terug', p.locator('#view')).click(); b.wait_for(); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p); t.zeg(not b.is_visible(), 'knop staat in de weg bij een gekozen bak')
+def schakelaar_toiletten(t):
+    p = t.open(); wacht_plek(t, p); sch = lambda w='#kiesrij': p.locator(w + ' .schakel button'); sch().nth(1).click(); t.wacht(p, "document.body.classList.contains('wc-aan')", 'schakelt niet naar toiletten'); t.keur(p, 'toiletten')
+    k = p.locator('#plek-kaart'); k.get_by_role('button', name='Dichtstbijzijnde toilet').click(); k.locator('.kaartje').wait_for(); t.zeg('Openbaar toilet' in k.inner_text() and '505 m' in k.inner_text(), 'kiest niet het dichtstbijzijnde openbare toilet (klanten telt niet mee)'); t.keur(p, 'gekozen toilet'); t.zeg('#plek=wc/node/901@' in p.url, 'link met plek')
+    k.get_by_role('button', name='Sluiten').click(); zoekvak(p).fill('klever'); uitslag(p).filter(has_text='Kleverparkweg').first.click(); t.wacht(p, "/907/.test(location.hash) || /901/.test(location.hash)", 'zoeken op straat geeft geen toilet'); t.gelijk(gekozen(p), None, 'zoeken kiest een bak'); k.get_by_role('button', name='Sluiten').click()
+    p.locator('#wc-soort button').click(); p.locator('#view .plek-keuze button', has_text='Rolstoel').click(); t.gelijk(p.locator('#wc-soort').inner_text().strip(), 'Rolstoel', 'filter'); p.locator('#wc-soort button').click(); t.keur(p, 'soort toilet'); p.locator('#view .plek-keuze button').first.click()
+    tab(p, 'Dichtbij'); t.lees(p, 'Bibliotheek'); t.zeg('Café' not in p.locator('#view').inner_text(), 'toilet voor klanten in de lijst'); t.keur(p, 'dichtbij toiletten'); sch('#view').first.click(); t.lees(p, 'De bakken het dichtst'); p.locator('#view .item').first.wait_for()
+    sch('#view').nth(1).click(); tab(p, 'Kaart'); p.reload(); p.evaluate('PBApp.ready'); t.wacht(p, "document.body.classList.contains('wc-aan')", 'keuze blijft niet bewaard'); sch().first.click(); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p)
+
+@proef
+def heel_nederland(t):
+    ver = {'date': '2026-12-22T00:00:00Z', 'bins': [*BAKKEN, [50.8514, 5.6910, 'straat', 'node/700', 0, 0], [53.2194, 6.5665, 'glas', 'node/701', 0, 0]]}
+    p = t.open(data=ver, geo=(50.8500, 5.6900), opslag={'pb_v2': '{}'}); wacht_plek(t, p); p.evaluate('PBApp.map.setView([52.2, 5.3], 7)'); t.wacht(p, "document.querySelectorAll('#map .groep').length > 1", 'geen overzicht van heel Nederland'); t.keur(p, 'overzicht'); t.gelijk(p.evaluate('PBLijst.bins.length < 1600'), True, 'haalt te veel op')
+    knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/700', 'dichtstbijzijnde in Maastricht'); knop(p, 'sluit', kaartje(p)).click(); soort(p, 'glas'); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, dichtst((50.85, 5.69), 'glas')[0][3], 'zoekt niet verder in een ander vakje')
+    p = t.open(data=ver, geo=None, hash_='#bak=node/701@53.2194,6.5665'); wacht_bak(t, p, 'node/701', 'link naar een bak ver weg')
+
+@proef
+def andere_plekken(t):
+    p = t.open(); wacht_plek(t, p); tab(p, 'Meer'); k = p.locator('.plek-keuze button'); t.gelijk(k.all_inner_texts(), ['Toilet', 'Drinkwater', 'Textiel', 'Batterijen', 'Milieustraat'], 'soorten zonder plekken blijven staan')
+    k.filter(has_text='Drinkwater').click(); p.locator('#view [data-plek]').first.wait_for(); t.keur(p, 'pagina plekken'); p.get_by_role('button', name='Bekijk op de kaart').click()
+    p.locator('#plek-balk').wait_for(); t.zeg(not p.locator('#kiesrij').is_visible(), 'schakelaar staat over de balk'); t.keur(p, 'water op de kaart'); p.locator('#plek-balk button').click(); p.locator('#kiesrij').wait_for()
 
 
 @proef
 def bak_toevoegen(t):
     p = t.open(init="window.__open = []; window.open = u => { window.__open.push(u); return null; }; navigator.clipboard.writeText = async x => { window.__kopie = x; };"); wacht_plek(t, p); b = p.locator('#bak-erbij'); b.click(); t.keur(p, 'bak toevoegen')
     p.locator('[data-soort=glas]').click(); p.get_by_role('button', name='Kopieer en open de kaart').click(); t.wacht(p, 'window.__kopie', 'tekst niet gekopieerd'); t.gelijk(p.evaluate('__kopie'), 'Hier staat een glasbak.', 'tekst')
-    u = p.evaluate('__open[0]'); t.zeg(u.startswith('https://www.openstreetmap.org/note/new#map=19/52.38'), f'verkeerde kaart: {u}'); tab(p, 'Meer'); p.locator('#view').get_by_role('button', name=re.compile('Bak toevoegen')).click(); t.zeg(p.locator('.toevoeg-stappen').count(), 'Meer opent de pagina niet')
+    u = p.evaluate('__open[0]'); t.zeg(u.startswith('https://www.openstreetmap.org/note/new#map=19/52.38'), f'verkeerde kaart: {u}'); t.lees(p, 'op jouw eigen kaart'); t.wacht(p, "PBApp.bins.some(b => b.source === 'eigen' && b.types[0] === 'glas')", 'staat niet op de eigen kaart')
+    tab(p, 'Kaart'); soort(p, 'glas'); knop(p, 'dichtst', kaartje(p)).click(); t.lees(p, 'Door jou toegevoegd'); t.keur(p, 'eigen bak'); kaartje(p).get_by_role('button', name='Haal weg').click(); t.zeg(not p.evaluate("PBApp.bins.some(b => b.source === 'eigen')"), 'weghalen werkt niet')
+    p.locator('#kiesrij .schakel button').nth(1).click(); b.click(); t.gelijk(p.locator('[data-soort=wc]').get_attribute('aria-pressed'), 'true', 'toilet niet voorgekozen'); p.get_by_role('button', name='Kopieer en open de kaart').click(); t.wacht(p, "__kopie === 'Hier is een openbaar toilet.'", 'tekst toilet'); t.wacht(p, 'PBLijst.places.some(x => x.i.eigen)', 'eigen toilet staat er niet')
+    tab(p, 'Meer'); p.locator('#view').get_by_role('button', name=re.compile('Bak of toilet toevoegen')).click(); t.zeg(p.locator('.toevoeg-stappen').count(), 'Meer opent de pagina niet')
     p = t.open(geo=None); p.locator('#bak-erbij').click(); t.lees(p, 'We weten niet waar je bent'); t.keur(p, 'bak toevoegen zonder locatie')
 
 
@@ -452,7 +467,7 @@ def bekend_kapotte_link(t):
 
 @proef
 def bekend_kapotte_bewaarde_bakken(t):
-    t.mag += [r'Failed to load resource']; p = t.open(data=404, overpass=OSM, klaar=False, opslag={'pb_bakken_v1': json.dumps({'bins': [None], 'saved': int(time.time() * 1000)})}); t.wacht(p, 'window.PBApp?.bins.length', 'haalt geen nieuwe bakken op', ms=2500)
+    t.mag += [r'Failed to load resource']; p = t.open(klaar=False, opslag={'pb_x_eigen': '[null,{"lat":"x"},{"lat":52.38,"lon":4.63,"id":"eigen/1","type":"raar"}]', 'pb_v2': '{"saved":["node/1"],"where":{"node/1":"x"},"view":[1,2]}'}); t.wacht(p, 'PBLijst.index', 'kapotte eigen bakken stoppen de app', ms=2500); tab(p, 'Dichtbij'); t.lees(p, 'Bewaard')
 
 @proef
 def bekend_bak_zonder_plek(t):
@@ -472,7 +487,7 @@ def bekend_wijzer_na_sluiten(t):
 
 
 def main():
-    a = argparse.ArgumentParser(description='Proeven voor de Bakbij'); a.add_argument('filter', nargs='*'); a.add_argument('--site', default=str(HIER.parent)); a.add_argument('--lijst', action='store_true'); a.add_argument('--stop', action='store_true', help='stop bij de eerste fout'); a.add_argument('--json', help='uitkomst ook als JSON in dit bestand'); o = a.parse_args()
+    a = argparse.ArgumentParser(description='Proeven voor de Binloo'); a.add_argument('filter', nargs='*'); a.add_argument('--site', default=str(HIER.parent)); a.add_argument('--lijst', action='store_true'); a.add_argument('--stop', action='store_true', help='stop bij de eerste fout'); a.add_argument('--json', help='uitkomst ook als JSON in dit bestand'); o = a.parse_args()
     kies = [x for x in PROEVEN if not o.filter or any(f in x[0] for f in o.filter)]
     if o.lijst: print('\n'.join(x[0] for x in kies)); return 0
     if not kies: print('Geen proef met die naam'); return 1

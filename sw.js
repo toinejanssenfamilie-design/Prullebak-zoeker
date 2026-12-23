@@ -38,7 +38,8 @@ async function zetKlaar() {
   await Promise.all(Array.from({ length: 6 }, async () => { while (rij.length) await haalBestand(rij.shift(), nieuw, oude); }));
   // De lijst met bakken is fijn om te hebben, maar houdt een nieuwe versie niet tegen.
   try {
-    const url = adres('data/bakken.json'), data = await caches.open(DATA);
+    const url = adres('data/index.json'), data = await caches.open(DATA);
+    for (const oud of ['data/bakken.json', 'data/plekken.json']) await data.delete(adres(oud));
     if (!await data.match(url)) {
       try { await haalGegevens(url); } catch { for (const c of oude) { const r = await c.match(url); if (r) await data.put(url, r); } }
     }
@@ -63,7 +64,7 @@ async function haalGegevens(url) {
   const r = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(30000) });
   if (!r.ok) return r;
   const tekst = await r.text(), d = JSON.parse(tekst);   // half bestand: fout, dus de oude blijft
-  if (url.endsWith('/bakken.json') && !(Array.isArray(d.bins) && d.bins.length)) throw new Error('lege lijst');
+  if (url.endsWith('/index.json') && !(d.cells && d.total)) throw new Error('lege lijst');
   const nieuw = new Response(tekst, { headers: { 'Content-Type': 'application/json', 'X-Bewaard': String(Date.now()) } });
   await (await caches.open(DATA)).put(url, nieuw.clone()).catch(() => {});
   return nieuw;
@@ -86,7 +87,7 @@ async function navigatie(e, pad) {
     if (open.length < 2) {
       geprobeerd = true;   // één keer, dus nooit een eindeloze lus
       registration.waiting.postMessage('neem-over');
-      return new Response('<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Bakbij</title><noscript><meta http-equiv="refresh" content="0"></noscript><script>setTimeout(() => location.reload(), 30)</script>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      return new Response('<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Binloo</title><noscript><meta http-equiv="refresh" content="0"></noscript><script>setTimeout(() => location.reload(), 30)</script>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
   }
   const doel = [pad || 'index.html', pad + '.html'].find(p => Object.hasOwn(LIJST, p));

@@ -17,7 +17,8 @@
 #plek-kaart{grid-column:1/-1;justify-self:center;width:100%;max-width:560px}
 #plek-kaart h2{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vier.plek-drie{grid-template-columns:repeat(3,1fr)}
-.plekken-aan :is(#search,#kiesrij,#results,#status,#card,#zoom){display:none}.plekken-aan #locate{grid-column:2}
+.plekken-aan :is(#status,#card,#zoom,#chips){display:none}.plekken-aan:not(.wc-aan) :is(#search,#kiesrij,#results){display:none}
+body:not(.wc-aan) #wc-soort{display:none}#wc-soort{display:contents}.plek-gekozen #kiesrij{display:none}.plekken-aan #locate{grid-column:2}
 /* De bakken gaan even weg; je eigen stip en de gezochte plek blijven. */
 .plek-punt img{display:block;width:46px;height:46px;filter:drop-shadow(0 2px 3px #0006)}
 .plek-punt.gekozen{transform:scale(1.28)}.plek-punt.gekozen img{border-radius:50%;outline:4px solid var(--geel)}
@@ -25,3 +26,13 @@
 #plek-kaart .plek-weet{max-height:7.5em;overflow:auto}
 @media(max-height:700px){#plek-kaart .kaartje{padding:12px 14px}#plek-kaart .kop img{width:42px;height:42px}#plek-kaart .kop h2{font-size:1.176rem}#plek-kaart .meet{margin:6px 2px 8px}#plek-kaart .meet b{font-size:1.529rem}#plek-kaart .plek-weet{font-size:0.882rem;margin-bottom:10px;gap:4px 14px}#plek-kaart .kaartje .hoofd{min-height:50px}.plek-drie{margin-top:8px}.plek-drie .knop{min-height:46px;gap:0}.plek-drie .i,.plek-drie .i svg{width:20px;height:20px}}
 @media(max-height:460px) and (orientation:landscape){.plek-gekozen #locate{display:none}#plek-balk{margin-right:0}}
+/* schakelaar bakken / toiletten */
+.schakel{position:relative;flex:none;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:26px;background:var(--paneel);box-shadow:0 1px 2px #0b1f1829,0 3px 8px #0b1f1824}
+.schakel::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:22px;background:var(--geel);transition:transform .28s cubic-bezier(.3,1.2,.5,1)}
+.schakel.rechts::before{transform:translateX(100%)}
+.schakel button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 13px 0 9px;border:0;border-radius:22px;background:none;color:var(--grijs);font-family:var(--kopletter);font-weight:650;font-size:.941rem;white-space:nowrap}
+.schakel [aria-pressed=true]{color:var(--op-geel);background:var(--geel)}.schakel img{width:27px;height:27px}.schakel [aria-pressed=false] img{opacity:.75}
+.view .schakel{width:100%;box-shadow:none}
+#kiesrij{align-items:center}#kiesrij .chip{min-height:52px;border-radius:26px}
+@media(max-width:350px){.schakel button{padding:0 9px 0 6px;gap:4px;font-size:.882rem}.schakel img{width:23px;height:23px}}
+@media(forced-colors:active){.schakel [aria-pressed=true]{outline:3px solid Highlight}}

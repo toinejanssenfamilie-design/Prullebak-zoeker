@@ -2,7 +2,11 @@
 // De voorbeelden van Heemstede en de BGT zijn echte records (opgehaald 23 december 2026). De OpenStreetMap-bakken en foutgevallen zijn verzonnen testgevallen.
 import assert from 'node:assert/strict';
 import { rdToWgs, fromHeemstede, fromBgt, group, merge, toRows, shrunk } from './bronnen.mjs';
-import { build } from './haal-bakken.mjs';
+import { build, element, split } from './haal.mjs';
+import { fromOsm as plek, merge as plekSamen } from './plekken.mjs';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 const now = new Date('2026-12-23T12:00:00Z');
 
 const h = (GEOVISIA_ID, x, y, OBJECTTYPE = 'Afvalbak', TYPEAFVAL = 'Restafval', STATUS = 'In gebruik') => ({ attributes: { OBJECTTYPE, TYPEAFVAL, STATUS, GEOVISIA_ID }, geometry: { x, y } });
@@ -65,37 +69,55 @@ await ok('containers op één plek samen, bewoners apart', () => {
 });
 await ok('krimp', () => { const old = { count: 1000, date: '2026-12-20' }; assert.equal(shrunk(600, old, now), true); assert.equal(shrunk(800, old, now), false); assert.equal(shrunk(600, { count: 1000, date: '2026-09-01' }, now), false); assert.equal(shrunk(1, null, now), false); });
 
+const toilet = (tags, id = 1, lat = 52.1, lon = 5.1) => plek({ type: 'node', id, lat, lon, tags });
+await ok('toiletten: los, in een gebouw, voor klanten, privé', () => {
+  assert.deepEqual(toilet({ amenity: 'toilets', fee: 'no' })[4], { f: 'no' });
+  assert.equal(toilet({ amenity: 'toilets', access: 'private' }), null);
+  assert.equal(toilet({ amenity: 'toilets', access: 'customers' })[4].a, 'customers');
+  assert.deepEqual(toilet({ amenity: 'library', toilets: 'yes', name: 'Bieb', wheelchair: 'yes' })[4], { n: 'Bieb', v: 1 });
+  assert.equal(toilet({ amenity: 'restaurant', toilets: 'yes', name: 'Eten' })[4].a, 'customers');
+  assert.equal(toilet({ amenity: 'cafe', toilets: 'yes', 'toilets:access': 'yes', name: 'Koffie' })[4].a, undefined);
+  assert.equal(toilet({ amenity: 'school', toilets: 'yes', name: 'School' }), null);
+});
+await ok('toiletten samenvoegen: BGT en gebouw vallen weg als de wc er al staat', () => {
+  const a = toilet({ amenity: 'toilets' }), b = toilet({ amenity: 'library', toilets: 'yes', name: 'Bieb' }, 2, 52.1001), c = [52.1002, 5.1, 'wc', 'bgt/9', { o: 1 }];
+  assert.deepEqual(plekSamen([c, b, a]).map(r => r[3]), ['node/1']); assert.equal(plekSamen([c]).length, 1);
+});
+await ok('osmium-regels: punt, vlak en relatie', () => {
+  const vlak = id => JSON.stringify({ id, geometry: { type: 'Polygon', coordinates: [[[5, 52], [5.2, 52], [5.2, 52.2], [5, 52]]] }, properties: { a: 'b' } });
+  assert.deepEqual(element('\x1e' + vlak('a10')), { type: 'way', id: 5, lat: 52.1, lon: 5.1, tags: { a: 'b' } }); assert.equal(element(vlak('a11')).type, 'relation'); assert.equal(element(vlak('w7')).id, 7);
+});
+await ok('vakjes: alles komt precies één keer terug en de telling klopt', () => {
+  const rows = Array.from({ length: 500 }, (_, i) => [50.8 + (i * 37 % 270) / 100, 3.5 + (i * 53 % 360) / 100, i % 3 ? 'straat' : 'glas,papier', 'node/' + i, i % 50 ? 0 : 1, 0]), { cells, counts, total } = split(rows, [[52.1, 5.1, 'wc', 'node/9', { a: 'customers' }]]);
+  assert.equal(Object.values(cells).reduce((s, c) => s + c.b.length, 0), 500);
+  for (const [k, c] of Object.entries(cells)) for (const r of [...c.b, ...c.p]) { const v = PB.vakRand(k); assert.ok(r[0] >= v.south - 1e-6 && r[0] < v.north + 1e-6 && r[1] >= v.west - 1e-6 && r[1] < v.east + 1e-6, k + ' ' + r); }
+  const at = t => total[PB.TEL.indexOf(t)]; assert.equal(at('alles'), 490); assert.equal(at('wc'), 1); assert.equal(at('wcvrij'), 0); assert.equal(Object.keys(counts).length, Object.keys(cells).length);
+});
+
 // ---------- de hele bouw, met nagemaakte servers ----------
-const osm = (n, date = '2026-12-23T10:00:00Z') => ({ osm3s: { timestamp_osm_base: date }, elements: Array.from({ length: n }, (_, i) => ({ type: 'node', id: i + 1, lat: 52.33 + (i % 40) * .003, lon: 4.5 + Math.floor(i / 40) * .004, tags: { amenity: 'waste_basket' } })) });
-const J = (body, status = 200, headers = {}) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers });
-let calls;
-async function run(o = {}) {
-  calls = []; const real = globalThis.fetch, log = console.log; console.log = () => {};
-  globalThis.fetch = async (url, init) => {
-    url = String(url); calls.push(url);
-    if (url.includes('bakken.json')) return o.old === undefined ? J('', 404) : typeof o.old === 'function' ? o.old() : J(o.old);
-    if (url.includes('arcgis')) return o.heem ? o.heem(url) : J({ spatialReference: { wkid: 28992 }, features: MANY });
-    if (url.includes('pdok')) return o.bgt ? o.bgt(url) : J({ features: BGT, links: [] });
-    assert.equal(init.method, 'POST'); assert.ok(init.headers['User-Agent']);
-    return o.osm ? o.osm(url, calls.filter(c => c === url).length) : J(osm(900));
-  };
-  try { return await build({ siteUrl: 'https://voorbeeld.test/', wait: 1, small: 1, now }); } finally { globalThis.fetch = real; console.log = log; }
-}
-// Genoeg rijen voor de ondergrens van 100: echte bakken plus verschoven testkopieën.
+const J = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
 const MANY = [...HEEM, ...Array.from({ length: 120 }, (_, i) => h('test-' + i, 101100 + (i % 12) * 200, 482300 + Math.floor(i / 12) * 300))];
-const count = (d, id) => d.bins.filter(r => PB.unpack(r).source === id).length;
-const good = await run();
-await ok('bouw: alles lukt, bronnen en aantallen kloppen', () => { assert.deepEqual(good.sources.map(s => s.id), ['osm', 'heemstede', 'bgt']); for (const s of good.sources) assert.equal(s.count, count(good, s.id)); assert.equal(new Set(good.bins.map(r => r[3])).size, good.bins.length); });
-await ok('bouw: servers haperen eerst (504, 429, geen JSON), daarna goed', async () => { const d = await run({ osm: (u, n) => n < 3 ? J('<html>', [504, 429, 200][n % 3]) : J(osm(900)) }); assert.equal(count(d, 'osm'), 900); });
-await ok('bouw: 406 wordt niet steeds herhaald', async () => { await run({ old: good, osm: () => J('', 406) }); assert.equal(calls.filter(c => c.includes('interpreter')).length, 3); });
-await ok('bouw: OSM weg, oude OSM blijft en extra bronnen zijn nieuw', async () => { const d = await run({ old: { date: good.date, bins: good.bins.filter(r => r.length === 6) }, osm: () => { throw new Error('weg'); } }); assert.equal(count(d, 'osm'), 900); assert.ok(count(d, 'heemstede') > 100); });
-await ok('bouw: verdacht kleine of oude OSM-lijst geweigerd', async () => { for (const bad of [osm(550), osm(900, '2026-10-01T00:00:00Z'), { ...osm(900), remark: 'runtime error' }]) { const d = await run({ old: good, osm: () => J(bad) }); assert.equal(count(d, 'osm'), 900); assert.equal(d.date, good.date); } });
-await ok('bouw: extra bronnen weg, oude blijven staan', async () => { const d = await run({ old: good, heem: () => J({ error: { code: 400, message: 'x' } }), bgt: () => J('', 503) }); assert.equal(count(d, 'heemstede'), count(good, 'heemstede')); assert.equal(count(d, 'bgt'), count(good, 'bgt')); });
+const osmRows = n => ({ rows: Array.from({ length: n }, (_, i) => [52.0 + (i % 100) * .003, 4.5 + Math.floor(i / 100) * .004, 'straat', 'node/' + (i + 1), 0, 0]), places: [], date: '2026-12-23T10:00:00Z' });
+const dirNew = () => mkdtemp(path.join(tmpdir(), 'binloo-'));
+let calls;
+async function run(dir, o = {}, at = now) {
+  calls = []; const real = globalThis.fetch, log = console.log; console.log = () => {};
+  globalThis.fetch = async url => {
+    url = String(url); calls.push(url);
+    if (url.includes('arcgis')) return o.heem ? o.heem(url) : J({ spatialReference: { wkid: 28992 }, features: MANY });
+    if (url.includes('straatmeubilair')) return o.wc ? o.wc(url) : J({ features: [g('wc1', 5.3, 52.2, '2025-01-01T00:00:00Z', null, 'openbaar toilet'), g('bank', 5.3, 52.21, '2025-01-01T00:00:00Z', null, 'bank')], links: [] });
+    return o.bgt ? o.bgt(url) : J({ features: BGT, links: [] });
+  };
+  try { return await build({ dir, wait: 1, now: at, min: { osm: 500, bgt: 1, heemstede: 100, wc: 1 }, osm: o.osm || (async () => osmRows(900)) }); } finally { globalThis.fetch = real; console.log = log; }
+}
+const count = (d, id) => Object.values(d.cells).flatMap(c => c.b).filter(r => PB.unpack(r).source === id).length, D1 = await dirNew(), good = await run(D1), later = new Date(+now + 7 * 864e5);
+await ok('bouw: alles lukt, bronnen, aantallen en BGT-toilet kloppen', () => { assert.deepEqual(good.index.sources.map(s => s.id), ['osm', 'heemstede', 'bgt']); for (const s of good.index.sources) assert.equal(s.count, count(good, s.id)); assert.equal(good.index.total[PB.TEL.indexOf('wc')], 1); });
+await ok('bouw: binnen een week niets opnieuw ophalen', async () => { const d = await run(D1, { osm: () => { throw new Error('mag niet'); } }); assert.equal(calls.length, 0); assert.equal(count(d, 'osm'), 900); });
+await ok('bouw: bron stuk na een week, de oude lijst blijft', async () => { const d = await run(D1, { osm: async () => { throw new Error('weg'); }, bgt: () => J('', 503), heem: () => J({ error: { code: 400 } }), wc: () => J('', 500) }, later); for (const id of ['osm', 'heemstede', 'bgt']) assert.equal(count(d, id), count(good, id)); assert.equal(d.index.total[PB.TEL.indexOf('wc')], 1); });
+await ok('bouw: verdacht kleine lijst geweigerd', async () => { const d = await run(D1, { osm: async () => osmRows(550) }, later); assert.equal(count(d, 'osm'), 900); });
+await ok('bouw: geen OSM en geen oude lijst, dan stoppen zodat de live site blijft', async () => { await assert.rejects(run(await dirNew(), { osm: async () => { throw new Error('weg'); } }), /Geen OpenStreetMap-lijst/); });
 await ok('bouw: BGT met meer pagina’s, vreemde link geweigerd', async () => {
   const link = u => J({ features: [BGT[0]], links: [{ rel: 'next', href: u }] });
-  let d = await run({ bgt: u => u.includes('cursor') ? J({ features: [BGT[1]], links: [] }) : link('https://api.pdok.nl/kadaster/bgt/ogc/v1/collections/bak/items?cursor=a') }); assert.equal(count(d, 'bgt'), 2);
-  d = await run({ bgt: () => link('https://fout.test/?cursor=a') }); assert.equal(count(d, 'bgt'), 0); assert.ok(!calls.some(c => c.includes('fout.test')));
+  let d = await run(await dirNew(), { bgt: u => u.includes('cursor') ? J({ features: [BGT[1]], links: [] }) : link('https://api.pdok.nl/kadaster/bgt/ogc/v1/collections/bak/items?cursor=a') }); assert.equal(count(d, 'bgt'), 2);
+  d = await run(await dirNew(), { bgt: () => link('https://fout.test/?cursor=a') }); assert.equal(count(d, 'bgt'), 0); assert.ok(!calls.some(c => c.includes('fout.test')));
 });
-await ok('bouw: Heemstede met meer pagina’s', async () => { const d = await run({ heem: u => J({ spatialReference: { wkid: 28992 }, features: u.includes('resultOffset=0') ? MANY.slice(0, 60) : MANY.slice(60), exceededTransferLimit: u.includes('resultOffset=0') }) }); assert.equal(count(d, 'heemstede'), count(good, 'heemstede')); });
-await ok('bouw: niets bereikbaar, dan stoppen zodat de live site blijft', async () => { await assert.rejects(run({ old: () => J('', 503), osm: () => J('', 504) }), /allebei onbereikbaar/); });
-await ok('bouw: eerste keer zonder OSM geeft geen lijst', async () => { assert.equal(await run({ osm: () => J('', 504) }), null); });

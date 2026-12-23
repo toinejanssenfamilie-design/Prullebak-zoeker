@@ -1,6 +1,6 @@
 {
- "name": "Bakbij",
- "short_name": "Bakbij",
+ "name": "Binloo",
+ "short_name": "Binloo",
  "lang": "nl",
  "start_url": "./",
  "scope": "./",
@@ -25,7 +25,7 @@
    "purpose": "maskable"
   }
  ],
- "description": "Vind de dichtstbijzijnde prullenbak, glasbak of papierbak in Haarlem en omstreken.",
+ "description": "Vind de dichtstbijzijnde prullenbak, glasbak of het dichtstbijzijnde toilet, in heel Nederland.",
  "categories": [
   "utilities",
   "navigation"
@@ -33,7 +33,7 @@
  "shortcuts": [
   {
    "name": "Dichtstbijzijnde prullenbak",
-   "short_name": "Bakbij",
+   "short_name": "Binloo",
    "url": "./?doe=zoek",
    "icons": [
     {

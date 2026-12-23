@@ -19,7 +19,7 @@
   function toonNet(tekst, kort) { offTekst.replaceChildren(el('span', { className: 'lang', textContent: tekst || '' }), el('span', { className: 'kort', textContent: kort || '' })); offPil.hidden = !tekst; }
   // HEAD gaat altijd echt naar internet, nooit naar de bewaarde versie.
   const bereik = () => fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(() => true, () => false);
-  function isWeg() { if (!weg) { weg = true; A.ready.then(() => { if (weg) toonNet(A.bins.length ? 'Geen internet. Bakken zoeken werkt wel.' : 'Geen internet. Er zijn nog geen bakken bewaard.', 'Geen internet'); }); } }
+  function isWeg() { if (!weg) { weg = true; A.ready.then(() => { if (weg) toonNet(A.bins.length ? 'Geen internet. Bakken waar je al eerder keek, werken wel.' : 'Geen internet. Er zijn nog geen bakken bewaard.', 'Geen internet'); }); } }
   function isTerug() {
     toonNet(''); if (weg) toast('Je hebt weer internet.'); weg = false;
     if (tegelFouten) { tegelFouten = 0; map.eachLayer(l => { if (l instanceof L.TileLayer) l.redraw(); }); }

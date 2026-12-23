@@ -91,13 +91,14 @@
   const readMain = () => { try { const o = JSON.parse(localStorage.getItem(MAIN)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } };
   const okId = s => typeof s === 'string' && /^(node|way|relation)\/\d{1,15}$/.test(s);
   const okTime = t => Number.isInteger(t) && t > 1577836800000 && t < Date.now() + 86400000;
+  const okWhere = w => Array.isArray(w) && w.length === 2 && w.every(Number.isFinite);
   const savedNow = () => { const s = readMain().saved; return Array.isArray(s) ? s.filter(okId) : []; };
-  const exportText = () => JSON.stringify({ app: 'prullenbak-zoeker', versie: 1, weggegooid: A.log.map(t => [t, kindOf(t)]), bewaard: savedNow() });
+  const exportText = () => JSON.stringify({ app: 'prullenbak-zoeker', versie: 1, weggegooid: A.log.map(t => [t, kindOf(t)]), bewaard: savedNow(), waar: Object.fromEntries(Object.entries(readMain().where || {}).filter(([id, w]) => okId(id) && okWhere(w))) });
   function readText(text) {
     if (!text.trim()) throw new Error('Plak eerst je tekst in het vak.');
     let o; try { o = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { throw new Error('Deze tekst is niet compleet. Kopieer alles en probeer het nog eens.'); }
     if (o?.app !== 'prullenbak-zoeker' || o.versie !== 1 || !Array.isArray(o.weggegooid) || !Array.isArray(o.bewaard) || o.weggegooid.length > 50000 || o.bewaard.length > 5000) throw new Error('Deze tekst komt niet uit deze app.');
-    return { log: o.weggegooid.filter(x => Array.isArray(x) && okTime(x[0])), saved: o.bewaard.filter(okId) };
+    return { log: o.weggegooid.filter(x => Array.isArray(x) && okTime(x[0])), saved: o.bewaard.filter(okId), where: Object.fromEntries(Object.entries(o.waar && typeof o.waar === 'object' ? o.waar : {}).filter(([id, w]) => okId(id) && okWhere(w)).slice(0, 5000)) };
   }
   // app.js houdt de telling in het geheugen. Daarom laden we na wissen of terugzetten opnieuw.
   function restart(message) {
@@ -110,7 +111,7 @@
     for (const [t, k] of add.log) { log.add(t); if (known(k) && !known(kind[t])) kind[t] = k; }
     add.saved.forEach(id => saved.add(id));
     try {
-      localStorage.setItem(MAIN, JSON.stringify({ ...main, log: [...log].sort((a, b) => a - b), saved: [...saved] }));
+      localStorage.setItem(MAIN, JSON.stringify({ ...main, log: [...log].sort((a, b) => a - b), saved: [...saved], where: { ...add.where, ...main.where } }));
       localStorage.setItem('pb_x_badges', JSON.stringify({ ...mine.v, soort: kind }));
     } catch { throw new Error('Opslaan lukt niet op dit toestel.'); }
     const a = log.size - n, b = saved.size - s;

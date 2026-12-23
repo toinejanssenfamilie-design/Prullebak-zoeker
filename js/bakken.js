@@ -99,7 +99,7 @@
     r[0] > AREA.south - .02 && r[0] < AREA.north + .02 && r[1] > AREA.west - .02 && r[1] < AREA.east + .02 &&
     typeof r[2] === 'string' && r[2].split(',').every(t => TYPE_IDS.includes(t)) &&
     typeof r[3] === 'string' && /^\w{1,12}\/\d{1,15}$/.test(r[3]);
-  const clean = rows => Array.isArray(rows) ? rows.slice(0, 20000).filter(okRow) : [];
+  const clean = (rows, max = 20000) => Array.isArray(rows) ? rows.slice(0, max).filter(okRow) : [];
 
   root.PB = { TYPES, TYPE_IDS, AREA, SOURCES, TEL, vakVan, vakRand, distance, bearing, wind, formatDistance, fromOsm, pack, unpack, clean };
 })(globalThis);

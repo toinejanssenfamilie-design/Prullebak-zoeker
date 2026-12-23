@@ -9,7 +9,7 @@ WACHT = int(os.environ.get('PB_WACHT', '12000'))   # hoogste wachttijd (ms); kos
 THUIS = (52.3813, 4.6368)
 
 # Diensten die de site mag gebruiken. Nieuwe dienst? Eerst het beleid nakijken, dan hier toevoegen.
-DIENSTEN = {'routing.openstreetmap.de', 'tile.openstreetmap.org', 'api.pdok.nl', 'overpass-api.de', 'ovp.dresel.systems', 'overpass.private.coffee',
+DIENSTEN = {'routing.openstreetmap.de', 'tile.openstreetmap.org', 'api.pdok.nl',
             'tiles.openfreemap.org'}   # nieuwe kaart (01-kaart)
 CORS = {'Access-Control-Allow-Origin': '*'}
 
@@ -29,9 +29,29 @@ def maak_bakken():
     return b
 BAKKEN = maak_bakken()
 LIJST = {'date': '2026-12-22T21:21:12Z', 'bins': BAKKEN}
+PLEKKEN = [[52.3819, 4.6294, 'wc', 'node/901', {'f': 'no', 'w': 'yes'}], [52.3830, 4.6400, 'wc', 'node/906', {'a': 'customers', 'n': 'Café Proef'}], [52.3850, 4.6450, 'wc', 'way/907', {'n': 'Bibliotheek', 'v': 1}], [52.3872, 4.6369, 'water', 'node/902', {'f': 'no'}],
+           [52.3792, 4.6459, 'textiel', 'node/903', {}], [52.3892, 4.6459, 'batterij', 'node/904', {'b': 1}], [52.388256, 4.65518, 'milieustraat', 'node/905', {'n': 'Milieuplein Haarlem'}]]
+TEL = ['straat', 'container', 'glas', 'papier', 'plastic', 'onbekend', 'hond', 'alles', 'wc', 'wcvrij', 'water', 'textiel', 'batterij', 'milieustraat', 'statiegeld']
+def knip(lijst):
+    """Zelfde indeling als scripts/haal.mjs: een overzicht en een bestand per vakje."""
+    vak = lambda r: f'{math.floor(r[0] * 20 + 1e-9)}_{math.floor(r[1] * 12.5 + 1e-9)}'; v = {}
+    for k, rijen in (('b', lijst.get('bins') or []), ('p', lijst.get('places', PLEKKEN) if lijst.get('bins') else [])):
+        for r in rijen: v.setdefault(vak(r) if all(isinstance(x, (int, float)) for x in r[:2]) else vak((*THUIS,)), {'b': [], 'p': []})[k].append(r)
+    cellen = {}
+    for k, c in v.items():
+        n = dict.fromkeys(TEL, 0)
+        for r in c['b']:
+            if len(r) > 5 and r[4]: continue
+            if len(r) > 5 and r[5]: n['hond'] += 1; continue
+            n['alles'] += 1
+            for t in r[2].split(','): n[t] = n.get(t, 0) + 1
+        for r in c['p']: n[r[2]] += 1; n['wcvrij'] += r[2] == 'wc' and r[4].get('a') != 'customers'
+        cellen[k] = [n[t] for t in TEL]
+    telling = {'osm': sum(len(c['b']) for c in v.values())}
+    return {'date': lijst.get('date', 'x'), 'total': [sum(c[i] for c in cellen.values()) for i in range(len(TEL))], 'cells': cellen, 'sources': [{'id': 'osm', 'count': telling['osm'], 'date': lijst.get('date', 'x')}]}, v
 STRAAT = {'type': 'weg', 'id': 'weg-1', 'weergavenaam': 'Kleverparkweg, Haarlem', 'centroide_ll': 'POINT(4.6300 52.3950)'}
 CODE = {'type': 'weg', 'id': 'weg-2', 'weergavenaam': '<img src=x onerror=alert(1)>, Haarlem', 'centroide_ll': 'POINT(4.6310 52.3950)'}
-VER = {'type': 'weg', 'id': 'weg-3', 'weergavenaam': 'Oudegracht, Utrecht', 'centroide_ll': 'POINT(5.1 52.09)'}
+VER = {'type': 'weg', 'id': 'weg-3', 'weergavenaam': 'Meir, Antwerpen', 'centroide_ll': 'POINT(3.1 50.60)'}
 
 
 def afstand(a, b):
@@ -98,7 +118,9 @@ class Server:
                         k = (basis / rel).resolve()
                         if k.is_dir(): k = k / 'index.html'
                         if k.is_relative_to(basis.resolve()) and k.is_file(): f = k; break
-                    if not f and rel == 'data/bakken.json': return s.stuur(200, json.dumps(LIJST).encode(), 'application/json')
+                    if not f and rel.startswith('data/'):
+                        i, v = knip(LIJST); x = i if rel == 'data/index.json' else v.get(Path(rel).stem)
+                        if x: return s.stuur(200, json.dumps(x).encode(), 'application/json')
                 if not f: mist.append(pad); return s.stuur(404, b'weg')
                 d = f.read_bytes(); soort = s.guess_type(str(f)); m = re.match(r'bytes=(\d+)-(\d*)$', s.headers.get('Range', ''))
                 if m and int(m[1]) < len(d):
@@ -158,7 +180,7 @@ class Proef:
     def gelijk(self, is_, moet, tekst): return self.zeg(is_ == moet, f'{tekst}: {is_!r}, verwacht {moet!r}')
 
     # --- pagina openen
-    def open(self, w=390, h=760, geo=THUIS, eigen_geo=False, donker=False, ua=None, sw=False, data=LIJST, pdok=(STRAAT, CODE, VER), overpass=None, tegels=True,
+    def open(self, w=390, h=760, geo=THUIS, eigen_geo=False, donker=False, ua=None, sw=False, data=LIJST, pdok=(STRAAT, CODE, VER), tegels=True,
              init='', hash_='', pad='', rustig=True, geen_delen=False, rand=None, klaar=True, server=None, opslag=None, nauwkeurig=6):
         """geo=None: geweigerd. eigen_geo: bestuur __geo. data: lijst, int (HTTP-code), str (letterlijk) of 'vast'. pdok: rij, int, str of 'vast'."""
         server = server or self.server; g_ok = geo and not eigen_geo
@@ -168,11 +190,11 @@ class Proef:
         c.set_default_timeout(WACHT); self.ctx.append(c)
         c.add_init_script(STUBS % {'geen_delen': str(geen_delen).lower()})
         if eigen_geo: c.add_init_script(GEO % {'geo': 'undefined' if eigen_geo == 'geen' else 'geo'})
-        opslag = {'pb_x_welkom': '{"gezien":true}', **(opslag or {})}
+        opslag = {'pb_x_welkom': '{"gezien":true}', 'pb_v2': json.dumps({'view': [*THUIS, 16]}), **(opslag or {})}
         if opslag: c.add_init_script(f"try {{ if (!sessionStorage.getItem('__o')) {{ sessionStorage.setItem('__o', 1); for (const [k, v] of Object.entries({json.dumps(opslag)})) localStorage.setItem(k, v); }} }} catch {{}}")
         if init: c.add_init_script(init)
         p = c.new_page(); p.pb = dict(w=w, h=h, boven=0, onder=0, naam=f'{w}x{h}' + (' donker' if donker else ''))
-        eigen = {'data': data, 'pdok': pdok, 'overpass': overpass, 'tegels': tegels}; p.nep = eigen
+        eigen = {'data': data, 'pdok': pdok, 'tegels': tegels}; p.nep = eigen
 
         def antwoord(r, x, vorm=lambda x: x):
             if x == 'vast': self.vast.append(r); return
@@ -184,14 +206,16 @@ class Proef:
             u = r.request.url; d = urlparse(u)
             try:
                 if d.hostname == '127.0.0.1':
-                    if d.path.endswith('/data/bakken.json') and not sw: return antwoord(r, eigen['data'])
+                    if '/data/' in d.path and not sw:
+                        x = eigen['data']; i, v = knip(x if isinstance(x, dict) else LIJST)
+                        if d.path.endswith('/index.json'): return antwoord(r, i if isinstance(x, dict) else x)
+                        return antwoord(r, v.get(Path(d.path).stem, 404) if eigen.get('vak') is None else eigen['vak'])
                     return r.continue_()
                 if d.scheme in ('data', 'blob'): return r.continue_()
                 if d.hostname not in DIENSTEN: self.zeg(False, f'onbekende dienst gebruikt: {d.scheme}://{d.hostname} ({r.request.resource_type})')
                 if 'pdok' in d.hostname:
                     p.vraag = parse_qs(d.query).get('q', [''])[0]
                     return antwoord(r, eigen['pdok'], lambda x: {'response': {'numFound': len(x), 'start': 0, 'docs': list(x)}})
-                if 'interpreter' in d.path: return antwoord(r, eigen['overpass'] if eigen['overpass'] is not None else 503)
                 if r.request.resource_type == 'image' or re.search(r'\.(png|jpe?g|webp)$', d.path): return r.fulfill(body=TEGEL, content_type='image/png', headers=CORS) if eigen['tegels'] else r.fulfill(status=503, body='', headers=CORS)
                 if d.path.endswith(('.pbf', '.mvt')): return r.fulfill(body=b'', content_type='application/x-protobuf', headers=CORS)
                 if 'openfreemap' in d.hostname: return r.fulfill(json={'tilejson': '3.0.0', 'tiles': [f'https://{d.hostname}/planet/nep/{{z}}/{{x}}/{{y}}.pbf'], 'minzoom': 0, 'maxzoom': 14, 'vector_layers': []}, headers=CORS)

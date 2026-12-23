@@ -147,10 +147,11 @@
     try {
       // Heb je bovenin een straat gezocht, dan begint het rondje daar. Anders op je eigen plek.
       const p = A.from?.name ? A.from : await A.locate(); await A.ready;
+      if (!A.inArea(p)) return A.toast('Je bent buiten Nederland. Zoek op de kaart eerst een straat.');
+      await PBLijst.need(PBLijst.within(p, 4000));
       if (!A.bins.length) return A.toast('Er zijn geen bakken geladen. Heb je internet?');
-      if (!A.inArea(p)) return A.toast('Je bent buiten het gebied. Zoek op de kaart eerst een straat in Haarlem of omstreken.');
       await new Promise(ok => setTimeout(ok, 30));   // laat eerst de knoptekst zien
-      options = plan(p, A.nearest(p, 'straat', 1e9).map(x => x.b), v.goal); pickNo = 0;
+      options = plan(p, A.nearest(p, 'straat', 1500).map(x => x.b), v.goal); pickNo = 0;
       if (!options.length) return A.toast('Hier staan te weinig prullenbakken voor een rondje. Kies meer tijd of een andere plek.');
       use(p, v.goal); if (isOpen()) { A.render(); $('view').scrollTop = 0; }
     } catch (e) { A.toast(e.message); }
@@ -219,8 +220,9 @@
     if (run && top && run.stops.includes(A.chosen) && !top.querySelector('.rondje-plus')) { top.firstChild.textContent = `Stop ${number(A.chosen)}`; top.insertBefore(plusButton(), top.lastChild); }
   }).observe($('guide'), { childList: true });
   // Pagina opnieuw geopend? Ga verder met het rondje van vandaag.
-  A.ready.then(() => {
+  A.ready.then(async () => {
     const o = v.now; if (!o || run) return;
+    if (Number.isFinite(o.start?.lat) && Number.isFinite(o.start?.lon)) await PBLijst.need(PBLijst.within(o.start, 4000));
     const ids = x => Array.isArray(x) ? x : [], stops = ids(o.stops).map(id => A.bins.find(b => b.id === id)).filter(Boolean);
     if (!o.at || Date.now() - o.at > 6 * 3600e3 || stops.length < 1) { v.now = null; return mem.save(); }
     run = { goal: o.goal, start: Number.isFinite(o.start?.lat) && Number.isFinite(o.start?.lon) ? o.start : null, stops, done: ids(o.done).filter(id => stops.some(b => b.id === id)), skip: ids(o.skip).filter(id => stops.some(b => b.id === id)), n: Number.isFinite(o.n) ? o.n : 0, at: o.at };

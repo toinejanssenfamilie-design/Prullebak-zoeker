@@ -26,7 +26,7 @@ export async function readOsm(lines) {
     const b = PB.fromOsm(e); if (b) bins.set(b.key, PB.pack(b));
     const p = plek.fromOsm(e); if (p) places.set(p[3], p);
   }
-  return { bins: PB.clean([...bins.values()]), places: [...places.values()] };
+  return { bins: PB.clean([...bins.values()], 1e7), places: [...places.values()] };
 }
 
 // Haalt een bron op, of pakt de bewaarde lijst als die nog vers is of als ophalen mislukt.

@@ -46,7 +46,7 @@ for (const f of alle) {
 if (er.has('index.html')) { const h = await lees('index.html'); for (const f of alle) if (/^(js|css)\/x-[^/]+\.(js|css)$/.test(f) && !h.includes(`"${f}"`) && !(await Promise.all(alle.filter(a => a !== 'index.html' && a !== f && /\.(html|js)$/.test(a)).map(lees))).some(t => t.includes(f))) console.log(`::warning::${f} wordt nergens geladen`); }
 // Elke soort bak heeft twee plaatjes nodig.
 if (er.has('js/bakken.js')) try { await import('file://' + path.join(UIT, 'js/bakken.js')); for (const t of globalThis.PB.TYPE_IDS) for (const f of [`icons/${t}.svg`, `icons/tile-${t}.svg`]) if (!er.has(f)) fouten.push(f + ' ontbreekt'); } catch (e) { fouten.push('js/bakken.js: ' + e.message); }
-if (er.has('data/bakken.json')) try { if (!JSON.parse(await lees('data/bakken.json')).bins.length) throw new Error('leeg'); } catch (e) { fouten.push('data/bakken.json: ' + e.message); }
+if (er.has('data/index.json')) try { const d = JSON.parse(await lees('data/index.json')), k = Object.keys(d.cells), mist = k.filter(x => !er.has(`data/v/${x}.json`)); if (!k.length || mist.length) throw new Error(k.length ? 'vakjes missen: ' + mist.slice(0, 5) : 'leeg'); } catch (e) { fouten.push('data/index.json: ' + e.message); }
 
 // ---------- lijst voor sw.js ----------
 // data/ staat er niet in: die lijst wisselt elke week en wordt los ververst, zonder "Nieuwe versie klaar".
