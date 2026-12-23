@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://api.pdok.nl https://overpass-api.de https://ovp.dresel.systems https://overpass.private.coffee; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://tiles.openfreemap.org https://api.pdok.nl https://overpass-api.de https://ovp.dresel.systems https://overpass.private.coffee; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Prullenbak Zoeker Haarlem en omstreken</title>
 <meta name="description" content="Vind de dichtstbijzijnde prullenbak, glasbak, papierbak of plasticbak in Haarlem en omstreken.">
@@ -13,7 +13,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <script src="js/thema.js"></script>
@@ -45,6 +47,9 @@
 <script src="vendor/leaflet.js"></script>
 <script src="js/bakken.js"></script>
 <script src="js/afval.js"></script>
+<script src="vendor/maplibre-gl-csp.js"></script>
+<script src="js/kaartstijl.js"></script>
+<script src="js/kaart.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

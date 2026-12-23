@@ -1,6 +1,6 @@
 // Bewaart alleen eigen bestanden. Eerst internet, dan de bewaarde versie. Zo zie je altijd de nieuwste.
 const NAME = 'prullenbak-v2';
-const FILES = ['./', 'index.html', 'privacy.html', 'style.css', 'tokens.css', 'manifest.webmanifest', 'js/thema.js', 'js/bakken.js', 'js/afval.js', 'js/app.js', 'vendor/leaflet.js', 'vendor/leaflet.css', 'icons/icon.svg',
+const FILES = ['./', 'index.html', 'privacy.html', 'style.css', 'tokens.css', 'manifest.webmanifest', 'js/thema.js', 'js/bakken.js', 'js/afval.js', 'js/app.js', 'vendor/leaflet.js', 'vendor/leaflet.css', 'vendor/maplibre-gl-csp.js', 'vendor/maplibre-gl-csp-worker.js', 'vendor/maplibre-gl.css', 'js/kaartstijl.js', 'js/kaart.js', 'icons/icon.svg', 'icons/hond.svg',
   ...['straat', 'container', 'glas', 'papier', 'plastic', 'onbekend'].flatMap(t => [`icons/${t}.svg`, `icons/tile-${t}.svg`])];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('prullenbak-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));

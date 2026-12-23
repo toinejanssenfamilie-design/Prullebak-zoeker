@@ -48,45 +48,118 @@
 
   // ---------- kaart ----------
   const area = L.latLngBounds([AREA.south, AREA.west], [AREA.north, AREA.east]);
-  const map = L.map('map', { zoomControl: false, attributionControl: false, minZoom: 11, maxZoom: 19, maxBounds: area.pad(.25) }).setView([52.3813, 4.6368], 16);
-  L.control.attribution({ position: 'topleft', prefix: false }).addTo(map);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+  // kaart.js kiest zelf: vloeiend (MapLibre) of gewoon (Leaflet). map werkt in beide gevallen als een Leaflet-kaart.
+  const map = PBKaart.maak('map', { center: [52.3813, 4.6368], zoom: 16, minZoom: 11, maxZoom: 19, maxBounds: area.pad(.25), icons: Object.fromEntries([...TYPE_IDS, 'hond'].map(t => [t, `icons/${t}.svg`])) });
   const layer = L.layerGroup().addTo(map);
-  let meMark, meRing, spotMark, line;
+  let meMark, meRing, spotMark, line, chosenMark, drawn = [], shown = new Map(), glideNo = 0;
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
+  const groupColor = () => filter === 'alles' ? css('--groen') : css('--' + filter);
+  const looks = b => b.dog ? ['hond'] : b.types;   // een hondenbak heeft een eigen, ronde speld
+  // Uitbreidingen mogen de bakken (even) weghalen of vager maken, en het lijntje naar de bak verbergen.
+  const hidden = new Map(), noLine = new Set();
+  const binsGone = () => [...hidden.values()].includes(true), binsSoft = () => hidden.size > 0;
+  function hideBins(name, on = true) { const was = hidden.get(name); if (on) hidden.set(name, on === 'zacht' ? on : true); else hidden.delete(name); if (was !== hidden.get(name)) { drawLine(); draw(); } }
+  function hideLine(name, on = true) { if (on) noLine.add(name); else noLine.delete(name); drawLine(); }
+  // Eigen spelden en lijnen van een uitbreiding. Werkt op beide kaarten en blijft staan als de kaart wisselt.
+  function mapLayer() {
+    const g = L.layerGroup().addTo(map);
+    return {
+      marker(p, node, { size = 44, anchor, title = '', onclick, top = 0 } = {}) {
+        const [w, h] = [].concat(size, size); const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ html: node, className: '', iconSize: [w, h], ...(anchor && { iconAnchor: anchor }) }), title, alt: title, interactive: !!onclick, keyboard: !!onclick, zIndexOffset: top });
+        if (onclick) m.on('click', onclick); return m.addTo(g);
+      },
+      line(points, { color = css('--actie'), width = 6, dash, edge } = {}) {
+        const at = points.map(p => [p.lat, p.lon]), draw1 = (c, w, d) => L.polyline(at, { color: c, weight: w, opacity: 1, dashArray: d, interactive: false }).addTo(g);
+        if (edge) draw1(edge, width + 4); return draw1(color, width, dash);
+      },
+      clear() { g.clearLayers(); }, remove() { g.clearLayers(); g.remove(); }
+    };
+  }
   function draw() {
-    layer.clearLayers();
-    const z = map.getZoom(), view = map.getBounds().pad(.15), real = map.getBounds(), size = z >= 18 ? 0 : z === 17 ? 34 : 62;
-    const cells = new Map(); let count = 0;
-    for (const b of bins) {
+    const real = map.getBounds(); let count = 0;
+    for (const b of bins) if ((b === chosen || fits(b)) && real.contains([b.lat, b.lon])) count++;
+    if (map.gl) drawFast(); else drawPlain();
+    $('map').classList.toggle('bakken-zacht', binsSoft());
+    drawChosen();
+    $('status').textContent = loadState || (!area.contains(map.getCenter()) ? 'Alleen Haarlem en omstreken' : count === 1 ? '1 bak in beeld' : count ? `${count} bakken in beeld` : 'Geen bakken hier. Zoom uit.');
+  }
+  // Vloeiende kaart: alleen opnieuw als er echt iets verandert, niet bij elke beweging.
+  function drawFast() {
+    const now = [bins, filter, chosen, groupColor(), binsGone(), binsSoft()]; if (now.every((x, i) => x === drawn[i])) return;
+    drawn = now; map.toonBakken(binsGone() ? [] : bins.filter(b => b !== chosen && fits(b)), { zacht: binsSoft(), beeld: looks, kleur: groupColor(), inkt: filter === 'glas' ? '#14261f' : '#ffffff', kies: tap });
+  }
+  // Gewone kaart: bakken die blijven, blijven staan. Zo knippert er niets.
+  function drawPlain() {
+    const z = map.getZoom(), view = map.getBounds().pad(.15), size = z >= 18 ? 0 : z === 17 ? 34 : 62, cells = new Map(), next = new Map();
+    for (const b of binsGone() ? [] : bins) {
       if (b === chosen || !fits(b) || !view.contains([b.lat, b.lon])) continue;
-      if (real.contains([b.lat, b.lon])) count++;
       const p = map.project([b.lat, b.lon], z), k = size ? Math.floor(p.x / size) + '_' + Math.floor(p.y / size) : b.id;
       if (cells.has(k)) cells.get(k).push(b); else cells.set(k, [b]);
     }
-    for (const group of cells.values()) group.length === 1 ? pin(group[0]) : cluster(group);
-    if (chosen) { pin(chosen); if (real.contains([chosen.lat, chosen.lon])) count++; }
-    $('status').textContent = loadState || (!area.contains(map.getCenter()) ? 'Alleen Haarlem en omstreken' : count === 1 ? '1 bak in beeld' : count ? `${count} bakken in beeld` : 'Geen bakken hier. Zoom uit.');
+    for (const [k, g] of cells) { const id = g.length === 1 ? g[0].id : `${z} ${k} ${g.length} ${g[0].id} ${groupColor()}`; next.set(id, shown.get(id) || (g.length === 1 ? pin(g[0]) : cluster(g)).addTo(layer)); }
+    for (const [id, m] of shown) if (!next.has(id)) layer.removeLayer(m);
+    shown = next;
   }
-  function pin(b) {
-    const w = 38 * b.types.length + 10, on = b === chosen;
-    const box = el('div', { className: 'pin' + (on ? ' gekozen' : '') }, b.types.map(t => el('img', { src: `icons/${t}.svg`, alt: '' })));
-    L.marker([b.lat, b.lon], { icon: L.divIcon({ html: box, className: '', iconSize: [w, 48], iconAnchor: [w / 2, 46] }), title: typeName(b), alt: typeName(b), zIndexOffset: on ? 1000 : 0 }).on('click', () => choose(b)).addTo(layer);
+  function pin(b, on) {
+    const w = 38 * looks(b).length + 10, box = el('div', { className: 'pin' + (on ? ' gekozen' : '') }, looks(b).map(t => el('img', { src: `icons/${t}.svg`, alt: '' })));
+    return L.marker([b.lat, b.lon], { icon: L.divIcon({ html: box, className: '', iconSize: [w, 48], iconAnchor: [w / 2, 46] }), title: typeName(b), alt: typeName(b), zIndexOffset: on ? 1000 : 0 }).on('click', () => tap(b));
   }
   function cluster(g) {
     const lat = g.reduce((s, b) => s + b.lat, 0) / g.length, lon = g.reduce((s, b) => s + b.lon, 0) / g.length, w = Math.min(60, 44 + g.length / 3);
-    const box = el('div', { className: 'groep', textContent: g.length }); box.style.background = filter === 'alles' ? css('--groen') : css(filter === 'hond' ? '--straat' : '--' + filter); if (filter === 'glas') box.style.color = '#14261f';
-    L.marker([lat, lon], { icon: L.divIcon({ html: box, className: '', iconSize: [w, w] }), title: `${g.length} bakken`, alt: `${g.length} bakken, tik om in te zoomen` }).on('click', () => map.setView([lat, lon], Math.min(18, map.getZoom() + 2))).addTo(layer);
+    const box = el('div', { className: 'groep', textContent: g.length }); box.style.background = groupColor(); if (filter === 'glas') box.style.color = '#14261f';
+    return L.marker([lat, lon], { icon: L.divIcon({ html: box, className: '', iconSize: [w, w] }), title: `${g.length} bakken`, alt: `${g.length} bakken, tik om in te zoomen` }).on('click', () => map.setView([lat, lon], Math.min(18, map.getZoom() + 2)));
+  }
+  // De gekozen bak groeit zacht op, en krimpt weer als je een andere kiest.
+  function drawChosen() {
+    const want = binsGone() ? null : chosen; if ((chosenMark?.bin || null) === want) return;
+    const old = chosenMark; chosenMark = null;
+    if (old) { old.getElement()?.querySelector('.pin')?.classList.add('klaar'); setTimeout(() => old.remove(), PBKaart.rustig() ? 0 : 200); }
+    if (want) { chosenMark = pin(want, true); chosenMark.bin = want; chosenMark.addTo(map); }
+  }
+  // Tik op een bak: kies hem, en schuif de kaart als hij achter het kaartje of de zoekbalk zit.
+  function tap(b) {
+    choose(b);
+    map.panInside([b.lat, b.lon], room());
   }
   function drawLine() {
-    if (line) line.remove(); line = null; const p = from();
-    if (chosen && p) line = L.polyline([[p.lat, p.lon], [chosen.lat, chosen.lon]], { color: css('--actie'), weight: 6, dashArray: '1 12', interactive: false }).addTo(map);
+    const p = from(); if (!chosen || !p || noLine.size || binsGone()) { line?.remove(); line = null; return; }
+    const at = [[p.lat, p.lon], [chosen.lat, chosen.lon]];
+    if (line) line.setLatLngs(at).setStyle({ color: css('--actie') }); else line = L.polyline(at, { color: css('--actie'), weight: 6, dashArray: '1 12', interactive: false }).addTo(map);
   }
-  // Houdt rekening met de zoekbalk boven en het kaartje onder.
-  function show(points, maxZoom = 18) {
-    map.fitBounds(L.latLngBounds(points.map(p => [p.lat, p.lon])), { paddingTopLeft: [44, $('top').offsetHeight + 50], paddingBottomRight: [44, Math.min($('bottom').offsetHeight + 16, map.getSize().y * .6)], maxZoom });
+  // Je eigen stip glijdt naar de nieuwe plek in plaats van te springen.
+  function drawMe(p) {
+    const at = L.latLng(p.lat, p.lon), no = ++glideNo;
+    if (!meMark) {
+      meRing = L.circle(at, { radius: p.acc, color: '#1769e0', weight: 1, fillOpacity: .12, interactive: false }).addTo(map);
+      meMark = L.marker(at, { icon: L.divIcon({ html: el('i', { className: 'kijkt', hidden: true }), className: 'ik', iconSize: [24, 24] }), interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(map);
+      return drawCone();
+    }
+    meRing.setLatLng(at).setRadius(p.acc);
+    const a = meMark.getLatLng(), t0 = performance.now(), far = a.distanceTo(at);
+    if (far < .3 || far > 150 || PBKaart.rustig() || document.hidden) meMark.setLatLng(at);
+    else requestAnimationFrame(function step(t) {
+      if (no !== glideNo) return; const k = Math.min(1, Math.max(0, (t - t0) / 800)), e = 1 - (1 - k) ** 3;
+      meMark.setLatLng([a.lat + (at.lat - a.lat) * e, a.lng + (at.lng - a.lng) * e]); if (k < 1) requestAnimationFrame(step);
+    });
+    drawCone();
   }
+  // Lichtbundel in de kijkrichting. Alleen als het kompas of de gps een richting geeft.
+  let coneTurn = 0, coneWait = false;
+  function drawCone() {
+    coneWait = false; const c = meMark?.getElement()?.querySelector('.kijkt'); if (!c) return;
+    c.hidden = !heading; if (!heading) return;
+    coneTurn += ((heading.deg - coneTurn) % 360 + 540) % 360 - 180; c.style.transform = `rotate(${coneTurn}deg)`;
+  }
+  for (const n of ['deviceorientation', 'deviceorientationabsolute']) addEventListener(n, () => { if (!coneWait && meMark) { coneWait = true; requestAnimationFrame(drawCone); } });
+  map.on('thema', () => { drawLine(); draw(); });
+  map.on('engine', () => { shown = new Map(); layer.clearLayers(); drawn = []; });
+  // Houdt rekening met de zoekbalk boven en het kaartje onder (of rechts, als je telefoon ligt).
+  function room() {
+    const m = map.getSize(), b = $('bottom'), side = b.offsetLeft > m.x * .3;
+    return { paddingTopLeft: [44, side ? 80 : $('top').offsetHeight + 60], paddingBottomRight: side ? [m.x - b.offsetLeft + 40, 40] : [44, Math.min(b.offsetHeight + 16, m.y * .6)] };
+  }
+  function show(points, maxZoom = 18) { map.fitBounds(L.latLngBounds(points.map(p => [p.lat, p.lon])), { ...room(), maxZoom }); }
 
   // ---------- kaartje onderin ----------
   function home() {
@@ -161,11 +234,7 @@
   function place(p) {
     me = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
     if (heading == null || heading.gps) heading = p.coords.speed > .7 && p.coords.heading != null && !isNaN(p.coords.heading) ? { deg: p.coords.heading, gps: true } : null;
-    const at = [me.lat, me.lon];
-    if (!meMark) {
-      meRing = L.circle(at, { radius: me.acc, color: '#1769e0', weight: 1, fillOpacity: .1, interactive: false }).addTo(map);
-      meMark = L.marker(at, { icon: L.divIcon({ className: 'ik', iconSize: [24, 24] }), interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(map);
-    } else { meMark.setLatLng(at); meRing.setLatLng(at).setRadius(me.acc); }
+    drawMe(me);
     if (chosen) { drawLine(); $('card').querySelector('.meet')?.replaceWith(meet(chosen)); }
     if (guiding) updateGuide();
     emit('place', me);
@@ -377,7 +446,7 @@
   navigator.permissions?.query({ name: 'geolocation' }).then(s => { if (s.state === 'granted') locate().then(p => { if (!chosen && !spot && inArea(p)) map.setView([p.lat, p.lon], 17); }, () => {}); }, () => {});
   window.PBApp = {
     openSettings: () => { go('meer'); openPage('Instellingen', viewSettings); },
-    el, ic, tile, btn, link, round, toast, action, emit, css, openPage, closePage, render, go, home, choose, show, find, locate, nearest, typeName, walk, mapsUrl, binUrl, noteUrl, send, copy, inArea, ready, map,
+    el, ic, tile, btn, link, round, toast, action, emit, css, openPage, closePage, render, go, home, choose, show, find, locate, nearest, typeName, walk, mapsUrl, binUrl, noteUrl, send, copy, inArea, ready, map, mapLayer, hideBins, hideLine,
     get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get heading() { return heading; }, get log() { return [...store.log]; },
     on(name, f) { (hooks[name] ||= []).push(f); },
     addIcon(name, svg) { P[name] ??= svg; },

@@ -1,0 +1,283 @@
+// De kaart. PBKaart.maak('map', {...}) geeft een kaart die je bedient zoals een Leaflet-kaart (setView, fitBounds, on, addLayer...).
+// Eronder draait MapLibre (WebGL, vloeiend). Lukt dat niet, dan neemt gewoon Leaflet het over, zonder dat de rest er iets van merkt.
+// Zoomgetallen zijn altijd die van Leaflet; MapLibre telt er zelf een minder.
+(function () {
+  'use strict';
+  const TEGELS = 'https://tiles.openfreemap.org/planet', IDEE = 'bakken';
+  const BRON = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>, data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  const OSM = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  const media = q => window.matchMedia(q);
+  const rustig = () => media('(prefers-reduced-motion: reduce)').matches;
+  const donker = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : media('(prefers-color-scheme: dark)').matches; };
+  const lnglat = p => { p = L.latLng(p); return [p.lng, p.lat]; };
+  const rand = o => {   // Leaflet-ruimte rondom -> MapLibre
+    const a = L.point(o?.paddingTopLeft || o?.padding || [0, 0]), b = L.point(o?.paddingBottomRight || o?.padding || [0, 0]);
+    return { top: a.y, left: a.x, bottom: b.y, right: b.x };
+  };
+
+  const Kaart = L.Evented.extend({
+    initialize(id, o) {
+      this.o = o; this.options = { minZoom: o.minZoom, maxZoom: o.maxZoom }; this._lagen = {}; this._layers = this._lagen; this._gl = {}; this._panes = {}; this._klaar = false; this._rij = [];
+      this._container = document.getElementById(id);
+      const gl = new URLSearchParams(location.search).get('kaart') !== 'simpel' && window.maplibregl && window.PBStijl;
+      if (!gl || !this._startGL()) this._startLeaflet();
+      L.Map.prototype._initControlPos.call(this);
+      this.attributionControl = L.control.attribution({ position: 'topleft', prefix: false }).addTo(this);
+      this.attributionControl.addAttribution(this.gl ? BRON : OSM);
+      const thema = () => { const d = donker(); if (d === this._donker) return; this._donker = d; this._verf(); this.fire('thema'); };
+      this._donker = donker();
+      new MutationObserver(thema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      media('(prefers-color-scheme: dark)').addEventListener?.('change', thema);
+    },
+
+    // ---------- MapLibre ----------
+    _startGL() {
+      const o = this.o, box = this._vak(), b = L.latLngBounds(o.maxBounds).pad(.2);
+      let gl;
+      try {
+        maplibregl.setWorkerUrl(new URL('vendor/maplibre-gl-csp-worker.js', document.baseURI).href);
+        gl = new maplibregl.Map({
+          container: box, style: this._stijl(), center: lnglat(o.center), zoom: o.zoom - 1, minZoom: o.minZoom - 1, maxZoom: o.maxZoom - 1,
+          maxBounds: [[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]], renderWorldCopies: false, attributionControl: false, fadeDuration: 180,
+          dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, pixelRatio: Math.min(devicePixelRatio || 1, 3), clickTolerance: 6,
+          canvasContextAttributes: { antialias: false, powerPreference: 'default' }, locale: { 'Map.Title': 'Kaart met bakken. Gebruik Dichtbij voor een lijst.' }
+        });
+      } catch (e) { console.warn('Kaart: geen WebGL', e?.message); box.remove(); return false; }
+      gl.touchZoomRotate.disableRotation(); gl.keyboard.disableRotation();
+      gl.dragPan.disable(); gl.dragPan.enable({ linearity: .3, deceleration: 2100, maxSpeed: 1500, easing: t => 1 - (1 - t) ** 3 });
+      this.gl = gl; this.engine = 'maplibre';
+      for (const n of ['movestart', 'move', 'moveend', 'zoomstart', 'zoom', 'zoomend', 'dragstart', 'drag', 'dragend', 'resize', 'load'])
+        gl.on(n, e => { if (this.gl === gl) this.fire(n, { originalEvent: e.originalEvent }); });
+      const muis = (n, e) => this.fire(n, { latlng: L.latLng(e.lngLat.lat, e.lngLat.lng), containerPoint: L.point(e.point.x, e.point.y), originalEvent: e.originalEvent });
+      gl.on('click', e => { if (!this._raak(e)) muis('click', e); });
+      gl.on('contextmenu', e => muis('contextmenu', e));
+      gl.on('dblclick', e => muis('dblclick', e));
+      gl.on('mousemove', e => { if (this._klaar && !gl.isMoving()) gl.getCanvas().style.cursor = this._onder(e.point, 2).length ? 'pointer' : ''; });
+      gl.once('style.load', () => this._plaatjes().then(() => {
+        if (this.gl !== gl) return;
+        this._klaar = true; for (const f of this._rij.splice(0)) f();
+      }).catch(e => this._terug('plaatjes ' + e?.message)));
+      this._bewaak(gl); return true;
+    },
+    _vak() { const d = document.createElement('div'); d.className = 'kaartvak leaflet-container'; this._container.prepend(d); return d; },
+    _straks(f) { if (this._klaar) f(); else this._rij.push(f); },
+    _stijl() {
+      const lagen = PBStijl.maak(donker()), leeg = { type: 'FeatureCollection', features: [] };
+      return { version: 8, sources: { ofm: { type: 'vector', url: TEGELS }, [IDEE]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 50, clusterMaxZoom: 16, maxzoom: 18 } },
+        transition: { duration: rustig() ? 0 : 250, delay: 0 },
+        layers: [...lagen, ...this._baklagen()] };
+    },
+    _baklagen() {
+      const veel = ['step', ['get', 'point_count'], 21, 10, 24, 50, 28, 200, 32];
+      return [
+        { id: 'groep-schaduw', type: 'circle', source: IDEE, filter: ['has', 'point_count'], paint: { 'circle-radius': ['+', veel, 5], 'circle-color': '#06140e', 'circle-opacity': .3, 'circle-blur': .55, 'circle-translate': [0, 2] } },
+        { id: 'groep', type: 'circle', source: IDEE, filter: ['has', 'point_count'], paint: { 'circle-radius': veel, 'circle-color': '#0a7a50', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 } },
+        { id: 'groep-tekst', type: 'symbol', source: IDEE, filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': PBStijl.VET, 'text-size': 16, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff' } },
+        { id: 'bak', type: 'symbol', source: IDEE, filter: ['!', ['has', 'point_count']], layout: { 'icon-image': ['get', 'beeld'], 'icon-anchor': 'bottom', 'icon-offset': [0, 2], 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .7, 14, .82, 16, 1], 'symbol-z-order': 'viewport-y' } }
+      ];
+    },
+    _verf() {   // ander thema: alleen kleuren wisselen, de kaart blijft staan
+      const gl = this.gl; if (!gl) return;
+      this._straks(() => { for (const l of PBStijl.maak(donker())) for (const [k, v] of Object.entries(l.paint)) if (/color/.test(k)) gl.setPaintProperty(l.id, k, v); for (const l of Object.values(this._lagen)) if (l.options?.className && l instanceof L.Path) l.redraw(); });
+    },
+    // De bakplaatjes een keer scherp tekenen; daarna plakt de videochip ze duizenden keren.
+    async _plaatjes() {
+      const S = 3, namen = this.o.icons, uit = {};
+      await Promise.all(Object.entries(namen).map(async ([n, url]) => {
+        const r = await fetch(url); if (!r.ok) throw new Error(url);
+        const svg = (await r.text()).replace('<svg ', `<svg width="${48 * S}" height="${48 * S}" `), img = new Image();
+        await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error(n)); img.src = 'data:image/svg+xml,' + encodeURIComponent(svg); });
+        uit[n] = img;
+      }));
+      this._beeld = uit; this._S = S;
+    },
+    _maakBeeld(types) {
+      const id = types.join('+'), gl = this.gl, S = this._S; if (gl.hasImage(id)) return id;
+      const c = document.createElement('canvas'); c.width = (38 * types.length + 10) * S; c.height = 48 * S;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      types.forEach((t, i) => x.drawImage(this._beeld[t], 38 * i * S, 0, 48 * S, 48 * S));
+      gl.addImage(id, x.getImageData(0, 0, c.width, c.height), { pixelRatio: S }); return id;
+    },
+    // Alle bakken op de kaart zetten. lijst: [{lat, lon, types}], kleur/inkt: van de groepen, kies(bak): bij een tik.
+    toonBakken(lijst, { kleur, inkt, kies, zacht, beeld }) {
+      this._kies = kies; this._bakken = lijst;
+      this._straks(() => {
+        const gl = this.gl; if (!gl || this._bakken !== lijst) return;
+        gl.getSource(IDEE).setData({ type: 'FeatureCollection', features: lijst.map((b, i) => ({ type: 'Feature', properties: { i, beeld: this._maakBeeld(beeld(b)) }, geometry: { type: 'Point', coordinates: [b.lon, b.lat] } })) });
+        gl.setPaintProperty('groep', 'circle-color', kleur); gl.setPaintProperty('groep-tekst', 'text-color', inkt);
+        const o = zacht ? .4 : 1; for (const [l, k, v] of [['groep', 'circle-opacity', o], ['groep', 'circle-stroke-opacity', o], ['groep-schaduw', 'circle-opacity', .3 * o], ['groep-tekst', 'text-opacity', o], ['bak', 'icon-opacity', o]]) gl.setPaintProperty(l, k, v);
+      });
+    },
+    _onder(p, ruim) {
+      const eigen = Object.values(this._gl).filter(x => x.klik).map(x => x.id).filter(id => this.gl.getLayer(id));
+      return this.gl.queryRenderedFeatures([[p.x - ruim, p.y - ruim], [p.x + ruim, p.y + ruim]], { layers: ['groep', 'bak', ...eigen] });
+    },
+    _raak(e) {
+      if (!this._klaar) return false;
+      const gl = this.gl, ver = f => { const q = gl.project(f.geometry.coordinates); return Math.hypot(q.x - e.point.x, q.y - (f.layer.id === 'bak' ? 24 : 0) - e.point.y); };
+      const alles = this._onder(e.point, 8), punten = alles.filter(f => f.source === IDEE).sort((a, b) => ver(a) - ver(b)), f = punten[0];
+      if (!f) { const l = alles[0] && this._lagen[alles[0].layer.id.slice(2)]; if (!l) return false; l.fire('click', { latlng: L.latLng(e.lngLat.lat, e.lngLat.lng), originalEvent: e.originalEvent }); return true; }
+      if (f.properties.cluster) gl.getSource(IDEE).getClusterExpansionZoom(f.properties.cluster_id).then(z => gl.easeTo({ center: f.geometry.coordinates, zoom: Math.min(Math.max(z + .3, gl.getZoom() + 1), gl.getMaxZoom()), duration: 550 }), () => {});
+      else this._kies?.(this._bakken[f.properties.i]);
+      return true;
+    },
+    // Werkt de kaartdienst niet, dan schakelen we over op Leaflet. Zonder internet wachten we: dan helpt overschakelen niet.
+    _bewaak(gl) {
+      let goed = false, fout = 0, timer;
+      const online = () => navigator.onLine !== false && !document.hidden, klok = () => { clearTimeout(timer); timer = setTimeout(() => { if (!goed && this.gl === gl) { if (online()) this._terug('kaartdienst reageert niet'); else klok(); } }, 12000); };
+      klok();
+      gl.on('sourcedata', e => { if (e.sourceId === 'ofm' && e.tile && e.tile.state === 'loaded') { goed = true; fout = 0; clearTimeout(timer); } });
+      gl.on('error', e => {
+        if (e.sourceId !== 'ofm') return console.warn('Kaart:', e.error?.message);
+        if (navigator.onLine === false) return;
+        if (!e.tile || ++fout >= 8) this._terug(e.error?.message);
+      });
+      addEventListener('online', () => { if (this.gl === gl) { fout = 0; if (!goed) klok(); gl.getSource('ofm')?.setUrl(TEGELS); } });
+      let kwijt;
+      gl.on('webglcontextlost', () => { const kijk = () => { if (this.gl !== gl) return; if (document.hidden) kwijt = setTimeout(kijk, 1500); else this._terug('WebGL viel weg'); }; clearTimeout(kwijt); kwijt = setTimeout(kijk, 4000); });
+      gl.on('webglcontextrestored', () => clearTimeout(kwijt));
+    },
+    _terug(reden) {
+      const gl = this.gl; if (!gl) return;
+      console.warn('Kaart: overgeschakeld op de gewone kaart.', reden);
+      const d = gl.isMoving() && this._doel, c = d ? L.latLng(d.center[1], d.center[0]) : this.getCenter(), z = Math.round(d ? d.zoom + 1 : this.getZoom()), lagen = Object.values(this._lagen);
+      for (const l of lagen) this._glWeg(l);
+      this.gl = null; this._klaar = false; this._rij = []; this._lagen = {};
+      try { gl.remove(); } catch { /* al weg */ }
+      this._container.querySelector('.kaartvak')?.remove();
+      this._startLeaflet(c, z);
+      for (const [n, p] of Object.entries(this._panes)) this.createPane(n).style.zIndex = p.style.zIndex;
+      for (const l of lagen) l._map = l._mapToAdd = null;
+      for (const l of lagen) this.lf.addLayer(l);
+      this.attributionControl.removeAttribution(BRON).addAttribution(OSM);
+      this.fire('engine'); this.fire('moveend');
+    },
+
+    // ---------- Leaflet (reserve) ----------
+    _startLeaflet(c = this.o.center, z = this.o.zoom) {
+      this.engine = 'leaflet';
+      const lf = this.lf = L.map(this._vak(), { zoomControl: false, attributionControl: false, minZoom: this.o.minZoom, maxZoom: this.o.maxZoom, maxBounds: this.o.maxBounds }).setView(c, z);
+      for (const n of ['layeradd', 'layerremove']) lf.on(n, e => this.fire(n, { layer: e.layer }));
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(lf);
+      for (const n of ['movestart', 'move', 'moveend', 'zoomstart', 'zoom', 'zoomend', 'dragstart', 'drag', 'dragend', 'resize', 'click', 'contextmenu', 'dblclick'])
+        lf.on(n, e => this.fire(n, { latlng: e.latlng, containerPoint: e.containerPoint, originalEvent: e.originalEvent }));
+    },
+
+    // ---------- lagen van Leaflet (L.marker, L.polyline, L.polygon, L.circle, L.layerGroup) ----------
+    addLayer(l) {
+      if (this.lf) { this.lf.addLayer(l); return this; }
+      const id = L.stamp(l); if (this._lagen[id]) return this;
+      this._lagen[id] = l;
+      l._mapToAdd = this;
+      if (l instanceof L.LayerGroup) { l._map = this; l.eachLayer(x => this.addLayer(x)); } else this._glErbij(l, id);
+      l.fire('add'); this.fire('layeradd', { layer: l }); return this;
+    },
+    removeLayer(l) {
+      if (this.lf) { this.lf.removeLayer(l); return this; }
+      const id = L.stamp(l); if (!this._lagen[id]) return this;
+      delete this._lagen[id];
+      if (l instanceof L.LayerGroup) { l.eachLayer(x => this.removeLayer(x)); l._map = null; } else this._glWeg(l);
+      l._mapToAdd = null; l.fire('remove'); this.fire('layerremove', { layer: l }); return this;
+    },
+    hasLayer(l) { return this.lf ? this.lf.hasLayer(l) : !!l && L.stamp(l) in this._lagen; },
+    eachLayer(f, c) { if (this.lf) this.lf.eachLayer(f, c); else Object.values(this._lagen).forEach(l => f.call(c, l)); return this; },
+    _glErbij(l, id) {
+      const gl = this.gl, x = this._gl[id] = { id: 'x-' + id };
+      if (l instanceof L.Marker) {
+        const punt = document.createElement('div'), zet = () => { const v = +this._panes[l.options.pane]?.style.zIndex; punt.style.zIndex = (l.options.zIndexOffset || 0) + (v ? (v - 600) * 1000 : 0); };
+        punt.className = 'kaartpunt'; if (!l.options.interactive) punt.classList.add('stil');
+        const beeld = () => {
+          const i = l.options.icon.createIcon(); i.title = l.options.title || '';
+          if (l.options.interactive) { i.classList.add('leaflet-interactive'); i.setAttribute('role', 'button'); if (l.options.keyboard) i.tabIndex = 0; if (l.options.alt) i.setAttribute('aria-label', l.options.alt); }
+          i.style.opacity = l.options.opacity; punt.replaceChildren(i);
+        };
+        beeld(); zet();
+        const m = x.m = new maplibregl.Marker({ element: punt, anchor: 'top-left', draggable: !!l.options.draggable, subpixelPositioning: true }).setLngLat(lnglat(l.getLatLng())).addTo(gl);
+        punt.removeAttribute('aria-label'); punt.removeAttribute('role'); punt.removeAttribute('tabindex');
+        const tik = e => { e.stopPropagation(); l.fire('click', { latlng: l.getLatLng(), originalEvent: e }); };
+        if (l.options.interactive) { punt.addEventListener('click', tik); punt.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tik(e); } }); }
+        x.move = () => m.setLngLat(lnglat(l.getLatLng())); l.on('move', x.move);
+        for (const n of ['dragstart', 'drag', 'dragend']) m.on(n, () => { const p = m.getLngLat(); l._latlng = L.latLng(p.lat, p.lng); l.fire(n, { latlng: l._latlng }); });
+        x.eigen = { setIcon(i) { l.options.icon = i; beeld(); return l; }, setZIndexOffset(z) { l.options.zIndexOffset = z; zet(); return l; }, setOpacity(o) { l.options.opacity = o; beeld(); return l; }, getElement: () => punt.firstChild };
+      } else if (l instanceof L.Path) {
+        const rond = l instanceof L.CircleMarker, meters = l instanceof L.Circle;
+        x.klik = !!l.options.interactive;
+        const vorm = () => rond ? { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: lnglat(l.getLatLng()) } } : l.toGeoJSON();
+        const lagen = () => {
+          const o = L.extend({}, l.options, this._klasse(l.options.className)), streep = o.dashArray && String(o.dashArray).split(/[ ,]+/).map(n => Math.max(0, +n / o.weight));
+          if (rond) return [{ id: x.id, type: 'circle', paint: { 'circle-radius': meters ? PBStijl.straal(l.getRadius(), l.getLatLng().lat) : l.getRadius(), 'circle-pitch-alignment': 'map', 'circle-color': o.fillColor || o.color, 'circle-opacity': o.fill === false ? 0 : o.fillOpacity, 'circle-stroke-color': o.color, 'circle-stroke-width': o.stroke === false ? 0 : o.weight, 'circle-stroke-opacity': o.opacity } }];
+          const r = [{ id: x.id, type: 'line', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': o.color, 'line-width': o.stroke === false ? 0 : o.weight, 'line-opacity': o.opacity, ...(streep && { 'line-dasharray': streep }) } }];
+          if (l instanceof L.Polygon) r.unshift({ id: x.id + '-vlak', type: 'fill', paint: { 'fill-color': o.fillColor || o.color, 'fill-opacity': o.fillOpacity } });
+          return r;
+        };
+        const bij = () => { const s = this.gl === gl && gl.style && this._gl[id] === x && gl.getSource(x.id); if (!s) return; s.setData(vorm()); for (const g of lagen()) for (const [k, v] of Object.entries(g.paint)) gl.setPaintProperty(g.id, k, v); };
+        this._straks(() => { if (this._gl[id] !== x) return; gl.addSource(x.id, { type: 'geojson', data: vorm() }); for (const g of lagen()) gl.addLayer({ ...g, source: x.id }, PBStijl.VOOR); });
+        x.eigen = { redraw() { bij(); return l; }, setStyle(o) { L.Util.setOptions(l, o); bij(); return l; } };
+      } else { console.warn('Kaart: deze laag kan alleen op de gewone kaart'); return; }
+      Object.assign(l, x.eigen);
+    },
+    // Een lijn mag zijn kleur ook uit css halen (className met stroke), net als bij Leaflet.
+    _klasse(naam) {
+      if (!naam) return {};
+      const NS = 'http://www.w3.org/2000/svg', d = document.createElement('div'), s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+      d.className = 'leaflet-overlay-pane'; d.style.display = 'none'; p.setAttribute('class', naam); s.append(p); d.append(s); this._container.append(d);
+      const c = getComputedStyle(p), uit = c.stroke && c.stroke !== 'none' ? { color: c.stroke, opacity: +c.strokeOpacity } : {}; d.remove(); return uit;
+    },
+    _glWeg(l) {
+      const id = L.stamp(l), x = this._gl[id], gl = this.gl; if (!x) return; delete this._gl[id];
+      for (const k in x.eigen) delete l[k];   // de gewone Leaflet-functies komen weer terug
+      if (x.move) l.off('move', x.move);
+      x.m?.remove();
+      if (gl?.style && this._klaar) { for (const n of [x.id, x.id + '-vlak']) if (gl.getLayer(n)) gl.removeLayer(n); if (gl.getSource(x.id)) gl.removeSource(x.id); }
+    },
+
+    // ---------- bewegen ----------
+    setView(c, z, o = {}) {
+      if (this.lf) { this.lf.setView(c, z, o); return this; }
+      const doel = { center: lnglat(c), zoom: (z ?? this.getZoom()) - 1 };
+      if (o.animate === false) this.gl.jumpTo(doel); else this._glij(doel); return this;
+    },
+    _glij(doel) {   // dichtbij: rustig schuiven, ver weg: met een boog erheen
+      this._doel = doel; const gl = this.gl, a = gl.project(doel.center), m = gl.getContainer(), ver = Math.hypot(a.x - m.clientWidth / 2, a.y - m.clientHeight / 2) / Math.max(m.clientWidth, m.clientHeight, 1);
+      if (ver < 2.5) gl.easeTo({ ...doel, duration: 650, easing: t => 1 - (1 - t) ** 3 }); else gl.flyTo({ ...doel, maxDuration: 1800, curve: 1.3 });
+    },
+    flyTo(c, z, o) { if (this.lf) { this.lf.flyTo(c, z, o); return this; } this._glij({ center: lnglat(c), zoom: (z ?? this.getZoom()) - 1 }); return this; },
+    panTo(c, o) { return this.setView(c, this.getZoom(), o); },
+    panBy(p, o) { if (this.lf) this.lf.panBy(p, o); else { p = L.point(p); this.gl.panBy([p.x, p.y], { duration: o?.animate === false ? 0 : 350 }); } return this; },
+    setZoom(z, o) { return this.setView(this.getCenter(), z, o); },
+    zoomIn(n = 1) { return this.setZoom(this.getZoom() + n); },
+    zoomOut(n = 1) { return this.setZoom(this.getZoom() - n); },
+    fitBounds(b, o = {}) {
+      if (this.lf) { this.lf.fitBounds(b, o); return this; }
+      b = L.latLngBounds(b);
+      const c = this.gl.cameraForBounds([[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]], { padding: rand(o), maxZoom: (o.maxZoom ?? this.o.maxZoom) - 1 });
+      if (!c) return this;
+      if (o.animate === false) this.gl.jumpTo(c); else this._glij({ center: lnglat([c.center.lat, c.center.lng]), zoom: c.zoom }); return this;
+    },
+    flyToBounds(b, o) { return this.fitBounds(b, o); },
+    panInside(p, o = {}) {   // schuift net genoeg om dit punt vrij in beeld te krijgen
+      if (this.lf) { this.lf.panInside(p, o); return this; }
+      const q = this.latLngToContainerPoint(p), s = this.getSize(), r = rand(o), dx = q.x < r.left ? q.x - r.left : Math.max(0, q.x - (s.x - r.right)), dy = q.y < r.top ? q.y - r.top : Math.max(0, q.y - (s.y - r.bottom));
+      return dx || dy ? this.panBy([dx, dy]) : this;
+    },
+    stop() { (this.lf || this.gl).stop(); return this; },
+    invalidateSize(o) { if (this.lf) this.lf.invalidateSize(o); else this.gl.resize(); return this; },
+
+    // ---------- opvragen ----------
+    getCenter() { if (this.lf) return this.lf.getCenter(); const c = this.gl.getCenter(); return L.latLng(c.lat, c.lng); },
+    getZoom() { return this.lf ? this.lf.getZoom() : this.gl.getZoom() + 1; },
+    getMinZoom() { return this.o.minZoom; }, getMaxZoom() { return this.o.maxZoom; },
+    getBounds() { if (this.lf) return this.lf.getBounds(); const b = this.gl.getBounds(); return L.latLngBounds([b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]); },
+    getSize() { if (this.lf) return this.lf.getSize(); const e = this._container; return L.point(e.clientWidth, e.clientHeight); },
+    getContainer() { return this._container; },
+    createPane(n) { const p = this.lf ? this.lf.createPane(n) : document.createElement('div'); return this._panes[n] = p; },
+    getPane(n) { return this.lf ? this.lf.getPane(n) : this._panes[n] || this.gl.getCanvasContainer(); },
+    project(p, z = this.getZoom()) { return L.CRS.EPSG3857.latLngToPoint(L.latLng(p), z); },
+    unproject(p, z = this.getZoom()) { return L.CRS.EPSG3857.pointToLatLng(L.point(p), z); },
+    latLngToContainerPoint(p) { if (this.lf) return this.lf.latLngToContainerPoint(p); const q = this.gl.project(lnglat(p)); return L.point(q.x, q.y); },
+    containerPointToLatLng(p) { if (this.lf) return this.lf.containerPointToLatLng(p); p = L.point(p); const c = this.gl.unproject([p.x, p.y]); return L.latLng(c.lat, c.lng); },
+    distance(a, b) { return L.CRS.EPSG3857.distance(L.latLng(a), L.latLng(b)); },
+    whenReady(f, c) { f.call(c || this, { target: this }); return this; }
+  });
+  window.PBKaart = { maak: (id, o) => new Kaart(id, o), rustig, donker };
+})();
