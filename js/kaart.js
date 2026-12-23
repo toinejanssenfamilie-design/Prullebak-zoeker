@@ -94,13 +94,13 @@
     _stijl() {
       const lagen = PBStijl.maak(donker()), leeg = { type: 'FeatureCollection', features: [] };
       return { version: 8, sources: { ofm: { type: 'vector', url: TEGELS }, [IDEE]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 66, clusterMaxZoom: 16, maxzoom: 18, tolerance: 0 },
-        [OVER]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 96, clusterMaxZoom: DICHT, maxzoom: DICHT + 1, clusterProperties: { n: ['+', ['get', 'n']] } } },
+        [OVER]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 104, clusterMaxZoom: DICHT, maxzoom: DICHT + 1, clusterProperties: { n: ['+', ['get', 'n']] } } },
         transition: { duration: rustig() ? 0 : 250, delay: 0 },
         layers: [...lagen, ...this._baklagen()] };
     },
     _baklagen() {
       const veel = ['step', ['get', 'point_count'], 17, 10, 20, 50, 23, 200, 26];
-      const n = ['get', 'n'], groot = ['interpolate', ['linear'], ['log10', n], 0, 16, 2, 19, 4, 25, 5, 30];
+      const n = ['get', 'n'], groot = ['interpolate', ['linear'], ['log10', n], 0, 13, 2, 16, 4, 21, 5, 25];
       return [
         { id: 'groep-schaduw', type: 'circle', source: IDEE, minzoom: DICHT, filter: ['has', 'point_count'], paint: { 'circle-radius': ['+', veel, 5], 'circle-color': '#06140e', 'circle-opacity': .3, 'circle-blur': .55, 'circle-translate': [0, 2] } },
         { id: 'groep', type: 'circle', source: IDEE, minzoom: DICHT, filter: ['has', 'point_count'], paint: { 'circle-radius': veel, 'circle-color': '#0a7a50', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 } },
@@ -108,7 +108,7 @@
         { id: 'bak', type: 'symbol', source: IDEE, minzoom: DICHT, filter: ['!', ['has', 'point_count']], layout: { 'icon-image': ['get', 'beeld'], 'icon-anchor': ['case', ['==', ['slice', ['get', 'beeld'], 0, 4], 'plek'], 'center', 'bottom'], 'icon-offset': [0, 2], 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .7, 14, .82, 16, 1], 'symbol-z-order': 'viewport-y' } },
         { id: 'over-schaduw', type: 'circle', source: OVER, maxzoom: DICHT, paint: { 'circle-radius': ['+', groot, 4], 'circle-color': '#06140e', 'circle-opacity': .28, 'circle-blur': .55, 'circle-translate': [0, 2] } },
         { id: 'over', type: 'circle', source: OVER, maxzoom: DICHT, paint: { 'circle-radius': groot, 'circle-color': '#0a7a50', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 } },
-        { id: 'over-tekst', type: 'symbol', source: OVER, maxzoom: DICHT, layout: { 'text-field': ['case', ['<', n, 1000], ['to-string', n], ['<', n, 9950], ['concat', ['number-format', ['/', n, 1000], { locale: 'nl', 'max-fraction-digits': 1 }], 'k'], ['concat', ['to-string', ['round', ['/', n, 1000]]], 'k']], 'text-font': PBStijl.VET, 'text-size': 15, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff' } }
+        { id: 'over-tekst', type: 'symbol', source: OVER, maxzoom: DICHT, layout: { 'text-field': ['case', ['<', n, 1000], ['to-string', n], ['<', n, 9950], ['concat', ['number-format', ['/', n, 1000], { locale: 'nl', 'max-fraction-digits': 1 }], 'k'], ['concat', ['to-string', ['round', ['/', n, 1000]]], 'k']], 'text-font': PBStijl.VET, 'text-size': 13, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff' } }
       ];
     },
     _verf() {   // ander thema: alleen kleuren wisselen, de kaart blijft staan
