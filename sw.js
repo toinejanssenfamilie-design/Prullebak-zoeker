@@ -86,7 +86,7 @@ async function navigatie(e, pad) {
     if (open.length < 2) {
       geprobeerd = true;   // één keer, dus nooit een eindeloze lus
       registration.waiting.postMessage('neem-over');
-      return new Response('<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Prullenbak Zoeker</title><noscript><meta http-equiv="refresh" content="0"></noscript><script>setTimeout(() => location.reload(), 30)</script>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      return new Response('<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Bakbij</title><noscript><meta http-equiv="refresh" content="0"></noscript><script>setTimeout(() => location.reload(), 30)</script>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
   }
   const doel = [pad || 'index.html', pad + '.html'].find(p => Object.hasOwn(LIJST, p));

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Proeven voor de Prullenbak Zoeker. Draai na elke samenvoeging:
+"""Proeven voor de Bakbij. Draai na elke samenvoeging:
 
     python3 tests/run.py                 alles (doel: onder 3 minuten op 2 kernen)
     python3 tests/run.py zoek guide      alleen proeven met dit in de naam
@@ -46,7 +46,11 @@ def knop(p, naam, binnen=None): return (binnen or p).get_by_role('button', name=
 def kaartje(p): return p.get_by_role('region', name='Gekozen bak')
 def gids(p): return p.get_by_role('region', name='Route naar de bak')
 def tab(p, naam): p.get_by_role('navigation', name='Menu').get_by_role('button', name=re.compile('^' + naam)).click()
-def soort(p, naam, binnen=None): (binnen or p).get_by_role('group', name='Kies een soort bak').filter(visible=True).first.get_by_role('button', name=SOORT[naam], exact=True).click()
+KAARTSOORT = dict(straat='Prullenbak', glas='Glasbak', papier='Papierbak', plastic='Plastic.*', container='Restafval.*', hond='Hondenpoep', alles='Alle bakken')
+def soort(p, naam, binnen=None):
+    k = p.locator('#chips button')
+    if not binnen and k.is_visible() and not p.locator('#view').is_visible(): k.click()
+    (binnen or p).get_by_role('group', name='Kies een soort bak').filter(visible=True).first.get_by_role('button', name=re.compile(f'^({SOORT[naam]}|{KAARTSOORT[naam]})$')).click()
 def instelling(p, naam):
     tab(p, 'Meer'); k = knop(p, naam, p.locator('#view'))
     if not k.count(): knop(p, 'instellingen', p.locator('#view')).click()
@@ -468,7 +472,7 @@ def bekend_wijzer_na_sluiten(t):
 
 
 def main():
-    a = argparse.ArgumentParser(description='Proeven voor de Prullenbak Zoeker'); a.add_argument('filter', nargs='*'); a.add_argument('--site', default=str(HIER.parent)); a.add_argument('--lijst', action='store_true'); a.add_argument('--stop', action='store_true', help='stop bij de eerste fout'); a.add_argument('--json', help='uitkomst ook als JSON in dit bestand'); o = a.parse_args()
+    a = argparse.ArgumentParser(description='Proeven voor de Bakbij'); a.add_argument('filter', nargs='*'); a.add_argument('--site', default=str(HIER.parent)); a.add_argument('--lijst', action='store_true'); a.add_argument('--stop', action='store_true', help='stop bij de eerste fout'); a.add_argument('--json', help='uitkomst ook als JSON in dit bestand'); o = a.parse_args()
     kies = [x for x in PROEVEN if not o.filter or any(f in x[0] for f in o.filter)]
     if o.lijst: print('\n'.join(x[0] for x in kies)); return 0
     if not kies: print('Geen proef met die naam'); return 1

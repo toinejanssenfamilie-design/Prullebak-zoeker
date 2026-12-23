@@ -9,8 +9,8 @@
 PBTaal.start({
   teksten: {
     // pagina
-    'Prullenbak Zoeker': 'Prullenbak Zoeker',
-    'Prullenbak Zoeker Haarlem en omstreken': 'Prullenbak Zoeker: find a bin in and around Haarlem',
+    'Bakbij': 'Bakbij',
+    'Bakbij Haarlem en omstreken': 'Bakbij: find a bin in and around Haarlem',
     'Kaart met prullenbakken': 'Map of litter bins',
     'Zoek een straat of plaats': 'Search street or town',
     'Zoeken wissen': 'Clear search',
@@ -401,7 +401,7 @@ PBTaal.start({
     'ma': 'Mon', 'di': 'Tue', 'wo': 'Wed', 'do': 'Thu', 'vr': 'Fri', 'za': 'Sat', 'zo': 'Sun', 'jan': 'Jan', 'feb': 'Feb', 'mrt': 'Mar', 'apr': 'Apr', 'mei': 'May', 'jun': 'Jun', 'jul': 'Jul', 'aug': 'Aug', 'sep': 'Sep', 'okt': 'Oct', 'nov': 'Nov', 'dec': 'Dec',
 
     // andere plekken (js/x-plekken.js)
-    'Andere plekken': 'Other places', 'Toilet, water en meer': 'Toilets, water and more', 'Ook textiel, batterijen en de milieustraat': 'Also textiles, batteries and the recycling centre',
+    'Andere plekken': 'Other places', 'Toilet en meer': 'Toilets and more', 'Welke bak zoek je?': 'Which bin are you looking for?', 'Alle bakken': 'All bins', 'Toilet, water en meer': 'Toilets, water and more', 'Ook textiel, batterijen en de milieustraat': 'Also textiles, batteries and the recycling centre',
     'Kies een soort plek': 'Choose a type of place', 'Wat zoek je?': 'What are you looking for?',
     'Toilet': 'Toilet', 'Openbaar toilet': 'Public toilet', 'Openbare toiletten': 'Public toilets', 'Hier kun je naar de wc': 'You can use the toilet here', 'Drinkwater': 'Drinking water', 'Watertap': 'Water tap', 'Watertappunten': 'Water taps', 'Vul hier je flesje': 'Fill your bottle here',
     'Textiel': 'Textiles', 'Textielbak': 'Textile bin', 'Textielbakken': 'Textile bins', 'Batterijen': 'Batteries', 'Elektronica': 'Electronics', 'Batterijen en elektronica': 'Batteries and electronics', 'Batterijen of elektronica': 'Batteries or electronics', 'Inleverpunt': 'Collection point', 'Inleverpunten': 'Collection points',
@@ -649,7 +649,7 @@ PBTaal.start({
     'Kijken lukt nu niet. Heb je internet?': 'Can’t check right now. Are you online?',
     'Er komt een nieuwe versie aan.': 'A new version is on its way.',
     'Je hebt de nieuwste versie.': 'You have the latest version.',
-    'Snelknop, Prullenbak Zoeker': 'Shortcut, Prullenbak Zoeker',
+    'Snelknop, Bakbij': 'Shortcut, Bakbij',
     'Dichtstbijzijnde prullenbak': 'Nearest litter bin',
     'Zet deze pagina op je beginscherm. Daarna zoek je met één tik.': 'Add this page to your home screen. After that you can search with one tap.',
     'Zo doe je dat op je iPhone': 'How to do it on your iPhone',
@@ -766,7 +766,7 @@ PBTaal.start({
     'Autoriteit Persoonsgegevens': 'Autoriteit Persoonsgegevens',
     'Deze pagina legt uit wat de app doet. Het is geen juridisch advies. Bijgewerkt op {d}.': 'This page explains what the app does. It is not legal advice. Updated on {d}.',
     // privacy.html
-    'Privacy, Prullenbak Zoeker': 'Privacy, Prullenbak Zoeker', 'Terug naar de kaart': 'Back to the map', 'Je locatie': 'Your location',
+    'Privacy, Bakbij': 'Privacy, Bakbij', 'Terug naar de kaart': 'Back to the map', 'Je locatie': 'Your location',
     'De website vraagt pas om je locatie als je daarop tikt. We gebruiken die alleen op je eigen toestel om de dichtstbijzijnde bak te vinden. We slaan je locatie niet op en sturen haar niet naar onszelf.': 'The website only asks for your location when you tap for it. We use it only on your own device, to find the nearest bin. We don’t store your location or send it to ourselves.',
     'Andere diensten': 'Other services',
     'Deze website staat bij GitHub. De kaartbeelden komen van OpenStreetMap. Als onze eigen lijst ontbreekt, haalt je browser de bakken op bij een openbare OpenStreetMap-server. Deze diensten zien je IP-adres, en de kaartdienst ziet welk stuk kaart je bekijkt.': 'This website is hosted by GitHub. The map images come from OpenStreetMap. If our own list is missing, your browser gets the bins from a public OpenStreetMap server. These services see your IP address, and the map service sees which part of the map you are viewing.',

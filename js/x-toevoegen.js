@@ -27,6 +27,6 @@
       zeg(); if (!A.me) A.locate().then(zeg, () => {});
     });
   }
-  document.getElementById('bottom').append(el('button', { type: 'button', id: 'bak-erbij', onclick: pagina }, ic('plus'), el('span', { textContent: 'Bak toevoegen' })));
+  document.getElementById('bottom').append(el('button', { type: 'button', id: 'bak-erbij', 'aria-label': 'Bak toevoegen', onclick: pagina }, ic('plus'), el('span', { textContent: 'Bak' })));
   A.addBin = pagina;
 })();

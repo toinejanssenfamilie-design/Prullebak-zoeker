@@ -1,6 +1,6 @@
 {
- "name": "Prullenbak Zoeker",
- "short_name": "Prullenbak",
+ "name": "Bakbij",
+ "short_name": "Bakbij",
  "lang": "nl",
  "start_url": "./",
  "scope": "./",
@@ -33,7 +33,7 @@
  "shortcuts": [
   {
    "name": "Dichtstbijzijnde prullenbak",
-   "short_name": "Prullenbak",
+   "short_name": "Bakbij",
    "url": "./?doe=zoek",
    "icons": [
     {

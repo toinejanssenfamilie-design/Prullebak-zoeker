@@ -4,7 +4,7 @@
 
   // ---------- hulpjes ----------
   const P = {
-    zoek: '<circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>', kruis: '<path d="M6 6l12 12M18 6 6 18"/>', plek: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
+    omlaag: '<path d="m6 9.500 6 6 6-6"/>', zoek: '<circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>', kruis: '<path d="M6 6l12 12M18 6 6 18"/>', plek: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
     terug: '<path d="M19 12H5M11 6l-6 6 6 6"/>', kaart: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>', lijst: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', hulp: '<circle cx="12" cy="12" r="9"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.500-1.300 1-1.300 2M12 17.200v.1"/>', meer: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     hart: '<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/>', deel: '<path d="M12 15V3.500M8 7l4-4 4 4M6 11H5v9.500h14V11h-1"/>', gaan: '<path d="M20.500 3.500 3.500 10.700l7 2.800 2.800 7z"/>', volgende: '<path d="M5 12h14M13 6l6 6-6 6"/>', fout: '<path d="M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1"/>', plus: '<path d="M12 5v14M5 12h14"/>', min: '<path d="M5 12h14"/>', check: '<path d="m5 12.500 4.500 4.500L19.500 7"/>', telefoon: '<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.500 18.500h3"/>', slot: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', tandwiel: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', uit: '<path d="M13 4h7v7M20 4l-9 9M10 5H4v15h15v-6"/>', winkel: '<path d="M4 9.500h16L18.500 4h-13zM5.500 9.500V20h13V9.500M10 20v-5h4v5"/>'
   };
@@ -101,7 +101,7 @@
     if (map.gl) drawFast(); else drawPlain();
     $('map').classList.toggle('bakken-zacht', binsSoft());
     drawChosen();
-    $('status').textContent = loadState || (!area.contains(map.getCenter()) ? 'Alleen Haarlem en omstreken' : count === 1 ? '1 bak in beeld' : count ? `${count} bakken in beeld` : 'Geen bakken hier. Zoom uit.');
+    $('status').textContent = loadState || (!area.contains(map.getCenter()) ? 'Alleen Haarlem en omstreken' : count === 1 ? '1 bak in beeld' : count ? `${count} bakken in beeld` : 'Geen bakken hier. Zoom uit.'); $('status').classList.toggle('stil', /in beeld$/.test($('status').textContent));
   }
   // Vloeiende kaart: alleen opnieuw als er echt iets verandert, niet bij elke beweging.
   function drawFast() {
@@ -359,7 +359,7 @@
   // ---------- zoeken op adres ----------
   const WORDS = { straat: /^(prullenbak|prullebak|vuilnisbak|afvalbak|straatbak)(ken)?$/i, glas: /^glas(bak|bakken|container)?$/i, papier: /^(oud )?papier(bak|bakken|container)?$/i, plastic: /^(plastic|pmd|blik)(bak|bakken|container)?$/i, container: /^(restafval(bak|container)?|container)$/i };
   let searchTimer, searchNo = 0;
-  const hideResults = () => { searchNo++; clearTimeout(searchTimer); $('results').hidden = true; $('chips').hidden = false; };
+  const hideResults = () => { searchNo++; clearTimeout(searchTimer); $('results').hidden = true; $('kiesrij').hidden = false; };
   async function search(go1st) {
     const q = $('q').value.trim(), no = ++searchNo; clearTimeout(searchTimer);
     if (q.length < 3) { hideResults(); if (go1st && q) toast('Typ minstens 3 letters.'); return; }
@@ -377,7 +377,7 @@
     if (go1st && rows.length) return pick(rows[0]);
     const first = kind ? [el('li', {}, el('button', { type: 'button', onclick: () => { clearSpot(); $('q').blur(); find(kind); } }, tile(kind), el('b', { textContent: `Dichtstbijzijnde ${NEAR[kind]}` })))] : [];
     $('results').replaceChildren(...first, ...(kind && !rows.length ? [] : rows.length ? rows.map(p => el('li', {}, el('button', { type: 'button', onclick: () => pick(p) }, ic('lijst'), el('span', { textContent: p.name })))) : [el('li', { className: 'leeg', textContent: error || 'Niets gevonden in Haarlem en omstreken.' })]));
-    $('results').hidden = false; $('chips').hidden = true; say(rows.length || kind ? `${rows.length + (kind ? 1 : 0)} gevonden, zie de lijst` : error || 'Niets gevonden in Haarlem en omstreken.');
+    $('results').hidden = false; $('kiesrij').hidden = true; say(rows.length || kind ? `${rows.length + (kind ? 1 : 0)} gevonden, zie de lijst` : error || 'Niets gevonden in Haarlem en omstreken.');
   }
   function pick(p) {
     spot = { ...p, name: p.name.split(',')[0] }; $('q').value = p.name; $('q').blur(); $('clear').hidden = false; hideResults();
@@ -391,7 +391,13 @@
 
   // ---------- schermen ----------
   const chipRow = (host, pickOne) => host.replaceChildren(...['straat', 'glas', 'papier', 'plastic', 'container', bins.some(b => b.dog) && 'hond', 'alles'].filter(Boolean).map(t => el('button', { type: 'button', className: 'chip' + (TYPES[t] ? '' : ' tekst'), 'aria-pressed': String(filter === t), onclick: () => pickOne(t) }, TYPES[t] && tile(t), t === 'alles' ? 'Alles' : t === 'hond' ? 'Hondenpoep' : TYPES[t].plural)));
-  function chips() { const x = $('chips').scrollLeft; stay($('chips'), () => chipRow($('chips'), t => { filter = t; chips(); home(); say($('status').textContent); })); $('chips').scrollLeft = x; showChip($('chips')); }
+  const soortNaam = t => t === 'alles' ? 'Alle bakken' : t === 'hond' ? 'Hondenpoep' : TYPES[t].name, soortBeeld = t => TYPES[t] ? tile(t) : t === 'hond' ? el('img', { src: 'icons/hond.svg', alt: '' }) : ic('lijst');
+  // Eén knop op de kaart met de gekozen soort; alle soorten staan op een eigen pagina.
+  function chips() { stay($('chips'), () => $('chips').replaceChildren(el('button', { type: 'button', className: 'chip kies', title: 'Kies een soort bak', onclick: pickPage }, soortBeeld(filter), el('span', { textContent: soortNaam(filter) }), ic('omlaag')))); }
+  function pickPage() {
+    openPage('Welke bak zoek je?', v => v.append(el('div', { className: 'plek-keuze', role: 'group', 'aria-label': 'Kies een soort bak' }, ['straat', 'glas', 'papier', 'plastic', 'container', bins.some(b => b.dog) && 'hond', 'alles'].filter(Boolean).map(t =>
+      el('button', { type: 'button', 'aria-pressed': String(filter === t), onclick: () => { filter = t; chips(); go('kaart'); home(); say($('status').textContent); } }, soortBeeld(t), el('span', { textContent: soortNaam(t) }))))));
+  }
   // De gekozen soort is altijd in beeld.
   function showChip(row) { const c = row.querySelector('[aria-pressed=true]'); if (!c) return; const r = row.getBoundingClientRect(), k = c.getBoundingClientRect(); if (k.left < r.left) row.scrollLeft += k.left - r.left - 12; else if (k.right > r.right) row.scrollLeft += k.right - r.right + 12; }
   const binItem = (b, d) => el('li', {}, el('button', { type: 'button', className: 'item', onclick: () => { choose(b); show(from() ? [from(), b] : [b], 17); } }, tile(b.types[0]), el('span', { className: 't' }, el('b', { textContent: typeName(b) }), el('small', { textContent: d == null ? 'Bekijk op de kaart' : walk(d) })), d != null && el('span', { className: 'm', textContent: PB.formatDistance(d) })));

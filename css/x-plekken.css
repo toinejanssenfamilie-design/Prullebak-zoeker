@@ -5,7 +5,7 @@
 .plek-keuze img{width:38px;height:38px;flex:none}
 .plek-keuze [aria-pressed=true]{border-color:var(--actie);background:var(--licht);color:var(--op-licht)}
 @media(min-width:560px){.plek-keuze{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:340px){.plek-keuze button{gap:6px;padding:6px 4px;font-size:0.882rem}.plek-keuze img{width:32px;height:32px}}
+@media(max-width:340px){.plek-keuze button{gap:6px;padding:6px 4px;font-size:0.824rem}.plek-keuze img{width:32px;height:32px}}
 .view .plek-voet{margin-top:14px}
 .plekken .item b{overflow-wrap:anywhere}.plekken .open{padding-left:14px}.plekken .open .rij{margin-top:0}.plekken .open .knop{margin-top:0;min-height:54px;font-size:1.000rem;border-radius:16px}
 .plek-weet{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:0.941rem}
@@ -17,7 +17,7 @@
 #plek-kaart{grid-column:1/-1;justify-self:center;width:100%;max-width:560px}
 #plek-kaart h2{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vier.plek-drie{grid-template-columns:repeat(3,1fr)}
-.plekken-aan :is(#search,#chips,#results,#status,#card,#zoom){display:none}.plekken-aan #locate{grid-column:2}
+.plekken-aan :is(#search,#kiesrij,#results,#status,#card,#zoom){display:none}.plekken-aan #locate{grid-column:2}
 /* De bakken gaan even weg; je eigen stip en de gezochte plek blijven. */
 .plek-punt img{display:block;width:46px;height:46px;filter:drop-shadow(0 2px 3px #0006)}
 .plek-punt.gekozen{transform:scale(1.28)}.plek-punt.gekozen img{border-radius:50%;outline:4px solid var(--geel)}
@@ -25,8 +25,3 @@
 #plek-kaart .plek-weet{max-height:7.5em;overflow:auto}
 @media(max-height:700px){#plek-kaart .kaartje{padding:12px 14px}#plek-kaart .kop img{width:42px;height:42px}#plek-kaart .kop h2{font-size:1.176rem}#plek-kaart .meet{margin:6px 2px 8px}#plek-kaart .meet b{font-size:1.529rem}#plek-kaart .plek-weet{font-size:0.882rem;margin-bottom:10px;gap:4px 14px}#plek-kaart .kaartje .hoofd{min-height:50px}.plek-drie{margin-top:8px}.plek-drie .knop{min-height:46px;gap:0}.plek-drie .i,.plek-drie .i svg{width:20px;height:20px}}
 @media(max-height:460px) and (orientation:landscape){.plek-gekozen #locate{display:none}#plek-balk{margin-right:0}}
-/* de knop op de kaart */
-#plek-knop{display:flex;align-items:center;gap:6px;min-height:48px;margin:0 12px;padding:4px 18px 4px 8px;border:0;border-radius:24px;background:var(--actie);color:var(--op-actie);font-family:var(--kopletter);font-weight:650;font-size:1rem;box-shadow:var(--zacht)}
-#plek-knop img{width:34px;height:34px}#plek-knop span{margin-left:4px}#plek-knop:active{transform:scale(.97)}
-#results:not([hidden])~#plek-knop,.gekozen-bak #plek-knop,.plekken-aan #plek-knop{display:none}
-@media(min-height:461px){.met-plekken .leaflet-top,[data-tekst] .met-plekken .leaflet-top{top:calc(178px + env(safe-area-inset-top))}}

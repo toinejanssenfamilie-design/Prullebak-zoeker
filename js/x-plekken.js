@@ -101,8 +101,7 @@
   // ---------- op de kaart ----------
   const laag = A.mapLayer(), balk = el('div', { id: 'plek-balk', hidden: true }), kaartje = el('section', { id: 'plek-kaart', 'aria-label': 'Gekozen plek', hidden: true });
   // De knop op de kaart, zodat je hier niet naar hoeft te zoeken.
-  $('top').append(el('button', { type: 'button', id: 'plek-knop', onclick: () => pagina() }, beeld('wc'), beeld('water'), el('span', { textContent: 'Toilet, water en meer' })));
-  document.body.classList.add('met-plekken');
+  $('kiesrij').append(el('button', { type: 'button', id: 'plek-knop', className: 'chip', onclick: () => pagina() }, beeld('wc'), el('span', { textContent: 'Toilet en meer' })));
   $('top').append(balk); $('bottom').append(kaartje);
   let actief = false, gekozen = null, volg = [];
   const hash = p => history.replaceState(null, '', p ? `#plek=${soort()}/${p.id}` : location.pathname + location.search);

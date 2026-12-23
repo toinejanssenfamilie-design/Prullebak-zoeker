@@ -1,4 +1,4 @@
-# Prullenbak Zoeker
+# Bakbij
 
 Website die de dichtstbijzijnde openbare prullenbak laat zien in Haarlem en omstreken.
 
