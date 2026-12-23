@@ -17,13 +17,14 @@
 
   const Kaart = L.Evented.extend({
     initialize(id, o) {
-      this.o = o; this.options = { minZoom: o.minZoom, maxZoom: o.maxZoom }; this._lagen = {}; this._layers = this._lagen; this._gl = {}; this._panes = {}; this._klaar = false; this._rij = [];
+      this.o = o; this.options = { minZoom: o.minZoom, maxZoom: o.maxZoom }; this._lagen = {}; this._layers = this._lagen; this._gl = {}; this._panes = {}; this._klaar = false; this._rij = []; this._top = new Set();
       this._container = document.getElementById(id);
-      const gl = new URLSearchParams(location.search).get('kaart') !== 'simpel' && window.maplibregl && window.PBStijl;
-      if (!gl || !this._startGL()) this._startLeaflet();
+      // Eerst een lege, lichte kaart met de bakken erop: dan werken de knoppen meteen. De mooie kaart laadt erachter en neemt het over.
+      this._startLeaflet(o.center, Math.round(o.zoom), true);
+      this.mooi = this._omhoog().catch(e => { console.warn('Kaart: gewone kaart,', e?.message); this._tegels(); return false; });
       L.Map.prototype._initControlPos.call(this);
       this.attributionControl = L.control.attribution({ position: 'topleft', prefix: false }).addTo(this);
-      this.attributionControl.addAttribution(this.gl ? BRON : OSM);
+      this.attributionControl.addAttribution(BRON); if (this._gewoon) this._tegels();
       const thema = () => { const d = donker(); if (d === this._donker) return; this._donker = d; this._verf(); this.fire('thema'); };
       this._donker = donker();
       new MutationObserver(thema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -31,35 +32,64 @@
     },
 
     // ---------- MapLibre ----------
-    _startGL() {
+    // Haalt MapLibre op, maakt de kaart onder de lichte kaart klaar en wisselt pas als er iets te zien is.
+    async _omhoog() {
+      if (new URLSearchParams(location.search).get('kaart') === 'simpel' || !window.PBStijl) throw new Error('zo gevraagd');
+      if (!window.maplibregl) {
+        await new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 0)));   // eerst het scherm tekenen
+        const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/maplibre-gl.css'; document.head.prepend(css);
+        await new Promise((ok, no) => { const x = document.createElement('script'); x.src = 'vendor/maplibre-gl-csp.js'; x.onload = ok; x.onerror = () => no(new Error('MapLibre laden lukt niet')); document.head.append(x); });
+      }
+      const gl = this._maakGL(this.lf.getCenter(), this.lf.getZoom()); if (!gl) throw new Error('geen WebGL');
+      try {
+        await new Promise((ok, no) => { if (gl.isStyleLoaded()) ok(); else gl.once('style.load', ok); setTimeout(() => no(new Error('stijl duurt te lang')), 15000); });
+        await this._plaatjes();
+        await new Promise(ok => { gl.once('idle', ok); setTimeout(ok, 1500); });   // kaartbeeld is er, of we wachten er niet langer op
+        while (this._vinger || this.lf._animatingZoom || this.lf._panAnim?._inProgress) await new Promise(ok => setTimeout(ok, 80));   // niet wisselen terwijl je schuift
+      } catch (e) { try { gl.remove(); } catch { /* al weg */ } gl._vak.remove(); throw e; }
+      this._wissel(gl); return true;
+    },
+    _wissel(gl) {
+      const lf = this.lf, c = lf.getCenter(), z = lf.getZoom(), lagen = [...this._top];
+      for (const l of lagen) lf.removeLayer(l);
+      this.lf = null; this.gl = gl; this.engine = 'maplibre'; this._klaar = true; this._tegel = null;
+      gl.jumpTo({ center: lnglat(c), zoom: z - 1 });
+      for (const [n, p] of Object.entries(this._panes)) { const d = document.createElement('div'); d.style.zIndex = p.style.zIndex; this._panes[n] = d; }
+      for (const l of lagen) this.addLayer(l);
+      this._verf(); this._bewaak(gl); this.fire('engine'); this.fire('moveend');
+      requestAnimationFrame(() => requestAnimationFrame(() => { const v = lf.getContainer(); lf.off(); lf.remove(); v.remove(); }));
+    },
+    _maakGL(c, z) {
       const o = this.o, box = this._vak(), b = L.latLngBounds(o.maxBounds).pad(.2);
       let gl;
       try {
         maplibregl.setWorkerUrl(new URL('vendor/maplibre-gl-csp-worker.js', document.baseURI).href);
         gl = new maplibregl.Map({
-          container: box, style: this._stijl(), center: lnglat(o.center), zoom: o.zoom - 1, minZoom: o.minZoom - 1, maxZoom: o.maxZoom - 1,
+          container: box, style: this._stijl(), center: lnglat(c), zoom: z - 1, minZoom: o.minZoom - 1, maxZoom: o.maxZoom - 1,
           maxBounds: [[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]], renderWorldCopies: false, attributionControl: false, fadeDuration: 180,
           dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, maxTileCacheSize: 80, pixelRatio: Math.min(devicePixelRatio || 1, 2), clickTolerance: 6,
           canvasContextAttributes: { antialias: false, powerPreference: 'default' }, locale: { 'Map.Title': 'Kaart met bakken. Gebruik Dichtbij voor een lijst.' }
         });
-      } catch (e) { console.warn('Kaart: geen WebGL', e?.message); box.remove(); return false; }
+      } catch (e) { console.warn('Kaart: geen WebGL', e?.message); box.remove(); return null; }
+      gl._vak = box;
+      gl.on('error', e => { if (this.gl !== gl) console.warn('Kaart (laden):', e.error?.message); });   // zolang de lichte kaart er nog voor staat
       gl.touchZoomRotate.disableRotation(); gl.keyboard.disableRotation();
       gl.dragPan.disable(); gl.dragPan.enable({ linearity: .3, deceleration: 2100, maxSpeed: 1500, easing: t => 1 - (1 - t) ** 3 });
-      this.gl = gl; this.engine = 'maplibre';
       for (const n of ['movestart', 'move', 'moveend', 'zoomstart', 'zoom', 'zoomend', 'dragstart', 'drag', 'dragend', 'resize', 'load'])
         gl.on(n, e => { if (this.gl === gl) this.fire(n, { originalEvent: e.originalEvent }); });
-      const muis = (n, e) => this.fire(n, { latlng: L.latLng(e.lngLat.lat, e.lngLat.lng), containerPoint: L.point(e.point.x, e.point.y), originalEvent: e.originalEvent });
-      gl.on('click', e => { if (!this._raak(e)) muis('click', e); });
+      const muis = (n, e) => this.gl === gl && this.fire(n, { latlng: L.latLng(e.lngLat.lat, e.lngLat.lng), containerPoint: L.point(e.point.x, e.point.y), originalEvent: e.originalEvent });
+      gl.on('click', e => { if (this.gl === gl && !this._raak(e)) muis('click', e); });
       gl.on('contextmenu', e => muis('contextmenu', e));
       gl.on('dblclick', e => muis('dblclick', e));
-      gl.on('mousemove', e => { if (this._klaar && !gl.isMoving()) gl.getCanvas().style.cursor = this._onder(e.point, 2).length ? 'pointer' : ''; });
-      gl.once('style.load', () => this._plaatjes().then(() => {
-        if (this.gl !== gl) return;
-        this._klaar = true; for (const f of this._rij.splice(0)) f();
-      }).catch(e => this._terug('plaatjes ' + e?.message)));
-      this._bewaak(gl); return true;
+      gl.on('mousemove', e => { if (this.gl === gl && !gl.isMoving()) gl.getCanvas().style.cursor = this._onder(e.point, 2).length ? 'pointer' : ''; });
+      return gl;
     },
     _vak() { const d = document.createElement('div'); d.className = 'kaartvak leaflet-container'; this._container.prepend(d); return d; },
+    // De gewone kaartbeelden: alleen als de mooie kaart niet kan.
+    _tegels() {
+      this._gewoon = true; if (!this.lf || this._tegel || !this.attributionControl) return; this._tegel = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(this.lf);
+      this.attributionControl.removeAttribution(BRON).addAttribution(OSM);
+    },
     _straks(f) { if (this._klaar) f(); else this._rij.push(f); },
     _stijl() {
       const lagen = PBStijl.maak(donker()), leeg = { type: 'FeatureCollection', features: [] };
@@ -172,35 +202,35 @@
       this.gl = null; this._klaar = false; this._rij = []; this._lagen = {};
       try { gl.remove(); } catch { /* al weg */ }
       this._container.querySelector('.kaartvak')?.remove();
-      this._startLeaflet(c, z);
+      this._tegel = null; this._startLeaflet(c, z);
       for (const [n, p] of Object.entries(this._panes)) this.createPane(n).style.zIndex = p.style.zIndex;
       for (const l of lagen) l._map = l._mapToAdd = null;
-      for (const l of lagen) this.lf.addLayer(l);
-      this.attributionControl.removeAttribution(BRON).addAttribution(OSM);
+      for (const l of lagen) if (this._top.has(l)) this.lf.addLayer(l);
       this.fire('engine'); this.fire('moveend');
     },
 
     // ---------- Leaflet (reserve) ----------
-    _startLeaflet(c = this.o.center, z = this.o.zoom) {
+    _startLeaflet(c = this.o.center, z = this.o.zoom, leeg) {
       this.engine = 'leaflet';
       const lf = this.lf = L.map(this._vak(), { zoomControl: false, attributionControl: false, minZoom: this.o.minZoom, maxZoom: this.o.maxZoom, maxBounds: this.o.maxBounds }).setView(c, z);
       for (const n of ['layeradd', 'layerremove']) lf.on(n, e => this.fire(n, { layer: e.layer }));
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(lf);
+      if (leeg) { const v = lf.getContainer(); v.addEventListener('touchstart', () => { this._vinger = true; }, { passive: true }); for (const n of ['touchend', 'touchcancel']) v.addEventListener(n, e => { if (!e.touches.length) this._vinger = false; }, { passive: true }); v.addEventListener('mousedown', () => { this._vinger = true; }); addEventListener('mouseup', () => { this._vinger = false; }); }
+      else this._tegels();
       for (const n of ['movestart', 'move', 'moveend', 'zoomstart', 'zoom', 'zoomend', 'dragstart', 'drag', 'dragend', 'resize', 'click', 'contextmenu', 'dblclick'])
         lf.on(n, e => this.fire(n, { latlng: e.latlng, containerPoint: e.containerPoint, originalEvent: e.originalEvent }));
     },
 
     // ---------- lagen van Leaflet (L.marker, L.polyline, L.polygon, L.circle, L.layerGroup) ----------
     addLayer(l) {
-      if (this.lf) { this.lf.addLayer(l); return this; }
+      this._top.add(l); if (this.lf) { this.lf.addLayer(l); return this; }
       const id = L.stamp(l); if (this._lagen[id]) return this;
       this._lagen[id] = l;
       l._mapToAdd = this;
-      if (l instanceof L.LayerGroup) { l._map = this; l.eachLayer(x => this.addLayer(x)); } else this._glErbij(l, id);
+      if (l instanceof L.LayerGroup) { l._map = this; l.eachLayer(x => { const had = this._top.has(x); this.addLayer(x); if (!had) this._top.delete(x); }); } else this._glErbij(l, id);
       l.fire('add'); this.fire('layeradd', { layer: l }); return this;
     },
     removeLayer(l) {
-      if (this.lf) { this.lf.removeLayer(l); return this; }
+      this._top.delete(l); if (this.lf) { this.lf.removeLayer(l); return this; }
       const id = L.stamp(l); if (!this._lagen[id]) return this;
       delete this._lagen[id];
       if (l instanceof L.LayerGroup) { l.eachLayer(x => this.removeLayer(x)); l._map = null; } else this._glWeg(l);

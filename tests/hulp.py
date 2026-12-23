@@ -230,6 +230,7 @@ class Proef:
         p.goto(server.url + pad + hash_, wait_until='load')
         if klaar and not pad:
             p.evaluate("Promise.race([PBApp.ready.then(() => 1), new Promise((_, no) => setTimeout(() => no(new Error('PBApp.ready komt niet')), %d))])" % WACHT)
+            p.evaluate('PBApp.map.mooi')
             self.welkom(p)
         return p
     def luister(self, p):
