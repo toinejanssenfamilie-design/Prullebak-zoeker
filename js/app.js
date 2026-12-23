@@ -6,7 +6,7 @@
   const P = {
     zoek: '<circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>', kruis: '<path d="M6 6l12 12M18 6 6 18"/>', plek: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
     terug: '<path d="M19 12H5M11 6l-6 6 6 6"/>', kaart: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>', lijst: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', hulp: '<circle cx="12" cy="12" r="9"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.500-1.300 1-1.300 2M12 17.200v.1"/>', meer: '<path d="M4 7h16M4 12h16M4 17h16"/>',
-    hart: '<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/>', deel: '<path d="M12 15V3.500M8 7l4-4 4 4M6 11H5v9.500h14V11h-1"/>', gaan: '<path d="M20.500 3.500 3.500 10.700l7 2.800 2.800 7z"/>', volgende: '<path d="M5 12h14M13 6l6 6-6 6"/>', fout: '<path d="M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="m5 12.500 4.500 4.500L19.500 7"/>', telefoon: '<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.500 18.500h3"/>', slot: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', winkel: '<path d="M4 9.500h16L18.500 4h-13zM5.500 9.500V20h13V9.500M10 20v-5h4v5"/>'
+    hart: '<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/>', deel: '<path d="M12 15V3.500M8 7l4-4 4 4M6 11H5v9.500h14V11h-1"/>', gaan: '<path d="M20.500 3.500 3.500 10.700l7 2.800 2.800 7z"/>', volgende: '<path d="M5 12h14M13 6l6 6-6 6"/>', fout: '<path d="M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1"/>', plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="m5 12.500 4.500 4.500L19.500 7"/>', telefoon: '<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.500 18.500h3"/>', slot: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', tandwiel: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', uit: '<path d="M13 4h7v7M20 4l-9 9M10 5H4v15h15v-6"/>', winkel: '<path d="M4 9.500h16L18.500 4h-13zM5.500 9.500V20h13V9.500M10 20v-5h4v5"/>'
   };
   const PARSER = new DOMParser();
   function ic(name) {
@@ -34,12 +34,12 @@
   // ---------- toestand ----------
   let bins = [], filter = 'straat', me = null, spot = null, chosen = null, order = [], tab = 'kaart', loadState = 'Bakken laden…', dataDate = '', heading = null, guiding = false, watchId = null;
   const from = () => spot || me;
-  const typeName = b => b.dog ? 'Hondenpoepbak' : b.types.map((t, i) => i ? TYPES[t].name.toLowerCase() : TYPES[t].name).join(' en ');
-  const NEAR = { straat: 'prullenbak', alles: 'bak', container: 'container', glas: 'glasbak', papier: 'papierbak', plastic: 'plasticbak', onbekend: 'onbekende bak' };
-  const fits = (b, f = filter) => f === 'alles' || (b.types.includes(f) && !(f === 'straat' && b.dog));
+  const typeName = b => b.dog ? 'Hondenbak' : b.types.map((t, i) => i ? TYPES[t].name.toLowerCase() : TYPES[t].name).join(' en ');
+  const NEAR = { straat: 'prullenbak', alles: 'bak', container: 'restafvalbak', glas: 'glasbak', papier: 'papierbak', plastic: 'plasticbak', onbekend: 'onbekende bak', hond: 'hondenbak' };
+  const fits = (b, f = filter) => f === 'hond' ? b.dog : f === 'alles' || (b.types.includes(f) && !(f === 'straat' && b.dog));
   const walk = m => { const min = Math.max(1, Math.round(m * 1.3 / 80)); return `± ${min} min lopen`; };
   const inArea = p => p.lat > AREA.south && p.lat < AREA.north && p.lon > AREA.west && p.lon < AREA.east;
-  const nearest = (p, f, n) => bins.filter(b => fits(b, f) && !b.dog && !b.restricted).map(b => ({ b, d: PB.distance(p, b) })).sort((x, y) => x.d - y.d).slice(0, n);
+  const nearest = (p, f, n) => bins.filter(b => fits(b, f) && (f === 'hond' || !b.dog) && !b.restricted).map(b => ({ b, d: PB.distance(p, b) })).sort((x, y) => x.d - y.d).slice(0, n);
 
   // ---------- uitbreidingen (zie UITBREIDEN.md) ----------
   const hooks = {}, moreParts = [], cardParts = []; let page = null;
@@ -76,7 +76,7 @@
   }
   function cluster(g) {
     const lat = g.reduce((s, b) => s + b.lat, 0) / g.length, lon = g.reduce((s, b) => s + b.lon, 0) / g.length, w = Math.min(60, 44 + g.length / 3);
-    const box = el('div', { className: 'groep', textContent: g.length }); box.style.background = filter === 'alles' ? css('--groen') : css('--' + filter); if (filter === 'glas') box.style.color = '#14261f';
+    const box = el('div', { className: 'groep', textContent: g.length }); box.style.background = filter === 'alles' ? css('--groen') : css(filter === 'hond' ? '--straat' : '--' + filter); if (filter === 'glas') box.style.color = '#14261f';
     L.marker([lat, lon], { icon: L.divIcon({ html: box, className: '', iconSize: [w, w] }), title: `${g.length} bakken`, alt: `${g.length} bakken, tik om in te zoomen` }).on('click', () => map.setView([lat, lon], Math.min(18, map.getZoom() + 2))).addTo(layer);
   }
   function drawLine() {
@@ -96,11 +96,11 @@
   }
   function meet(b) {
     const p = from(), d = p && PB.distance(p, b);
-    return el('div', { className: 'meet' }, p ? [el('b', { textContent: PB.formatDistance(d) }), el('span', { textContent: spot ? `vanaf ${spot.name}` : walk(d) })] : el('span', { textContent: 'Tik op Start om te zien hoe ver het is.' }));
+    return el('div', { className: 'meet' }, p ? [el('b', { textContent: PB.formatDistance(d) }), el('span', { textContent: spot ? `vanaf ${spot.name}` + (me && inArea(me) ? `, ${PB.formatDistance(PB.distance(me, b))} vanaf jou` : '') : walk(d) })] : el('span', { textContent: 'Zet je locatie aan om te zien hoe ver het is.' }));
   }
+  const isApple = () => store.maps ? store.maps === 'apple' : /iPhone|iPad|Macintosh/.test(navigator.userAgent), mapsName = () => isApple() ? 'Apple Kaarten' : 'Google Maps';
   function mapsUrl(b) {
-    const apple = store.maps ? store.maps === 'apple' : /iPhone|iPad|Macintosh/.test(navigator.userAgent);
-    return apple ? `https://maps.apple.com/?daddr=${b.lat},${b.lon}&dirflg=w` : `https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lon}&travelmode=walking`;
+    return isApple() ? `https://maps.apple.com/?daddr=${b.lat},${b.lon}&dirflg=w` : `https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lon}&travelmode=walking`;
   }
   function choose(b, keep) {
     chosen = b; if (!keep) order = [];
@@ -112,8 +112,8 @@
         round(isSaved ? 'Niet meer bewaren' : 'Bewaren', 'hart', () => { toggleSaved(b); choose(b, true); }, isSaved), round('Sluiten', 'kruis', home)),
       meet(b),
       b.restricted && el('p', { className: 'let', textContent: 'Deze bak is misschien alleen voor bewoners.' }),
-      btn('Start', 'gaan', () => startGuide(b), 'hoofd'),
-      el('div', { className: 'vier' }, link('Kaarten', 'kaart', mapsUrl(b)), btn('Volgende', 'volgende', () => next(b)), btn('Delen', 'deel', () => share(b)), btn('Klopt niet', 'fout', () => problem(b))), parts(cardParts, b)));
+      btn('Loop hierheen', 'gaan', () => startGuide(b), 'hoofd'),
+      el('div', { className: 'vier' }, link(mapsName(), 'uit', mapsUrl(b)), btn('Andere bak', 'volgende', () => next(b)), btn('Delen', 'deel', () => share(b)), btn('Melden', 'fout', () => problem(b))), parts(cardParts, b)));
     document.body.classList.add('gekozen-bak');
     draw(); emit('choose', b);
   }
@@ -140,7 +140,7 @@
   function problem(b) {
     const text = `Hallo, deze ${typeName(b).toLowerCase()} is vol of kapot. Kunt u ernaar kijken? De plek:`;
     $('card').replaceChildren(el('div', { className: 'kaartje' },
-      el('div', { className: 'kop' }, el('div', {}, el('h2', { textContent: 'Wat klopt er niet?' })), round('Terug', 'kruis', () => choose(b, true))),
+      el('div', { className: 'kop' }, el('div', {}, el('h2', { textContent: 'Wat is er mis?' })), round('Terug', 'terug', () => choose(b, true))),
       el('div', { className: 'rij' }, btn('Vol of kapot', 'fout', () => send(text, binUrl(b))), link('Bak is weg', 'kruis', noteUrl(b))),
       el('p', { className: 'uitleg', textContent: 'Vol of kapot: we maken een bericht dat je zelf naar je gemeente stuurt. Bak is weg: je laat een notitie achter op OpenStreetMap, voor iedereen zichtbaar.' })));
     $('card').querySelector('.uitleg').style.cssText = 'margin-top:12px;color:var(--grijs);font-size:15px';
@@ -172,9 +172,16 @@
   }
   function clearSpot() { spot = null; spotMark?.remove(); spotMark = null; $('q').value = ''; $('clear').hidden = true; hideResults(); }
 
+  // Geen locatie? Dan blijft de uitleg staan, met een andere weg.
+  function noPlace(text) {
+    $('card').replaceChildren(el('div', { className: 'kaartje', role: 'alert' },
+      el('div', { className: 'kop' }, el('div', {}, el('h2', { textContent: 'We weten niet waar je bent' })), round('Sluiten', 'kruis', home)),
+      el('p', { className: 'uitlegje', textContent: text }),
+      btn('Zoek een straat', 'zoek', () => { home(); $('q').focus(); }, 'hoofd'), el('div', { className: 'los' }, btn('Probeer opnieuw', 'plek', () => { home(); find(); }))));
+  }
   let busy = false;
   async function find(f) {
-    if (busy) return; busy = true;
+    if (busy) return; busy = true; $('toast').classList.remove('aan');
     if (f) { filter = f; chips(); }
     if (tab !== 'kaart') go('kaart');
     const b = $('card').querySelector('.hoofd span:last-child'), old = b?.textContent;
@@ -186,7 +193,7 @@
       order = nearest(p, filter, 12).map(x => x.b);
       if (!order.length) return toast('Geen bak van deze soort gevonden.');
       choose(order[0], true); show([p, order[0]]);
-    } catch (e) { toast(e.message); }
+    } catch (e) { noPlace(e.message); }
     finally { busy = false; if (b?.isConnected) b.textContent = `Dichtstbijzijnde ${NEAR[filter]}` || old; }
   }
 
@@ -213,12 +220,12 @@
     if (chosen !== b) choose(b, true);
     guiding = true; arrived = false; stayAwake(); $('toast').classList.remove('aan');
     const arrow = PARSER.parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.500 20.500 21a.7.7 0 0 1-1 .9L12 18l-7.500 3.900a.7.7 0 0 1-1-.9z"/></svg>', 'image/svg+xml').documentElement;
-    $('guide').className = '';
+    $('guide').className = heading ? '' : 'zonder';
     $('guide').replaceChildren(
       el('div', { className: 'boven' }, el('span', { textContent: typeName(b) }), round('Stop de route', 'kruis', stopGuide)),
       el('div', { className: 'pijl' }, document.importNode(arrow, true)),
       el('div', {}, el('div', { className: 'ver' }), el('p', { className: 'zeg', 'aria-live': 'polite' })),
-      el('div', { className: 'knoppen' }, btn('Weggegooid!', 'check', thrown, 'hoofd'), el('div', { className: 'rij' }, link('Open in Kaarten', 'kaart', mapsUrl(b)), btn('Bekijk op de kaart', 'plek', () => { stopGuide(); show([me, b]); }))));
+      el('div', { className: 'knoppen' }, btn('Weggegooid!', 'check', thrown, 'hoofd'), el('div', { className: 'rij' }, link(mapsName(), 'uit', mapsUrl(b)), btn('Naar kaart', 'kaart', () => { stopGuide(); show([me, b]); }))));
     $('guide').querySelector('.rij').style.marginTop = 0;
     $('guide').hidden = false; $('tabs').hidden = true; updateGuide();
   }
@@ -226,11 +233,11 @@
     const g = $('guide'), b = chosen; if (!b || !me) return;
     const d = PB.distance(me, b), dir = PB.bearing(me, b), here = d < Math.min(15, Math.max(8, me.acc));
     if (here && !arrived) navigator.vibrate?.(200);
-    arrived = here; g.classList.toggle('er', here);
+    arrived = here; g.classList.toggle('er', here); g.classList.toggle('zonder', !heading && !here);
     const goal = (heading ? dir - heading.deg : dir); turn += ((goal - turn) % 360 + 540) % 360 - 180;   // draait altijd de korte kant op
     g.querySelector('.pijl svg').style.transform = `rotate(${turn}deg)`;
     g.querySelector('.ver').textContent = here ? 'Hier!' : PB.formatDistance(d);
-    const say = here ? 'Je bent er. Kijk om je heen.' : !heading ? `Loop naar het ${PB.wind(dir)}. Boven in beeld is het noorden.` : 'Volg de pijl. Let op het verkeer.', z = g.querySelector('.zeg');
+    const say = here ? 'Je bent er. Kijk om je heen.' : !heading ? 'Loop een stukje. Dan wijst de pijl de goede kant op.' : 'Volg de pijl. Let op het verkeer.', z = g.querySelector('.zeg');
     if (z.textContent !== say) z.textContent = say;
   }
   function stopGuide() { guiding = false; $('guide').hidden = true; $('tabs').hidden = false; lock?.release?.().catch(() => {}); lock = null; }
@@ -240,11 +247,14 @@
   }
 
   // ---------- zoeken op adres ----------
+  const WORDS = { straat: /^(prullenbak|prullebak|vuilnisbak|afvalbak|straatbak)(ken)?$/i, glas: /^glas(bak|bakken|container)?$/i, papier: /^(oud )?papier(bak|bakken|container)?$/i, plastic: /^(plastic|pmd|blik)(bak|bakken|container)?$/i, container: /^(restafval(bak|container)?|container)$/i };
   let searchTimer, searchNo = 0;
   const hideResults = () => { searchNo++; clearTimeout(searchTimer); $('results').hidden = true; $('chips').hidden = false; };
   async function search(go1st) {
     const q = $('q').value.trim(), no = ++searchNo; clearTimeout(searchTimer);
     if (q.length < 3) return hideResults();
+    const kind = Object.keys(WORDS).find(k => WORDS[k].test(q));
+    if (kind && go1st) { clearSpot(); $('q').blur(); return find(kind); }
     let rows = [], error = '';
     try {
       const u = new URLSearchParams({ q, rows: 40, fl: 'weergavenaam,type,centroide_ll', fq: 'type:(weg OR adres OR postcode OR woonplaats)', lat: 52.381, lon: 4.637 });
@@ -255,7 +265,8 @@
     } catch { error = 'Zoeken lukt nu niet. Heb je internet?'; }
     if (no !== searchNo) return;
     if (go1st && rows.length) return pick(rows[0]);
-    $('results').replaceChildren(...(rows.length ? rows.map(p => el('li', {}, el('button', { type: 'button', onclick: () => pick(p) }, ic('lijst'), el('span', { textContent: p.name })))) : [el('li', { className: 'leeg', textContent: error || 'Niets gevonden in Haarlem en omstreken.' })]));
+    const first = kind ? [el('li', {}, el('button', { type: 'button', onclick: () => { clearSpot(); $('q').blur(); find(kind); } }, tile(kind), el('b', { textContent: `Dichtstbijzijnde ${NEAR[kind]}` })))] : [];
+    $('results').replaceChildren(...first, ...(kind && !rows.length ? [] : rows.length ? rows.map(p => el('li', {}, el('button', { type: 'button', onclick: () => pick(p) }, ic('lijst'), el('span', { textContent: p.name })))) : [el('li', { className: 'leeg', textContent: error || 'Niets gevonden in Haarlem en omstreken.' })]));
     $('results').hidden = false; $('chips').hidden = true;
   }
   function pick(p) {
@@ -264,61 +275,75 @@
     find();
   }
   $('search').onsubmit = e => { e.preventDefault(); search(true); };
+  $('q').onfocus = () => $('toast').classList.remove('aan');
   $('q').oninput = () => { $('clear').hidden = !$('q').value; clearTimeout(searchTimer); searchTimer = setTimeout(search, 350); };
   $('clear').onclick = () => { clearSpot(); home(); };
 
   // ---------- schermen ----------
-  const chipRow = (host, pickOne) => host.replaceChildren(...['straat', 'glas', 'papier', 'plastic', 'container', 'alles'].map(t => el('button', { type: 'button', className: 'chip' + (t === 'alles' ? ' tekst' : ''), 'aria-pressed': String(filter === t), onclick: () => pickOne(t) }, t !== 'alles' && tile(t), t === 'alles' ? 'Alles' : TYPES[t].plural)));
-  function chips() { const x = $('chips').scrollLeft; chipRow($('chips'), t => { filter = t; chips(); home(); }); $('chips').scrollLeft = x; }
-  const binItem = (b, d) => el('li', {}, el('button', { type: 'button', className: 'item', onclick: () => { choose(b); show(from() ? [from(), b] : [b], 17); } }, tile(b.types[0]), el('span', { className: 't' }, el('b', { textContent: typeName(b) }), el('small', { textContent: d == null ? 'Bekijk op de kaart' : `${walk(d).replace(' lopen', '')}, naar het ${PB.wind(PB.bearing(from(), b))}` })), d != null && el('span', { className: 'm', textContent: PB.formatDistance(d) })));
+  const chipRow = (host, pickOne) => host.replaceChildren(...['straat', 'glas', 'papier', 'plastic', 'container', bins.some(b => b.dog) && 'hond', 'alles'].filter(Boolean).map(t => el('button', { type: 'button', className: 'chip' + (TYPES[t] ? '' : ' tekst'), 'aria-pressed': String(filter === t), onclick: () => pickOne(t) }, TYPES[t] && tile(t), t === 'alles' ? 'Alles' : t === 'hond' ? 'Hondenpoep' : TYPES[t].plural)));
+  function chips() { const x = $('chips').scrollLeft; chipRow($('chips'), t => { filter = t; chips(); home(); }); $('chips').scrollLeft = x; showChip($('chips')); }
+  // De gekozen soort is altijd in beeld.
+  function showChip(row) { const c = row.querySelector('[aria-pressed=true]'); if (!c) return; const r = row.getBoundingClientRect(), k = c.getBoundingClientRect(); if (k.left < r.left) row.scrollLeft += k.left - r.left - 12; else if (k.right > r.right) row.scrollLeft += k.right - r.right + 12; }
+  const binItem = (b, d) => el('li', {}, el('button', { type: 'button', className: 'item', onclick: () => { choose(b); show(from() ? [from(), b] : [b], 17); } }, tile(b.types[0]), el('span', { className: 't' }, el('b', { textContent: typeName(b) }), el('small', { textContent: d == null ? 'Bekijk op de kaart' : walk(d) })), d != null && el('span', { className: 'm', textContent: PB.formatDistance(d) })));
 
   function viewNear(v) {
     const row = el('div', { className: 'chipsrij', role: 'group', 'aria-label': 'Kies een soort bak' }); chipRow(row, t => { filter = t; chips(); home(); const x = row.scrollLeft; render(); $('view').querySelector('.chipsrij').scrollLeft = x; });
     const p = from(), saved = store.saved.map(id => bins.find(b => b.id === id)).filter(Boolean);
-    v.append(el('h2', { textContent: 'Dichtbij' }), el('p', { className: 'uitleg', textContent: spot ? `Bakken bij ${spot.name}` : 'De bakken het dichtst bij jou' }), row);
-    if (p && inArea(p) && bins.length) { const l = nearest(p, filter, 15); v.append(l.length ? el('ul', { className: 'lijst' }, l.map(x => binItem(x.b, x.d))) : el('div', { className: 'leegvak', textContent: 'Geen bakken van deze soort gevonden.' })); }
+    v.append(el('h2', { textContent: 'Dichtbij' }), el('p', { className: 'uitleg', textContent: spot ? `Bakken bij ${spot.name}` : 'De bakken het dichtst bij jou' }));
+    if (spot) v.append(btn('Zoek bij mijn plek', 'plek', () => { clearSpot(); home(); render(); }));
+    if (saved.length) v.append(el('h3', { textContent: 'Bewaard' }), el('ul', { className: 'lijst' }, saved.map(b => binItem(b, p ? PB.distance(p, b) : null))), el('h3', { textContent: 'In de buurt' }));
+    v.append(row); if (spot && !saved.length) row.style.marginTop = '14px';
+    showChip(row);
+    if (p && inArea(p) && bins.length) { const l = nearest(p, filter, 10); v.append(l.length ? el('ul', { className: 'lijst' }, l.map(x => binItem(x.b, x.d))) : el('div', { className: 'leegvak', textContent: 'Geen bakken van deze soort gevonden.' })); }
     else v.append(el('div', { className: 'leegvak' }, el('p', { textContent: loadState || (p ? 'Je bent buiten Haarlem en omstreken. Zoek op de kaart een straat.' : 'Zet je locatie aan om te zien welke bakken dichtbij zijn.') }), !p && btn('Gebruik mijn locatie', 'plek', () => locate().then(render, e => toast(e.message)), 'hoofd')));
-    v.append(el('h3', { textContent: 'Bewaard' }), saved.length ? el('ul', { className: 'lijst' }, saved.map(b => binItem(b, p ? PB.distance(p, b) : null))) : el('div', { className: 'leegvak', textContent: 'Tik bij een bak op het hartje om hem te bewaren.' }));
+    if (!saved.length) v.append(el('h3', { textContent: 'Bewaard' }), el('div', { className: 'leegvak', textContent: 'Tik bij een bak op het hartje om hem te bewaren.' }));
   }
   function viewHelp(v) {
     const list = el('ul', { className: 'lijst' }), input = el('input', { type: 'search', placeholder: 'Bijvoorbeeld blikje of batterij', 'aria-label': 'Zoek afval', autocomplete: 'off' });
     let openItem = '';
     const fill = () => {
-      const q = input.value.trim().toLowerCase(), hits = AFVAL.filter(a => (a[0] + ' ' + a[3]).toLowerCase().includes(q));
+      const q = input.value.trim().toLowerCase(), hits = AFVAL.filter(a => (a[0] + ' ' + a[3] + ' ' + (a[1] ? TYPES[a[1]].name : 'inleveren')).toLowerCase().includes(q));
       list.replaceChildren(...(hits.length ? hits.map(([n, t, tip]) => {
-        const on = openItem === n;
+        const on = openItem === n || hits.length === 1;
         return el('li', {}, el('button', { type: 'button', className: 'item', 'aria-expanded': String(on), onclick: () => { openItem = on ? '' : n; fill(); } }, t ? tile(t) : el('span', { className: 'bol' }, ic('winkel')), el('span', { className: 't' }, el('b', { textContent: n }), el('small', { textContent: t ? TYPES[t].name : 'Inleveren' }))),
-          on && el('div', { className: 'open' }, el('p', { textContent: tip }), t && btn(`Zoek ${NEAR[t]}`, 'gaan', () => find(t), 'hoofd')));
-      }) : [el('li', { className: 'item', textContent: 'Niet gevonden. Twijfel je? Kies restafval.' })]));
+          on && el('div', { className: 'open' }, el('p', { textContent: tip }), t && btn(`Zoek ${NEAR[t]}`, 'gaan', () => find(t), 'hoofd'), n === 'Hondenpoepzakje' && bins.some(b => b.dog) && btn('Zoek hondenbak', 'gaan', () => find('hond'))));
+      }) : [el('li', { className: 'niets' }, el('b', { textContent: 'Niet gevonden' }), el('p', { textContent: 'Probeer een ander woord. Zit er een batterij of gif in? Gooi het niet weg, maar breng het naar de milieustraat.' }), btn('Zoek gewone prullenbak', 'gaan', () => find('straat')))]));
     };
     input.oninput = fill; fill();
-    v.append(el('h2', { textContent: 'Waar hoort het?' }), el('p', { className: 'uitleg', textContent: 'Zoek wat je wilt weggooien.' }), el('label', { className: 'veld' }, ic('zoek'), input), list, el('p', { className: 'uitleg', textContent: 'De regels kunnen per gemeente verschillen.' }));
-    v.lastChild.style.marginTop = '14px';
+    v.append(el('h2', { textContent: 'Waar hoort het?' }), el('p', { className: 'uitleg', textContent: 'Zoek wat je wilt weggooien.' }), el('label', { className: 'veld' }, ic('zoek'), input), list, el('p', { className: 'uitleg onder', textContent: 'De regels kunnen per gemeente verschillen.' }),
+      el('h3', { textContent: 'Welke bak is wat?' }), el('ul', { className: 'lijst' }, TYPE_IDS.map(t => el('li', { className: 'item' }, tile(t), el('span', { className: 't' }, el('b', { textContent: TYPES[t].name }), el('small', { textContent: TYPES[t].hint }))))));
   }
   const setting = (label, key, options, after) => [el('h3', { textContent: label }), el('div', { className: 'keuze' + (options.length === 2 ? ' twee' : ''), role: 'group', 'aria-label': label }, options.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String((store[key] || options[0][0]) === v), textContent: t, onclick: () => { store[key] = v; save(); after?.(); const y = $('view').scrollTop; render(); $('view').scrollTop = y; } })))];
   const action = (icon, title, sub, x) => el('li', {}, el(typeof x === 'string' ? 'a' : 'button', typeof x === 'string' ? { className: 'item', href: x } : { className: 'item', type: 'button', onclick: x }, el('span', { className: 'bol' }, ic(icon)), el('span', { className: 't' }, el('b', { textContent: title }), el('small', { textContent: sub }))));
+  // Uitbreidingen met volgorde 80 of hoger horen bij Instellingen, de rest staat in Meer.
+  const moreOf = (v, settings) => parts(moreParts.filter(p => (p.order >= 80) === settings), v).flat().filter(Boolean);
+  function viewSettings(v) {
+    const ios = /iPhone|iPad/.test(navigator.userAgent);
+    v.append(...setting('Kleuren', 'theme', [['auto', 'Automatisch'], ['light', 'Licht'], ['dark', 'Donker']], theme),
+      ...setting('Route openen in', 'maps', ios ? [['apple', 'Apple Kaarten'], ['google', 'Google Maps']] : [['google', 'Google Maps'], ['apple', 'Apple Kaarten']]),
+      ...moreOf(v, true));
+  }
   function viewMore(v) {
     const now = new Date(), day = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), week = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime();
     const n = t => store.log.filter(x => x >= t).length, ios = /iPhone|iPad/.test(navigator.userAgent);
-    v.append(el('h2', { textContent: 'Meer' }), el('h3', { textContent: 'Door jou weggegooid' }),
-      el('div', { className: 'cijfers' }, [[n(day), 'vandaag'], [n(week), '7 dagen'], [store.log.length, 'totaal']].map(([a, b]) => el('div', {}, el('b', { textContent: a }), el('span', { textContent: b })))),
-      el('h3', { textContent: 'Help mee' }), el('ul', { className: 'lijst' },
-        action('plus', 'Ontbreekt er een bak?', 'Zet een notitie op OpenStreetMap', () => { const c = me || { lat: map.getCenter().lat, lon: map.getCenter().lng }; open(noteUrl(c), '_blank', 'noopener'); }),
-        action('deel', 'Deel de app', 'Stuur de link naar vrienden', () => send('Vind snel een prullenbak in Haarlem:', location.origin + location.pathname))),
-      ...parts(moreParts, v).flat().filter(Boolean),
-      ...setting('Kleuren', 'theme', [['auto', 'Automatisch'], ['light', 'Licht'], ['dark', 'Donker']], theme),
-      ...setting('Kaarten-app voor je route', 'maps', ios ? [['apple', 'Apple Kaarten'], ['google', 'Google Maps']] : [['google', 'Google Maps'], ['apple', 'Apple Kaarten']]),
-      el('h3', { textContent: 'Soorten bakken' }), el('ul', { className: 'lijst' }, TYPE_IDS.map(t => el('li', { className: 'item' }, tile(t), el('span', { className: 't' }, el('b', { textContent: TYPES[t].name }), el('small', { textContent: t === 'onbekend' ? 'De soort is niet bekend' : TYPES[t].hint }))))),
-      el('h3', { textContent: 'Over deze app' }), el('ul', { className: 'lijst' },
-        action('telefoon', 'Zet op je beginscherm', ios ? 'Tik in Safari op delen, dan op Zet op beginscherm' : 'Open het menu van je browser en kies installeren', () => toast(ios ? 'Tik in Safari op de deelknop en kies Zet op beginscherm.' : 'Open het menu van je browser en kies App installeren.')),
+    const list = (title, ...rows) => [el('h3', { textContent: title }), el('ul', { className: 'lijst' }, rows)];
+    v.append(el('h2', { textContent: 'Meer' }),
+      ...(store.log.length ? [el('h3', { textContent: 'Door jou weggegooid' }), el('div', { className: 'cijfers' }, [[n(day), 'vandaag'], [n(week), '7 dagen'], [store.log.length, 'totaal']].map(([a, b]) => el('div', {}, el('b', { textContent: a }), el('span', { textContent: b }))))] : []),
+      ...moreOf(v, false),
+      ...list('Help mee',
+        action('plus', 'Er ontbreekt een bak', 'Meld het op OpenStreetMap, voor iedereen zichtbaar', () => { const c = me || { lat: map.getCenter().lat, lon: map.getCenter().lng }; open(noteUrl(c), '_blank', 'noopener'); }),
+        action('deel', 'Deel deze app', 'Stuur de link naar vrienden', () => send('Vind snel een prullenbak in Haarlem:', location.origin + location.pathname))),
+      ...list('App',
+        action('tandwiel', 'Instellingen', 'Kleuren en route-app', () => openPage('Instellingen', viewSettings)),
+        action('telefoon', 'Zet op je beginscherm', ios ? 'Tik in Safari op delen, dan op Zet op beginscherm' : 'Open het menu van je browser en kies App installeren', () => toast(ios ? 'Tik in Safari op de deelknop en kies Zet op beginscherm.' : 'Open het menu van je browser en kies App installeren.')),
         action('slot', 'Privacy', 'Je locatie blijft op je telefoon', 'privacy.html')),
       el('p', { className: 'uitleg', textContent: `${bins.length} bakken in Haarlem en omstreken, uit OpenStreetMap${dataDate ? ', bijgewerkt op ' + dataDate : ''}. Er kunnen bakken ontbreken of weg zijn.` }));
     v.lastChild.style.marginTop = '18px';
   }
   const TABS = [['kaart', 'Kaart', 'kaart'], ['dichtbij', 'Dichtbij', 'lijst', viewNear], ['hulp', 'Afvalhulp', 'hulp', viewHelp], ['meer', 'Meer', 'meer', viewMore]];
   function render() { const t = TABS.find(x => x[0] === tab), v = $('view'); v.hidden = !t[3]; v.replaceChildren(); if (page) { v.hidden = false; v.append(el('div', { className: 'terug' }, round('Terug', 'terug', closePage), el('h2', { textContent: page.title }))); page.make(v); } else if (t[3]) t[3](v); }
-  function openPage(title, make) { page = { title, make }; render(); $('view').scrollTop = 0; $('view').focus({ preventScroll: true }); }
-  function closePage() { page = null; render(); }
+  function openPage(title, make) { page = { title, make, y: $('view').scrollTop }; render(); $('view').scrollTop = 0; $('view').focus({ preventScroll: true }); }
+  function closePage() { const y = page?.y || 0; page = null; render(); $('view').scrollTop = y; }
   function tabs() { $('tabs').replaceChildren(...TABS.map(([id, name, icon]) => el('button', { type: 'button', 'aria-current': tab === id ? 'page' : null, onclick: () => go(id) }, ic(icon), name))); }
   function go(id) { const same = tab === id && !page; page = null; if (!same) $('toast').classList.remove('aan'); tab = id; if (!same) tabs(); render(); $('view').scrollTop = 0; if (id === 'kaart') { map.invalidateSize({ pan: false }); } else if (!same) $('view').focus({ preventScroll: true }); }
   function theme() { emit('theme');
@@ -341,16 +366,17 @@
 
   // ---------- start ----------
   document.querySelectorAll('[data-i]').forEach(e => e.replaceWith(ic(e.dataset.i)));
-  $('locate').onclick = () => { clearSpot(); locate().then(p => { if (chosen) { drawLine(); choose(chosen, true); } if (inArea(p)) map.setView([p.lat, p.lon], 17); else toast('Je bent buiten Haarlem en omstreken.'); }, e => toast(e.message)); };
+  $('locate').onclick = () => { clearSpot(); const b = $('locate'); b.classList.add('bezig'); locate().finally(() => b.classList.remove('bezig')).then(p => { if (chosen) { drawLine(); choose(chosen, true); } if (inArea(p)) map.setView([p.lat, p.lon], 17); else toast('Je bent buiten Haarlem en omstreken.'); }, e => toast(e.message)); };
   map.on('moveend', draw); map.on('click', () => { hideResults(); $('q').blur(); });
   new ResizeObserver(() => { if (map.getSize().y !== $('map').clientHeight || map.getSize().x !== $('map').clientWidth) map.invalidateSize({ pan: false }); }).observe($('map'));
   addEventListener('hashchange', fromHash);
   const startHash = location.hash;
   chips(); tabs(); home(); theme();
-  const ready = load().then(() => { if (startHash) { history.replaceState(null, '', startHash); if (!fromHash()) draw(); } else draw(); if (tab !== 'kaart') render(); });
+  const ready = load().then(() => { chips(); if (startHash) { history.replaceState(null, '', startHash); if (!fromHash()) draw(); } else draw(); if (tab !== 'kaart') render(); });
   // Alleen als je eerder toestemming gaf, laten we meteen zien waar je bent.
   navigator.permissions?.query({ name: 'geolocation' }).then(s => { if (s.state === 'granted') locate().then(p => { if (!chosen && !spot && inArea(p)) map.setView([p.lat, p.lon], 17); }, () => {}); }, () => {});
   window.PBApp = {
+    openSettings: () => { go('meer'); openPage('Instellingen', viewSettings); },
     el, ic, tile, btn, link, round, toast, action, emit, css, openPage, closePage, render, go, home, choose, show, find, locate, nearest, typeName, walk, mapsUrl, binUrl, noteUrl, send, copy, inArea, ready, map,
     get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get heading() { return heading; }, get log() { return [...store.log]; },
     on(name, f) { (hooks[name] ||= []).push(f); },

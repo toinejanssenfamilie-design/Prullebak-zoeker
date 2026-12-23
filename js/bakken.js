@@ -2,12 +2,12 @@
 (function (root) {
   'use strict';
   const TYPES = {
-    straat:    { name: 'Straatbak',      plural: 'Straatbakken', hint: 'Kleine bak langs de weg' },
-    container: { name: 'Container',      plural: 'Containers',   hint: 'Grote bak voor restafval' },
+    straat:    { name: 'Prullenbak',     plural: 'Prullenbakken', hint: 'Kleine bak langs de weg' },
+    container: { name: 'Restafvalbak',   plural: 'Restafval',   hint: 'Grote bak voor restafval' },
     glas:      { name: 'Glasbak',        plural: 'Glas',         hint: 'Flessen en potten' },
     papier:    { name: 'Papierbak',      plural: 'Papier',       hint: 'Papier en karton' },
-    plastic:   { name: 'Plasticbak',     plural: 'Plastic',      hint: 'Plastic, blik en pakken' },
-    onbekend:  { name: 'Onbekende bak',  plural: 'Onbekend',     hint: 'Je weet de soort niet' }
+    plastic:   { name: 'Plasticbak',     plural: 'Plastic en blik', hint: 'Plastic, blik en pakken' },
+    onbekend:  { name: 'Onbekende bak',  plural: 'Onbekend',     hint: 'De soort is niet bekend' }
   };
   const TYPE_IDS = Object.keys(TYPES);
 
