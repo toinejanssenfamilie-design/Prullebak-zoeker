@@ -81,10 +81,10 @@
   const area = L.latLngBounds([AREA.south, AREA.west], [AREA.north, AREA.east]);
   // kaart.js kiest zelf: vloeiend (MapLibre) of gewoon (Leaflet). map werkt in beide gevallen als een Leaflet-kaart.
   const begin = store.view.length === 3 && store.view.every(Number.isFinite) && area.contains(store.view.slice(0, 2)) ? store.view : [52.2, 5.3, 7];
-  const map = PBKaart.maak('map', { center: begin.slice(0, 2), zoom: begin[2], minZoom: 7, maxZoom: 19, maxBounds: area.pad(.4), icons: Object.fromEntries([...TYPE_IDS, 'hond'].map(t => [t, `icons/${t}.svg`])) });
+  const map = PBKaart.maak('map', { center: begin.slice(0, 2), zoom: begin[2], minZoom: 7, maxZoom: 19, maxBounds: area.pad(.4), icons: Object.fromEntries([...TYPE_IDS, 'hond', 'plek-wc', 'plek-water', 'plek-textiel', 'plek-batterij', 'plek-milieustraat', 'plek-statiegeld'].map(t => [t, `icons/${t}.svg`])) });
   $('zoom').append(round('Inzoomen', 'plus', () => map.setZoom(map.getZoom() + 1)), round('Uitzoomen', 'min', () => map.setZoom(map.getZoom() - 1)));
   const layer = L.layerGroup().addTo(map);
-  let meMark, meRing, spotMark, line, chosenMark, drawn = [], shown = new Map(), glideNo = 0;
+  let meMark, meRing, spotMark, line, chosenMark, NONE = [], drawn = { name: '', lists: NONE }, shown = new Map(), glideNo = 0;
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
   const groupColor = () => filter === 'alles' ? css('--groen') : css('--' + filter);
@@ -127,30 +127,49 @@
     return sum;
   }
   const farLayer = mapLayer(); let farDrawn = false;
-  const loadView = () => { if (!far()) { const b = map.getBounds().pad(.1); PBLijst.need(PBLijst.inView({ south: b.getSouth(), north: b.getNorth(), west: b.getWest(), east: b.getEast() })); } };
-  function draw() {
-    const real = map.getBounds(), away = far() && !binsGone(); let count = 0;
-    if (away) { count = overview(farLayer, filter, groupColor(), filter === 'glas' ? '#14261f' : '#ffffff'); farDrawn = true; } else if (farDrawn) { farLayer.clear(); farDrawn = false; }
-    if (!away) for (const b of bins) if ((b === chosen || fits(b)) && real.contains([b.lat, b.lon])) count++;
-    if (map.gl) drawFast(); else drawPlain();
-    $('map').classList.toggle('bakken-zacht', binsSoft() && !binsGone());
-    drawChosen();
-    $('status').textContent = loadState || (!area.contains(map.getCenter()) ? 'Alleen Nederland' : count === 1 ? '1 bak in beeld' : count ? `${count} bakken in beeld` : 'Geen bakken hier. Zoom uit.'); $('status').classList.toggle('stil', /in beeld$/.test($('status').textContent));
+  const loadView = () => { if (!far()) PBLijst.need(PBLijst.inView(edge(.1))); };
+  const edge = pad => { const b = map.getBounds().pad(pad); return { south: b.getSouth(), north: b.getNorth(), west: b.getWest(), east: b.getEast() }; };
+  let source = null;   // een uitbreiding toont iets anders, zoals toiletten: { kind, name, test, looks, color, pick, hide }
+  // Hoeveel er in beeld staat. Rekent met gewone getallen, want dit gebeurt na elke beweging.
+  function inSight(kind, lists) {
+    const r = edge(0), ok = x => x.lat > r.south && x.lat < r.north && x.lon > r.west && x.lon < r.east; let n = 0;
+    if (far()) { for (const c of PBLijst.counts(kind)) if (ok(c)) n += c.n; } else for (const l of lists) for (const b of l) if (ok(b)) n++;
+    return n;
   }
-  // Vloeiende kaart: alleen opnieuw als er echt iets verandert, niet bij elke beweging.
+  function draw() {
+    let count;
+    if (map.gl) count = drawFast();
+    else {
+      const away = far() && !binsGone(); if (away) { count = overview(farLayer, filter, groupColor(), ink()); farDrawn = true; } else { if (farDrawn) { farLayer.clear(); farDrawn = false; } count = binsGone() ? 0 : inSight(filter, PBLijst.parts(PBLijst.inView(edge(0)), filter, false, b => fits(b))); }
+      drawPlain();
+    }
+    $('map').classList.toggle('bakken-zacht', binsSoft() && !binsGone());
+    drawChosen(); if (source) return count;
+    const c = map.getCenter(), text = loadState || (!inArea({ lat: c.lat, lon: c.lng }) ? 'Alleen Nederland' : count === 1 ? '1 bak in beeld' : count ? `${count} bakken in beeld` : 'Geen bakken hier. Zoom uit.');
+    if ($('status').textContent !== text) { $('status').textContent = text; $('status').classList.toggle('stil', /in beeld$/.test(text)); }
+    return count;
+  }
+  const ink = () => filter === 'glas' ? '#14261f' : '#ffffff';
+  // Vloeiende kaart: de videochip doet het werk. Wij geven alleen iets door als er echt iets verandert.
   function drawFast() {
-    const gone = binsGone() || far(), now = [bins, filter, chosen, groupColor(), gone, binsSoft()]; if (now.every((x, i) => x === drawn[i])) return;
-    drawn = now; map.toonBakken(gone ? [] : bins.filter(b => b !== chosen && fits(b)), { zacht: binsSoft(), beeld: looks, kleur: groupColor(), inkt: filter === 'glas' ? '#14261f' : '#ffffff', kies: tap });
+    const s = source || { kind: filter, name: filter, test: b => fits(b), looks, color: groupColor(), ink: ink(), pick: tap, hide: chosen?.id }, gone = !source && binsGone(), place = !!source;
+    map.toonOverzicht(gone ? NONE : PBLijst.counts(s.kind), s.color, s.ink || '#ffffff');
+    const seen = gone ? NONE : PBLijst.parts(PBLijst.inView(edge(.05)), s.name, place, s.test);
+    // Staat alles al op de kaart, dan laten we het staan. Anders pakken we meteen een ruime rand mee.
+    if (gone || !far() && (drawn.name !== s.name || !seen.every(l => drawn.lists.includes(l)))) drawn = { name: gone ? '' : s.name, lists: gone ? NONE : PBLijst.parts(PBLijst.inView(edge(.6)), s.name, place, s.test) };
+    if (drawn.name === s.name || gone) map.toonPunten(drawn.lists, { zacht: !place && binsSoft(), beeld: s.looks, kleur: s.color, inkt: s.ink || '#ffffff', kies: s.pick, weg: s.hide });
+    return gone ? 0 : inSight(s.kind, seen);
   }
   // Gewone kaart: bakken die blijven, blijven staan. Zo knippert er niets.
   function drawPlain() {
-    const z = map.getZoom(), view = map.getBounds().pad(.15), size = z >= 18 ? 0 : z === 17 ? 34 : 62, cells = new Map(), next = new Map();
-    for (const b of binsGone() || far() ? [] : bins) {
-      if (b === chosen || !fits(b) || !view.contains([b.lat, b.lon])) continue;
+    const z = map.getZoom(), size = z >= 18 ? 0 : z === 17 ? 34 : 62, cells = new Map(), next = new Map();
+    const r = edge(.15), color = groupColor();
+    for (const l of binsGone() || far() ? [] : PBLijst.parts(PBLijst.inView(r), filter, false, b => fits(b))) for (const b of l) {
+      if (b === chosen || b.lat < r.south || b.lat > r.north || b.lon < r.west || b.lon > r.east) continue;
       const p = map.project([b.lat, b.lon], z), k = size ? Math.floor(p.x / size) + '_' + Math.floor(p.y / size) : b.id;
       if (cells.has(k)) cells.get(k).push(b); else cells.set(k, [b]);
     }
-    for (const [k, g] of cells) { const id = g.length === 1 ? g[0].id : `${z} ${k} ${g.length} ${g[0].id} ${groupColor()}`; next.set(id, shown.get(id) || (g.length === 1 ? pin(g[0]) : cluster(g)).addTo(layer)); }
+    for (const [k, g] of cells) { const id = g.length === 1 ? g[0].id : `${z} ${k} ${g.length} ${g[0].id} ${color}`; next.set(id, shown.get(id) || (g.length === 1 ? pin(g[0]) : cluster(g)).addTo(layer)); }
     for (const [id, m] of shown) if (!next.has(id)) layer.removeLayer(m);
     shown = next;
   }
@@ -206,7 +225,7 @@
   }
   for (const n of ['deviceorientation', 'deviceorientationabsolute']) addEventListener(n, () => { if (!coneWait && meMark) { coneWait = true; requestAnimationFrame(drawCone); } });
   map.on('thema', () => { drawLine(); draw(); });
-  map.on('engine', () => { shown = new Map(); layer.clearLayers(); drawn = []; });
+  map.on('engine', () => { shown = new Map(); layer.clearLayers(); drawn = { name: '', lists: NONE }; });
   // Houdt rekening met de zoekbalk boven en het kaartje onder (of rechts, als je telefoon ligt).
   function room() {
     const m = map.getSize(), b = $('bottom'), side = b.offsetLeft > m.x * .3;
@@ -558,14 +577,16 @@
   vv?.addEventListener('resize', keyboard);
   addEventListener('focusout', () => setTimeout(() => { if (!typing()) { scrollTo(0, 0); if (vv) keyboard(); } }, 80));
   let viewTimer;
-  PBLijst.on(() => { bins = PBLijst.bins; draw(); if (chosen && !bins.includes(chosen)) { const b = bins.find(x => x.id === chosen.id); if (b) chosen = b; } });
+  let late = false; map.on('moveend', () => { late = false; });
+  // Komen er bakken binnen terwijl je schuift, dan wacht het tekenen tot je stilstaat (of hooguit een halve seconde).
+  PBLijst.on(() => { bins = PBLijst.bins; if (!map.bezig()) draw(); else if (!late) { late = true; setTimeout(() => { if (late) { late = false; draw(); } }, 500); } if (chosen && !bins.includes(chosen)) { const b = bins.find(x => x.id === chosen.id); if (b) chosen = b; } });
   const startHash = location.hash;
   chips(); tabs(); home(); theme();
   const ready = load().then(() => { chips(); loadView(); draw(); if (startHash) { history.replaceState(null, '', startHash); return fromHash().then(() => { if (tab !== 'kaart') render(); }); } if (tab !== 'kaart') render(); });
   // Alleen als je eerder toestemming gaf, laten we meteen zien waar je bent.
   navigator.permissions?.query({ name: 'geolocation' }).then(s => { if (s.state === 'granted') locate().then(p => { if (!chosen && !spot && inArea(p)) map.setView([p.lat, p.lon], 17); }, () => {}); }, () => {});
   window.PBApp = {
-    overview, far, instead(f) { other = f; }, count, at,
+    overview, far, only(s) { source = s; return draw(); }, instead(f) { other = f; }, count, at,
     startGuide, openSettings: () => { go('meer'); openPage('Instellingen', viewSettings); },
     el, ic, tile, btn, link, round, toast, action, emit, css, openPage, closePage, render, go, home, choose, show, find, locate, nearest, typeName, walk, mapsUrl, binUrl, noteUrl, send, copy, inArea, ready, map, mapLayer, hideBins, hideLine,
     get sources() { return sources; }, get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get heading() { return heading; }, get log() { return [...store.log]; },

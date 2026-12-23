@@ -3,7 +3,7 @@
 // Zoomgetallen zijn altijd die van Leaflet; MapLibre telt er zelf een minder.
 (function () {
   'use strict';
-  const TEGELS = 'https://tiles.openfreemap.org/planet', IDEE = 'bakken';
+  const TEGELS = 'https://tiles.openfreemap.org/planet', IDEE = 'bakken', OVER = 'overzicht', DICHT = 12;   // onder MapLibre-zoom 12 (Leaflet 13) staan er alleen aantallen
   const BRON = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>, data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
   const OSM = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
   const media = q => window.matchMedia(q);
@@ -39,7 +39,7 @@
         gl = new maplibregl.Map({
           container: box, style: this._stijl(), center: lnglat(o.center), zoom: o.zoom - 1, minZoom: o.minZoom - 1, maxZoom: o.maxZoom - 1,
           maxBounds: [[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]], renderWorldCopies: false, attributionControl: false, fadeDuration: 180,
-          dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, pixelRatio: Math.min(devicePixelRatio || 1, 3), clickTolerance: 6,
+          dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, maxTileCacheSize: 80, pixelRatio: Math.min(devicePixelRatio || 1, 2), clickTolerance: 6,
           canvasContextAttributes: { antialias: false, powerPreference: 'default' }, locale: { 'Map.Title': 'Kaart met bakken. Gebruik Dichtbij voor een lijst.' }
         });
       } catch (e) { console.warn('Kaart: geen WebGL', e?.message); box.remove(); return false; }
@@ -63,17 +63,22 @@
     _straks(f) { if (this._klaar) f(); else this._rij.push(f); },
     _stijl() {
       const lagen = PBStijl.maak(donker()), leeg = { type: 'FeatureCollection', features: [] };
-      return { version: 8, sources: { ofm: { type: 'vector', url: TEGELS }, [IDEE]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 50, clusterMaxZoom: 16, maxzoom: 18 } },
+      return { version: 8, sources: { ofm: { type: 'vector', url: TEGELS }, [IDEE]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 50, clusterMaxZoom: 16, maxzoom: 18, tolerance: 0 },
+        [OVER]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 62, clusterMaxZoom: DICHT, maxzoom: DICHT + 1, clusterProperties: { n: ['+', ['get', 'n']] } } },
         transition: { duration: rustig() ? 0 : 250, delay: 0 },
         layers: [...lagen, ...this._baklagen()] };
     },
     _baklagen() {
       const veel = ['step', ['get', 'point_count'], 21, 10, 24, 50, 28, 200, 32];
+      const n = ['get', 'n'], groot = ['interpolate', ['linear'], ['log10', n], 0, 17, 2, 21, 4, 28, 5, 33];
       return [
-        { id: 'groep-schaduw', type: 'circle', source: IDEE, filter: ['has', 'point_count'], paint: { 'circle-radius': ['+', veel, 5], 'circle-color': '#06140e', 'circle-opacity': .3, 'circle-blur': .55, 'circle-translate': [0, 2] } },
-        { id: 'groep', type: 'circle', source: IDEE, filter: ['has', 'point_count'], paint: { 'circle-radius': veel, 'circle-color': '#0a7a50', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 } },
-        { id: 'groep-tekst', type: 'symbol', source: IDEE, filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': PBStijl.VET, 'text-size': 16, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff' } },
-        { id: 'bak', type: 'symbol', source: IDEE, filter: ['!', ['has', 'point_count']], layout: { 'icon-image': ['get', 'beeld'], 'icon-anchor': 'bottom', 'icon-offset': [0, 2], 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .7, 14, .82, 16, 1], 'symbol-z-order': 'viewport-y' } }
+        { id: 'groep-schaduw', type: 'circle', source: IDEE, minzoom: DICHT, filter: ['has', 'point_count'], paint: { 'circle-radius': ['+', veel, 5], 'circle-color': '#06140e', 'circle-opacity': .3, 'circle-blur': .55, 'circle-translate': [0, 2] } },
+        { id: 'groep', type: 'circle', source: IDEE, minzoom: DICHT, filter: ['has', 'point_count'], paint: { 'circle-radius': veel, 'circle-color': '#0a7a50', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 } },
+        { id: 'groep-tekst', type: 'symbol', source: IDEE, minzoom: DICHT, filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': PBStijl.VET, 'text-size': 16, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff' } },
+        { id: 'bak', type: 'symbol', source: IDEE, minzoom: DICHT, filter: ['!', ['has', 'point_count']], layout: { 'icon-image': ['get', 'beeld'], 'icon-anchor': ['case', ['==', ['slice', ['get', 'beeld'], 0, 4], 'plek'], 'center', 'bottom'], 'icon-offset': [0, 2], 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .7, 14, .82, 16, 1], 'symbol-z-order': 'viewport-y' } },
+        { id: 'over-schaduw', type: 'circle', source: OVER, maxzoom: DICHT, paint: { 'circle-radius': ['+', groot, 4], 'circle-color': '#06140e', 'circle-opacity': .28, 'circle-blur': .55, 'circle-translate': [0, 2] } },
+        { id: 'over', type: 'circle', source: OVER, maxzoom: DICHT, paint: { 'circle-radius': groot, 'circle-color': '#0a7a50', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 } },
+        { id: 'over-tekst', type: 'symbol', source: OVER, maxzoom: DICHT, layout: { 'text-field': ['case', ['<', n, 1000], ['to-string', n], ['<', n, 9950], ['concat', ['number-format', ['/', n, 1000], { locale: 'nl', 'max-fraction-digits': 1 }], 'k'], ['concat', ['to-string', ['round', ['/', n, 1000]]], 'k']], 'text-font': PBStijl.VET, 'text-size': 15, 'text-allow-overlap': true }, paint: { 'text-color': '#ffffff' } }
       ];
     },
     _verf() {   // ander thema: alleen kleuren wisselen, de kaart blijft staan
@@ -98,27 +103,49 @@
       types.forEach((t, i) => x.drawImage(this._beeld[t], 38 * i * S, 0, 48 * S, 48 * S));
       gl.addImage(id, x.getImageData(0, 0, c.width, c.height), { pixelRatio: S }); return id;
     },
-    // Alle bakken op de kaart zetten. lijst: [{lat, lon, types}], kleur/inkt: van de groepen, kies(bak): bij een tik.
-    toonBakken(lijst, { kleur, inkt, kies, zacht, beeld }) {
-      this._kies = kies; this._bakken = lijst;
+    // Bakken of plekken op de kaart zetten. delen: lijsten [{lat, lon, id}] die hetzelfde blijven zolang er niets verandert.
+    // De omzetting per lijst bewaren we, dus schuiven over de kaart kost bijna niets. kies(punt): bij een tik. weg: staat er al los op.
+    toonPunten(delen, { kleur, inkt, kies, zacht, beeld, weg }) {
+      this._kies = kies; const oud = this._delen || [], zelfde = oud.length === delen.length && delen.every((d, i) => d === oud[i]); this._delen = delen;
       this._straks(() => {
-        const gl = this.gl; if (!gl || this._bakken !== lijst) return;
-        gl.getSource(IDEE).setData({ type: 'FeatureCollection', features: lijst.map((b, i) => ({ type: 'Feature', properties: { i, beeld: this._maakBeeld(beeld(b)) }, geometry: { type: 'Point', coordinates: [b.lon, b.lat] } })) });
+        const gl = this.gl; if (!gl || this._delen !== delen) return;
+        if (!zelfde || !this._gezet) {
+          this._gezet = true; const alles = []; this._nummers ||= new WeakMap(); this._lijsten ||= new Map(); this._lijsten.clear();
+          for (const d of delen) {
+            let x = this._nummers.get(d);
+            if (!x) { const nr = this._nr = (this._nr || 0) + 1; x = { nr, f: d.map((b, i) => ({ type: 'Feature', properties: { d: nr, i, id: b.id, beeld: this._maakBeeld(beeld(b)) }, geometry: { type: 'Point', coordinates: [b.lon, b.lat] } })) }; this._nummers.set(d, x); }
+            this._lijsten.set(x.nr, d); for (const f of x.f) alles.push(f);
+          }
+          gl.getSource(IDEE).setData({ type: 'FeatureCollection', features: alles });
+        }
+        const verf = [kleur, inkt, zacht ? .4 : 1, weg || ''].join(); if (verf === this._verfd) return; this._verfd = verf;
         gl.setPaintProperty('groep', 'circle-color', kleur); gl.setPaintProperty('groep-tekst', 'text-color', inkt);
+        gl.setFilter('bak', weg ? ['all', ['!', ['has', 'point_count']], ['!=', ['get', 'id'], weg]] : ['!', ['has', 'point_count']]);
         const o = zacht ? .4 : 1; for (const [l, k, v] of [['groep', 'circle-opacity', o], ['groep', 'circle-stroke-opacity', o], ['groep-schaduw', 'circle-opacity', .3 * o], ['groep-tekst', 'text-opacity', o], ['bak', 'icon-opacity', o]]) gl.setPaintProperty(l, k, v);
       });
     },
+    // De aantallen als je ver uitzoomt. lijst: [{lat, lon, n}]
+    toonOverzicht(lijst, kleur, inkt) {
+      if (this._over === lijst && this._overKleur === kleur) return; this._over = lijst; this._overKleur = kleur;
+      this._straks(() => {
+        const gl = this.gl; if (!gl || this._over !== lijst) return;
+        gl.getSource(OVER).setData({ type: 'FeatureCollection', features: lijst.map(c => ({ type: 'Feature', properties: { n: c.n }, geometry: { type: 'Point', coordinates: [c.lon, c.lat] } })) });
+        gl.setPaintProperty('over', 'circle-color', kleur); gl.setPaintProperty('over-tekst', 'text-color', inkt);
+      });
+    },
+    bezig() { return !!this.gl?.isMoving(); },
     _onder(p, ruim) {
       const eigen = Object.values(this._gl).filter(x => x.klik).map(x => x.id).filter(id => this.gl.getLayer(id));
-      return this.gl.queryRenderedFeatures([[p.x - ruim, p.y - ruim], [p.x + ruim, p.y + ruim]], { layers: ['groep', 'bak', ...eigen] });
+      return this.gl.queryRenderedFeatures([[p.x - ruim, p.y - ruim], [p.x + ruim, p.y + ruim]], { layers: ['groep', 'bak', 'over', ...eigen] });
     },
     _raak(e) {
       if (!this._klaar) return false;
-      const gl = this.gl, ver = f => { const q = gl.project(f.geometry.coordinates); return Math.hypot(q.x - e.point.x, q.y - (f.layer.id === 'bak' ? 24 : 0) - e.point.y); };
-      const alles = this._onder(e.point, 8), punten = alles.filter(f => f.source === IDEE).sort((a, b) => ver(a) - ver(b)), f = punten[0];
+      const gl = this.gl, ver = f => { const q = gl.project(f.geometry.coordinates); return Math.hypot(q.x - e.point.x, q.y - (f.layer.id === 'bak' && !/^plek/.test(f.properties.beeld) ? 24 : 0) - e.point.y); };
+      const alles = this._onder(e.point, 8), punten = alles.filter(f => f.source === IDEE || f.source === OVER).sort((a, b) => ver(a) - ver(b)), f = punten[0];
       if (!f) { const l = alles[0] && this._lagen[alles[0].layer.id.slice(2)]; if (!l) return false; l.fire('click', { latlng: L.latLng(e.lngLat.lat, e.lngLat.lng), originalEvent: e.originalEvent }); return true; }
-      if (f.properties.cluster) gl.getSource(IDEE).getClusterExpansionZoom(f.properties.cluster_id).then(z => gl.easeTo({ center: f.geometry.coordinates, zoom: Math.min(Math.max(z + .3, gl.getZoom() + 1), gl.getMaxZoom()), duration: 550 }), () => {});
-      else this._kies?.(this._bakken[f.properties.i]);
+      if (f.source === OVER) gl.easeTo({ center: f.geometry.coordinates, zoom: Math.min(gl.getZoom() + 2, DICHT + .5), duration: 600 });
+      else if (f.properties.cluster) gl.getSource(IDEE).getClusterExpansionZoom(f.properties.cluster_id).then(z => gl.easeTo({ center: f.geometry.coordinates, zoom: Math.min(Math.max(z + .3, gl.getZoom() + 1), gl.getMaxZoom()), duration: 550 }), () => {});
+      else { const b = this._lijsten?.get(f.properties.d)?.[f.properties.i]; if (b) this._kies?.(b); }
       return true;
     },
     // Werkt de kaartdienst niet, dan schakelen we over op Leaflet. Zonder internet wachten we: dan helpt overschakelen niet.
@@ -239,6 +266,9 @@
     },
     _glij(doel) {   // dichtbij: rustig schuiven, ver weg: met een boog erheen
       this._doel = doel; const gl = this.gl, a = gl.project(doel.center), m = gl.getContainer(), ver = Math.hypot(a.x - m.clientWidth / 2, a.y - m.clientHeight / 2) / Math.max(m.clientWidth, m.clientHeight, 1);
+      // Van heel Nederland naar je straat: niet door tien zoomstappen heen bewegen (dat laadt en tekent alles ertussen), maar erheen springen en rustig landen.
+      const z = doel.zoom - gl.getZoom();
+      if (Math.abs(z) > 3 || ver > 8) { gl.jumpTo({ center: doel.center, zoom: doel.zoom - Math.sign(z || 1) * .8 }); gl.easeTo({ ...doel, duration: rustig() ? 0 : 420, easing: t => 1 - (1 - t) ** 3 }); return; }
       if (ver < 2.5) gl.easeTo({ ...doel, duration: 650, easing: t => 1 - (1 - t) ** 3 }); else gl.flyTo({ ...doel, maxDuration: 1800, curve: 1.3 });
     },
     flyTo(c, z, o) { if (this.lf) { this.lf.flyTo(c, z, o); return this; } this._glij({ center: lnglat(c), zoom: (z ?? this.getZoom()) - 1 }); return this; },

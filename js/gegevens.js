@@ -1,7 +1,7 @@
 // De gegevens voor heel Nederland. data/index.json zegt hoeveel er in elk vakje staat; data/v/<vakje>.json halen we pas op als je daar kijkt.
 (function (root) {
   'use strict';
-  const { TEL, vakRand, vakVan, distance } = PB, NR = Object.fromEntries(TEL.map((t, i) => [t, i])), KEY = 'pb_x_eigen', MAX = 140;
+  const { TEL, vakRand, vakVan, distance } = PB, NR = Object.fromEntries(TEL.map((t, i) => [t, i])), KEY = 'pb_x_eigen', MAX = 60;
   const cells = new Map(), busy = new Map(), hooks = [];   // vakje -> { bins, places }
   let index = null, bins = [], places = [], own = [], turn = 0, rects = [];
   try { const o = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(o)) own = o.filter(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && /^eigen\/\d+$/.test(x.id) && (x.type === 'wc' || PB.TYPES[x.type] || x.type === 'hond')); } catch { /* geen opslag */ }
@@ -9,7 +9,16 @@
   const okPlace = r => Array.isArray(r) && Number.isFinite(r[0]) && Number.isFinite(r[1]) && typeof r[2] === 'string' && typeof r[3] === 'string';
   const toPlace = r => ({ lat: r[0], lon: r[1], types: r[2].split(',').filter(t => t in NR), id: r[3], i: r[4] || {} });
 
+  // Per vakje een vaste lijst per soort. Zolang er niets verandert, blijft het dezelfde lijst en hoeft de kaart niets te doen.
+  function parts(keys, name, place, test) {
+    const out = []; let ownPart = ownParts.get(name);
+    for (const k of keys) { const c = cells.get(k); if (!c) continue; let l = c.f.get(name); if (!l) { l = (place ? c.places : c.bins).filter(test); if (c.f.size > 12) c.f.clear(); c.f.set(name, l); } if (l.length) out.push(l); }
+    if (!ownPart) { ownPart = (place ? places : bins).filter(x => (place ? x.i.eigen : x.source === 'eigen') && test(x)); ownParts.set(name, ownPart); }
+    if (ownPart.length) out.push(ownPart); return out;
+  }
+  const countCache = new Map(), ownParts = new Map();
   function rebuild() {
+    ownParts.clear();
     bins = []; places = []; for (const c of cells.values()) { bins.push(...c.bins); places.push(...c.places); }
     // Wat je zelf toevoegde, zie je tot dezelfde bak of wc op de echte kaart staat.
     const free = (list, o, t) => !list.some(b => Math.abs(b.lat - o.lat) < .0003 && b.types.includes(t) && distance(b, o) < 25);
@@ -22,7 +31,7 @@
   }
   function one(k) {
     if (cells.has(k)) { cells.get(k).at = ++turn; return true; }
-    if (!busy.has(k)) busy.set(k, get(`data/v/${k}.json`).then(d => { cells.set(k, { bins: PB.clean(d.b).map(PB.unpack), places: (Array.isArray(d.p) ? d.p : []).filter(okPlace).map(toPlace), at: ++turn }); return true; }, () => false).finally(() => busy.delete(k)));
+    if (!busy.has(k)) busy.set(k, get(`data/v/${k}.json`).then(d => { cells.set(k, { bins: PB.clean(d.b).map(PB.unpack), places: (Array.isArray(d.p) ? d.p : []).filter(okPlace).map(toPlace), f: new Map(), at: ++turn }); return true; }, () => false).finally(() => busy.delete(k)));
     return busy.get(k);
   }
   // Haalt vakjes op die er nog niet zijn. Geeft false als er een niet lukte (geen internet).
@@ -64,7 +73,10 @@
     get bins() { return bins; }, get places() { return places; }, get index() { return index; },
     total: t => index?.total[NR[t]] || 0,
     // Aantal per vakje, voor het overzicht als je ver uitzoomt.
-    counts: t => index ? rects.map(([k, r]) => ({ lat: (r.south + r.north) / 2, lon: (r.west + r.east) / 2, n: index.cells[k][NR[t]] })).filter(x => x.n) : [],
+    counts(t) {
+      if (!index) return []; if (!countCache.has(t)) countCache.set(t, rects.map(([k, r]) => ({ lat: (r.south + r.north) / 2, lon: (r.west + r.east) / 2, n: index.cells[k][NR[t]] })).filter(x => x.n)); return countCache.get(t);
+    },
+    parts, has: k => cells.has(k),
     add(o) { if (own.some(x => x.type === o.type && distance(x, o) < 10)) return false; own.push({ lat: +o.lat.toFixed(6), lon: +o.lon.toFixed(6), type: o.type, id: 'eigen/' + Date.now() }); store(); return true; },
     remove(id) { own = own.filter(x => x.id !== id); store(); }
   };

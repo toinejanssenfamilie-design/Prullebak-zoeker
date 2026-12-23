@@ -143,7 +143,7 @@
     map.fitBounds(L.latLngBounds(punten.map(x => [x.lat, x.lon])), { paddingTopLeft: [56, boven], paddingBottomRight: [naast ? m.right - k.left + 40 : 80, onder], maxZoom: 17 });
   }
   function stop() {
-    if (!actief) return; actief = false; gekozen = null; laag.clear(); A.instead(null); A.hideBins('plekken', false);
+    if (!actief) return; actief = false; gekozen = null; laag.clear(); los = null; A.only(null); A.instead(null); A.hideBins('plekken', false);
     document.body.classList.remove('plekken-aan', 'plek-gekozen', 'wc-aan'); plaatsSchakel(); balk.hidden = kaartje.hidden = true; if (location.hash.startsWith('#plek=')) hash(null);
   }
   function begin() {
@@ -184,9 +184,16 @@
   function punt(lat, lon, inhoud, maat, titel, klik, boven) {
     laag.marker({ lat, lon }, inhoud, { size: maat, title: titel, onclick: klik, top: boven ? 1000 : 0 });
   }
+  let los = null;
   function teken() {
     if (!actief) return;
     const meld = (n, leeg) => { const s = balk.querySelector('small'), t = n ? `${n} in beeld` : leeg; if (s && s.textContent !== t) s.textContent = t; };
+    if (map.gl) {   // vloeiende kaart: alleen de gekozen plek is een los plaatje
+      const t = soort(), f = t === 'wc' ? mem.v.wc : '';
+      const n = A.only({ kind: t, name: `plek ${t} ${f}`, test: p => past(p, t), looks: () => ['plek-' + t], color: S().kleur, pick: p => toon(p), hide: gekozen?.id });
+      if (los !== (gekozen || laag)) { laag.clear(); los = gekozen || laag; if (gekozen) { const g = gekozen; punt(g.lat, g.lon, el('div', { className: 'plek-punt gekozen' }, beeld(t)), 46, naam(g), () => toon(g), true); } }
+      return meld(n, A.far() ? 'Niets in beeld.' : 'Niets in beeld. Zoom uit.');
+    }
     if (A.far()) { const n = A.overview(laag, soort(), S().kleur); if (gekozen) punt(gekozen.lat, gekozen.lon, el('div', { className: 'plek-punt gekozen' }, beeld(soort())), 46, naam(gekozen), () => toon(gekozen), true); return meld(n, 'Niets in beeld.'); }
     laag.clear();
     const z = map.getZoom(), ruim = map.getBounds().pad(.15), echt = map.getBounds(), maat = z >= 17 ? 0 : 58, vakken = new Map(); let n = 0;
@@ -205,7 +212,7 @@
     if (gekozen) een(gekozen, true);
     meld(n, 'Niets in beeld. Zoom uit.');
   }
-  map.on('moveend', teken); PBLijst.on(teken);
+  map.on('moveend', teken); map.on('engine', () => { los = null; A.only(null); teken(); }); PBLijst.on(() => { if (!map.gl) teken(); });
   const ververs = () => { if (actief && gekozen) kaartje.querySelector('.meet')?.replaceWith(afstand(gekozen)); };
   A.on('place', ververs);
   A.on('choose', () => { if (actief) { stop(); mem.v.aan = false; mem.save(); } });   // kies je een bak, dan zijn de bakken weer in beeld

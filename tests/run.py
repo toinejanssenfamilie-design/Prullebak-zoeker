@@ -425,7 +425,7 @@ def schakelaar_toiletten(t):
 @proef
 def heel_nederland(t):
     ver = {'date': '2026-12-22T00:00:00Z', 'bins': [*BAKKEN, [50.8514, 5.6910, 'straat', 'node/700', 0, 0], [53.2194, 6.5665, 'glas', 'node/701', 0, 0]]}
-    p = t.open(data=ver, geo=(50.8500, 5.6900), opslag={'pb_v2': '{}'}); wacht_plek(t, p); p.evaluate('PBApp.map.setView([52.2, 5.3], 7)'); t.wacht(p, "document.querySelectorAll('#map .groep').length > 1", 'geen overzicht van heel Nederland'); t.keur(p, 'overzicht'); t.gelijk(p.evaluate('PBLijst.bins.length < 1600'), True, 'haalt te veel op')
+    p = t.open(data=ver, geo=(50.8500, 5.6900), opslag={'pb_v2': '{}'}); wacht_plek(t, p); p.evaluate('PBApp.map.setView([52.2, 5.3], 7)'); t.wacht(p, "PBApp.map.gl ? PBApp.map._klaar && PBApp.map.gl.queryRenderedFeatures({ layers: ['over'] }).length > 1 : document.querySelectorAll('#map .groep').length > 1", 'geen overzicht van heel Nederland'); t.keur(p, 'overzicht'); t.gelijk(p.evaluate('PBLijst.bins.length < 1600'), True, 'haalt te veel op')
     knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/700', 'dichtstbijzijnde in Maastricht'); knop(p, 'sluit', kaartje(p)).click(); soort(p, 'glas'); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, dichtst((50.85, 5.69), 'glas')[0][3], 'zoekt niet verder in een ander vakje')
     p = t.open(data=ver, geo=None, hash_='#bak=node/701@53.2194,6.5665'); wacht_bak(t, p, 'node/701', 'link naar een bak ver weg')
 
