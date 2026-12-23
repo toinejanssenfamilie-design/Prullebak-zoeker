@@ -153,6 +153,7 @@
   // Vloeiende kaart: de videochip doet het werk. Wij geven alleen iets door als er echt iets verandert.
   function drawFast() {
     const s = source || { kind: filter, name: filter, test: b => fits(b), looks, color: groupColor(), ink: ink(), pick: tap, hide: chosen?.id }, gone = !source && binsGone(), place = !!source;
+    if (farDrawn) { farLayer.clear(); farDrawn = false; }   // aantallen van de lichte startkaart, anders staan ze dubbel
     map.toonOverzicht(gone ? NONE : PBLijst.counts(s.kind), s.color, s.ink || '#ffffff');
     const seen = gone ? NONE : PBLijst.parts(PBLijst.inView(edge(.05)), s.name, place, s.test);
     // Staat alles al op de kaart, dan laten we het staan. Anders pakken we meteen een ruime rand mee.
