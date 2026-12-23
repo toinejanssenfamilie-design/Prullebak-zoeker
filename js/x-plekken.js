@@ -97,8 +97,7 @@
   }
 
   // ---------- op de kaart ----------
-  map.createPane('plekken').style.zIndex = 610;
-  const laag = L.layerGroup(), balk = el('div', { id: 'plek-balk', hidden: true }), kaartje = el('section', { id: 'plek-kaart', 'aria-label': 'Gekozen plek', hidden: true });
+  const laag = A.mapLayer(), balk = el('div', { id: 'plek-balk', hidden: true }), kaartje = el('section', { id: 'plek-kaart', 'aria-label': 'Gekozen plek', hidden: true });
   $('top').append(balk); $('bottom').append(kaartje);
   let actief = false, gekozen = null, volg = [];
   const hash = p => history.replaceState(null, '', p ? `#plek=${soort()}/${p.id}` : location.pathname + location.search);
@@ -106,7 +105,7 @@
   function opKaart(t, p) {
     kies(t); A.go('kaart'); A.home();          // zet eerst een gekozen bak weg
     actief = true; gekozen = null; volg = [];
-    document.body.classList.add('plekken-aan'); balk.hidden = kaartje.hidden = false; laag.addTo(map);
+    document.body.classList.add('plekken-aan'); balk.hidden = kaartje.hidden = false; A.hideBins('plekken', true);
     balk.replaceChildren(beeld(t), el('div', {}, el('b', { textContent: S().veel }), el('small', { role: 'status' })), round('Terug naar de bakken', 'kruis', () => { stop(); A.home(); }));
     if (p) { toon(p); beweeg(p); }
     else {
@@ -123,7 +122,7 @@
     map.fitBounds(L.latLngBounds(punten.map(x => [x.lat, x.lon])), { paddingTopLeft: [40, boven], paddingBottomRight: [naast ? m.right - k.left + 40 : 80, onder], maxZoom: 17 });
   }
   function stop() {
-    if (!actief) return; actief = false; gekozen = null; laag.clearLayers().remove();
+    if (!actief) return; actief = false; gekozen = null; laag.clear(); A.hideBins('plekken', false);
     document.body.classList.remove('plekken-aan', 'plek-gekozen'); balk.hidden = kaartje.hidden = true; if (location.hash.startsWith('#plek=')) hash(null);
   }
   function begin() {
@@ -156,10 +155,10 @@
     toon(n, true); beweeg(n);
   }
   function punt(lat, lon, inhoud, maat, titel, klik, boven) {
-    L.marker([lat, lon], { pane: 'plekken', icon: L.divIcon({ html: inhoud, className: '', iconSize: [maat, maat] }), title: titel, alt: titel, zIndexOffset: boven ? 1000 : 0 }).on('click', klik).addTo(laag);
+    laag.marker({ lat, lon }, inhoud, { size: maat, title: titel, onclick: klik, top: boven ? 1000 : 0 });
   }
   function teken() {
-    if (!actief) return; laag.clearLayers();
+    if (!actief) return; laag.clear();
     const z = map.getZoom(), ruim = map.getBounds().pad(.15), echt = map.getBounds(), maat = z >= 17 ? 0 : 58, vakken = new Map(); let n = 0;
     for (const p of van(soort())) {
       if (echt.contains([p.lat, p.lon])) n++;

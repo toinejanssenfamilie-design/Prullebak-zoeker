@@ -24,4 +24,3 @@
 .rondje-stop.nu>span{width:42px;height:42px;font-size:18px}.rondje-stop.klaar>span{background:#52625b}.rondje-stop .i,.rondje-stop .i svg{width:18px;height:18px}
 .rondje-start{display:grid;place-items:center}.rondje-start span{padding:2px 9px;border-radius:12px;background:#14261f;color:#fff;font-weight:650;font-size:13px;border:1px solid #fff}
 /* tijdens een rondje staan gewone bakken op de achtergrond */
-.met-rondje .groep,.met-rondje .pin:not(.gekozen){opacity:.45}

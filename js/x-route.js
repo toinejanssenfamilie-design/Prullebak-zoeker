@@ -108,21 +108,21 @@
   const LABEL = { '': 'Route via straten', bezig: 'Route zoeken…', af: 'Nieuwe route', mis: 'Route opnieuw proberen' };
   function clear() {
     if (stop) { stop.signal.dropped = true; stop.abort(); stop = null; }
-    job++; active = null; state = ''; group?.remove(); group = null; document.body.classList.remove('x-route-aan');
+    job++; active = null; state = ''; group?.remove(); group = null; A.hideLine('route', false);
   }
   function drawRoute(p) {
-    group?.remove(); group = L.layerGroup().addTo(map);
-    const { r, bin } = active, first = r.pts[0], last = r.pts[r.pts.length - 1], add = (pts, cls, weight, dash) => L.polyline(pts.map(q => [q.lat, q.lon]), { className: cls, weight, dashArray: dash, interactive: false, smoothFactor: .5 }).addTo(group);
-    add(r.pts, 'x-route-rand', 11); add(r.pts, 'x-route-lijn', 6);
-    if (PB.distance(p, first) > 6) add([p, first], 'x-route-lijn', 5, '1 10');
-    if (PB.distance(last, bin) > 6) add([last, bin], 'x-route-lijn', 5, '1 10');
-    document.body.classList.add('x-route-aan');
+    group?.remove(); group = A.mapLayer();
+    const { r, bin } = active, first = r.pts[0], last = r.pts[r.pts.length - 1], add = (pts, width, dash) => group.line(pts, { color: A.css('--actie'), width, dash });
+    group.line(r.pts, { color: A.css('--actie'), width: 7, edge: A.css('--paneel') });
+    if (PB.distance(p, first) > 6) add([p, first], 5, '1 10');
+    if (PB.distance(last, bin) > 6) add([last, bin], 5, '1 10');
+    A.hideLine('route', true);
   }
   const mins = w => Math.max(1, Math.round(active.r.duration * w.left / active.r.total / 60));
   function refresh() {   // kaartje en wijzer bijwerken
     const p = A.from, b = A.chosen;
     if (active && b && p && (state === 'aan' || state === 'af')) {
-      const w = where(p); state = w ? 'aan' : 'af'; document.body.classList.toggle('x-route-aan', !!w);
+      const w = where(p); state = w ? 'aan' : 'af'; A.hideLine('route', !!w);
       if (w) document.querySelector('#card .meet')?.replaceChildren(el('b', { textContent: PB.formatDistance(w.left) }), el('span', { textContent: `± ${mins(w)} min via straten` }));
     }
     document.querySelectorAll('.x-route').forEach(host => { if (host.dataset.state !== state) fill(host); });
@@ -187,5 +187,5 @@
   let last = null;
   A.on('choose', refresh); A.on('place', refresh);
   new MutationObserver(() => { if (!A.chosen && (active || state)) clear(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  A.addMore(40, () => mem.v.ok && [el('h3', { textContent: 'Looproute' }), el('ul', { className: 'lijst' }, A.action('route', 'Route via straten staat aan', 'Je plek gaat dan naar FOSSGIS. Tik om uit te zetten.', () => { mem.v.ok = false; mem.save(); cache.clear(); clear(); A.render(); A.toast('Uitgezet. We vragen het eerst opnieuw.'); }))]);
+  A.addMore(85, () => mem.v.ok && [el('h3', { textContent: 'Looproute' }), el('ul', { className: 'lijst' }, A.action('route', 'Route via straten staat aan', 'Je plek gaat dan naar FOSSGIS. Tik om uit te zetten.', () => { mem.v.ok = false; mem.save(); cache.clear(); clear(); A.render(); A.toast('Uitgezet. We vragen het eerst opnieuw.'); }))]);
 })();

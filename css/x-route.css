@@ -4,10 +4,6 @@
 .x-route p{flex:1;min-width:0;font-size:13px;line-height:1.35;color:var(--grijs)}
 .x-route a{color:var(--link);display:inline-block;padding:4px 0}
 .x-route.in-wijzer{width:100%;max-width:560px;margin:0}
-/* de rechte stippellijn van de app verdwijnt zolang er een echte route is */
-.x-route-aan #map .leaflet-overlay-pane path[stroke-dasharray="1 12"]{display:none}
-.leaflet-overlay-pane path.x-route-rand{stroke:var(--paneel);stroke-opacity:.95}
-.leaflet-overlay-pane path.x-route-lijn{stroke:var(--actie)}
 .x-route-vraag{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto auto calc(12px + env(safe-area-inset-bottom));padding:22px 18px 18px;border:0;border-radius:26px;background:var(--paneel);color:var(--inkt);box-shadow:var(--zacht)}
 .x-route-vraag::backdrop{background:#0b1f1899}
 .x-route-vraag p{margin-top:10px}.x-route-vraag .knop{margin-top:10px}.x-route-vraag .hoofd{margin-top:18px}

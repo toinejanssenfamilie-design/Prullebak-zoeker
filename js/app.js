@@ -237,7 +237,7 @@
     const text = `Hallo, deze ${typeName(b).toLowerCase()} is vol of kapot. Kunt u ernaar kijken? De plek:`;
     $('card').replaceChildren(el('div', { className: 'kaartje' },
       el('div', { className: 'kop' }, el('div', {}, el('h2', { textContent: 'Wat is er mis?' })), round('Terug', 'terug', () => choose(b, true))),
-      el('div', { className: 'rij' }, btn('Vol of kapot', 'fout', () => send(text, binUrl(b))), link('Bak is weg', 'kruis', noteUrl(b))),
+      el('div', { className: 'rij' }, btn('Vol of kapot', 'fout', () => window.PBApp.report ? window.PBApp.report(b) : send(text, binUrl(b))), link('Bak is weg', 'kruis', noteUrl(b))),
       el('p', { className: 'uitleg', textContent: 'Vol of kapot: we maken een bericht dat je zelf naar je gemeente stuurt. Bak is weg: je laat een notitie achter op OpenStreetMap, voor iedereen zichtbaar.' })));
     $('card').querySelector('.uitleg').style.cssText = 'margin-top:12px;color:var(--grijs);font-size:.882rem'; land($('card').querySelector('h2'));
   }
@@ -442,7 +442,8 @@
       ...list('App',
         action('tandwiel', 'Instellingen', 'Kleuren, taal en route-app', () => openPage('Instellingen', viewSettings)),
         action('telefoon', 'Zet op je beginscherm', ios ? 'Tik in Safari op delen, dan op Zet op beginscherm' : 'Open het menu van je browser en kies App installeren', () => window.PBApp.installeer ? window.PBApp.installeer() : toast(ios ? 'Tik in Safari op de deelknop en kies Zet op beginscherm.' : 'Open het menu van je browser en kies App installeren.')),
-        action('slot', 'Privacy', 'Wat er met je locatie gebeurt', 'privacy.html')),
+        action('slot', 'Privacy', 'Wat er met je locatie gebeurt', 'privacy.html'),
+        action('deel', 'Contact', 'toinejanssenfamilie@gmail.com', 'mailto:toinejanssenfamilie@gmail.com')),
       el('p', { className: 'uitleg', textContent: `${bins.length} bakken in Haarlem en omstreken, uit OpenStreetMap${dataDate ? ', bijgewerkt op ' + dataDate : ''}. Er kunnen bakken ontbreken of weg zijn.` }));
     v.lastChild.style.marginTop = '18px';
   }
@@ -492,7 +493,7 @@
   // Alleen als je eerder toestemming gaf, laten we meteen zien waar je bent.
   navigator.permissions?.query({ name: 'geolocation' }).then(s => { if (s.state === 'granted') locate().then(p => { if (!chosen && !spot && inArea(p)) map.setView([p.lat, p.lon], 17); }, () => {}); }, () => {});
   window.PBApp = {
-    openSettings: () => { go('meer'); openPage('Instellingen', viewSettings); },
+    startGuide, openSettings: () => { go('meer'); openPage('Instellingen', viewSettings); },
     el, ic, tile, btn, link, round, toast, action, emit, css, openPage, closePage, render, go, home, choose, show, find, locate, nearest, typeName, walk, mapsUrl, binUrl, noteUrl, send, copy, inArea, ready, map, mapLayer, hideBins, hideLine,
     get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get heading() { return heading; }, get log() { return [...store.log]; },
     steer(f) { steer = f; if (guiding) updateGuide(); },   // f(me, bak) => null | { to: {lat, lon}, left: meters, say: tekst }

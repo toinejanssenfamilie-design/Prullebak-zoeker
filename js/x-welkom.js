@@ -148,7 +148,7 @@
   new MutationObserver(() => { const g = $('guide'); if (g.hidden) { if (er) { er = false; gelukt(); } } else er = er || g.classList.contains('er'); }).observe($('guide'), { attributes: true, attributeFilter: ['class', 'hidden'] });
 
   // ---------- Meer ----------
-  A.addMore(90, () => [el('h3', { textContent: 'Uitleg' }), el('ul', { className: 'lijst' },
+  A.addMore(65, () => [el('h3', { textContent: 'Uitleg' }), el('ul', { className: 'lijst' },
     A.action('hulp', 'Bekijk de uitleg opnieuw', 'In een paar kaartjes', () => uitleg(false)),
     !isApp() && A.action('telefoon', stapTitel(), 'Stap voor stap', () => toonStappen()))]);
   A.installeer = installeer;

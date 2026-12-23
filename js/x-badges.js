@@ -143,7 +143,7 @@
     v.append(el('h3', { textContent: 'Badges' }), ...badges(), el('h3', { textContent: 'Jouw gegevens' }), el('p', { className: 'uitleg', textContent: 'Alles staat alleen op dit toestel. Per keer bewaren we de tijd en de soort bak, niet de plek.' }), dataPart());
   }
   const open = () => { A.go('meer'); A.openPage(NAME, page); };
-  A.addMore(5, () => [el('ul', { className: 'lijst xb-ingang' }, A.action('xb-grafiek', NAME, 'Grafiek, badges en je gegevens', open))]);
+  A.addMore(15, () => [el('ul', { className: 'lijst xb-ingang' }, A.action('xb-grafiek', NAME, 'Grafiek, badges en je gegevens', open))]);
 
   // ---------- nieuwe badge ----------
   const party = el('div', { id: 'xb-feest', role: 'status' }); document.body.append(party);

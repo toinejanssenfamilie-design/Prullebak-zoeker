@@ -88,7 +88,7 @@
   for (const k of ['rounds', 'pieces']) if (!Number.isFinite(v[k])) v[k] = 0;
   // now = { goal, start:{lat,lon,name?}, stops:[id], done:[id], skip:[id], n, at } ; at = 0 zolang je nog niet loopt
   let run = null, options = [], pickNo = 0, summary = null, busy = false;
-  const layer = L.layerGroup().addTo(A.map);
+  const layer = A.mapLayer();
   const text = (tag, t, cls) => el(tag, { textContent: t, className: cls || '' });
   const pieces = n => n === 1 ? '1 stuk' : `${n} stuks`, about = m => `± ${Math.max(1, Math.round(m))} min`;
   const save = () => { v.now = run && { ...run, start: run.start?.name ? run.start : null, stops: run.stops.map(b => b.id) }; mem.save(); };
@@ -100,14 +100,12 @@
   function total() { const p = path(); let m = 0; for (let i = 1; i < p.length; i++) m += leg(p[i - 1], p[i]); return { m, min: m / SPEED + run.stops.length * STOP }; }
 
   function draw() {
-    layer.clearLayers(); bar(); if (!run) return;
-    const line = path().map(p => [p.lat, p.lon]), next = left()[0];
-    L.polyline(line, { color: '#fff', weight: 9, opacity: .85, interactive: false }).addTo(layer);
-    L.polyline(line, { color: '#c2185b', weight: 5, interactive: false }).addTo(layer);
-    if (run.start) L.marker(line[0], { icon: L.divIcon({ html: el('span', { textContent: 'Start' }), className: 'rondje-start', iconSize: [58, 28], iconAnchor: [29, -14] }), interactive: false, keyboard: false, zIndexOffset: 1900 }).addTo(layer);
+    layer.clear(); bar(); A.hideBins('rondje', run ? 'zacht' : false); if (!run) return;
+    const next = left()[0]; layer.line(path(), { color: '#c2185b', width: 5, edge: '#fff' });
+    if (run.start) layer.marker(run.start, el('div', { className: 'rondje-start' }, el('span', { textContent: 'Start' })), { size: [58, 28], anchor: [29, -14], top: 1900 });
     run.stops.forEach((b, i) => {
       const done = run.done.includes(b.id), skip = run.skip.includes(b.id), name = `Stop ${i + 1}${done ? ', klaar' : skip ? ', overgeslagen' : ''}`;
-      L.marker([b.lat, b.lon], { icon: L.divIcon({ html: el('span', {}, done ? ic('check') : String(i + 1)), className: 'rondje-stop' + (done || skip ? ' klaar' : b === next ? ' nu' : ''), iconSize: [44, 44] }), title: name, alt: name, zIndexOffset: 2000 - i }).on('click', () => A.choose(b)).addTo(layer);
+      layer.marker(b, el('div', { className: 'rondje-stop' + (done || skip ? ' klaar' : b === next ? ' nu' : '') }, el('span', {}, done ? ic('check') : String(i + 1))), { title: name, onclick: () => A.choose(b), top: 2000 - i });
     });
   }
   // Balk op de kaart, zodat je altijd terug kunt naar je lijst.

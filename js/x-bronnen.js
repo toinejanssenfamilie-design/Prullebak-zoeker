@@ -10,7 +10,7 @@
   // Een gedeelde link kan de bak al hebben geopend voordat dit bestand geladen was.
   if (PBApp.chosen && PBApp.chosen.source !== 'osm') PBApp.choose(PBApp.chosen, true);
 
-  addMore(80, () => [el('h3', { textContent: 'Gegevens' }), el('ul', { className: 'lijst' }, action('kaart', 'Bronnen', 'Waar de bakken vandaan komen', () => openPage('Bronnen', v => {
+  addMore(70, () => [el('h3', { textContent: 'Gegevens' }), el('ul', { className: 'lijst' }, action('kaart', 'Bronnen', 'Waar de bakken vandaan komen', () => openPage('Bronnen', v => {
     v.append(el('p', { className: 'uitleg', textContent: 'We voegen open gegevens samen. Staat een bak in meer bronnen, dan tonen we hem één keer.' }),
       ...Object.keys(S).filter(id => PBApp.bins.some(b => b.source === id)).map(id => {
         const s = S[id], n = PBApp.bins.filter(b => b.source === id).length, d = day(info?.find(x => x.id === id)?.date);
