@@ -4,14 +4,14 @@
   'use strict';
   // Weinig kleuren: grond, water, groen en straat. Zo vallen de bakken het meest op.
   const LICHT = {
-    land: '#f3f3ee', groen: '#d3e9c8', bos: '#c4e0b9', zand: '#f3ebd3', water: '#a5d5ea', huis: '#e8e8e1',
-    straat: '#ffffff', straatrand: '#deded5', weg: '#ffffff', wegrand: '#cfd0c5', snel: '#ffe3a0', snelrand: '#e0c274',
-    pad: '#c9cdbf', plein: '#fbfbf8', spoor: '#c3c8c3', tekst: '#33433c', bij: '#66756e', rand: '#ffffff', watertekst: '#3a7d99', groentekst: '#3f7c4c'
+    land: '#edece5', groen: '#cbe6be', bos: '#c4e0b9', zand: '#f3ebd3', water: '#9fd2ea', huis: '#e2e0d7',
+    straat: '#ffffff', straatrand: '#cfcdc2', weg: '#ffffff', wegrand: '#bdbbad', snel: '#ffe3a0', snelrand: '#e0c274',
+    pad: '#ffffff', plein: '#faf9f5', spoor: '#c3c8c3', tekst: '#26352e', bij: '#46554e', rand: '#ffffff', watertekst: '#3a7d99', groentekst: '#3f7c4c'
   };
   const DONKER = {
-    land: '#18231f', groen: '#1d3629', bos: '#1b3b29', zand: '#2d2c22', water: '#123b4e', huis: '#1f2c27',
-    straat: '#33453e', straatrand: '#131d19', weg: '#435950', wegrand: '#131d19', snel: '#6d6645', snelrand: '#16201b',
-    pad: '#3a4d44', plein: '#27362f', spoor: '#43564e', tekst: '#dfe9e4', bij: '#9fb2a9', rand: '#15201b', watertekst: '#7fbad3', groentekst: '#86c296'
+    land: '#1a2621', groen: '#1d3629', bos: '#1b3b29', zand: '#2d2c22', water: '#123b4e', huis: '#22302a',
+    straat: '#3d5149', straatrand: '#131d19', weg: '#50685d', wegrand: '#131d19', snel: '#6d6645', snelrand: '#16201b',
+    pad: '#35473f', plein: '#27362f', spoor: '#43564e', tekst: '#dfe9e4', bij: '#b4c5bd', rand: '#15201b', watertekst: '#7fbad3', groentekst: '#86c296'
   };
   // Letters komen van het toestel zelf (geen lettertypen downloaden). De eerste naam bepaalt alleen de dikte.
   const VET = ['Kaart Semibold', '-apple-system', 'system-ui', 'Roboto', 'Arial'], GEWOON = ['Kaart Medium', '-apple-system', 'system-ui', 'Roboto', 'Arial'];
@@ -19,6 +19,9 @@
   const breed = (...p) => ['interpolate', ['exponential', 1.6], ['zoom'], ...p], glad = (...p) => ['interpolate', ['linear'], ['zoom'], ...p];
   const soort = (...x) => ['in', ['get', 'class'], ['literal', x]], vlak = ['==', ['geometry-type'], 'Polygon'], lijn = ['==', ['geometry-type'], 'LineString'];
   const SNEL = ['motorway', 'trunk'], HOOFD = ['primary', 'secondary', 'tertiary'], KLEIN = ['minor', 'busway'], ACHTER = ['service', 'track'];
+
+  // Winkelstraten en pleinen zonder auto's (Grote Markt, Kalverstraat) horen er gewoon bij als straat.
+  const LOOP = ['all', soort('path'), ['==', ['get', 'subclass'], 'pedestrian']], STRAAT = ['any', soort(...KLEIN), LOOP];
 
   // Rekent de straal van een cirkel in meters om naar pixels, op elk zoomniveau precies goed.
   const straal = (m, lat) => { const px = m / (78271.517 * Math.cos(lat * Math.PI / 180)); return ['interpolate', ['exponential', 2], ['zoom'], 0, px, 24, px * 2 ** 24]; };
@@ -41,19 +44,19 @@
       // Huizen zijn alleen een zachte ondergrond, zonder randjes.
       L('huis', 'building', 'fill', null, { 'fill-color': k.huis, 'fill-antialias': false, 'fill-opacity': glad(14.6, 0, 15.6, 1) }, null, { minzoom: 14.6 }),
       L('plein', 'transportation', 'fill', ['all', vlak, soort('path', 'minor')], { 'fill-color': k.plein }, null, { minzoom: 14 }),
-      L('pad', 'transportation', 'line', ['all', lijn, soort('path')], { 'line-color': k.pad, 'line-width': breed(15, .8, 17, 1.8, 19, 4), 'line-opacity': glad(15, 0, 15.8, 1) }, rond, { minzoom: 15 }),
+      L('pad', 'transportation', 'line', ['all', lijn, soort('path'), ['!', LOOP]], { 'line-color': k.pad, 'line-width': breed(15, .8, 17, 1.8, 19, 4), 'line-opacity': glad(15, 0, 15.8, 1) }, rond, { minzoom: 15 }),
       L('spoor', 'transportation', 'line', ['all', lijn, soort('rail'), ['!', ['has', 'service']]], { 'line-color': k.spoor, 'line-width': breed(11, .6, 16, 1.8, 18, 3), 'line-opacity': tunnel }, null, { minzoom: 11 }),
-      L('straat-rand', 'transportation', 'line', ['all', lijn, soort(...KLEIN)], { 'line-color': k.straatrand, 'line-width': meer(w.klein, 1.4), 'line-opacity': glad(13, 0, 14, 1) }, rond, { minzoom: 13 }),
+      L('straat-rand', 'transportation', 'line', ['all', lijn, STRAAT], { 'line-color': k.straatrand, 'line-width': meer(w.klein, 1.4), 'line-opacity': glad(13, 0, 14, 1) }, rond, { minzoom: 13 }),
       L('weg-rand', 'transportation', 'line', ['all', lijn, soort(...HOOFD)], { 'line-color': k.wegrand, 'line-width': meer(w.hoofd, 1.6), 'line-opacity': tunnel }, rond, { minzoom: 9 }),
       L('snel-rand', 'transportation', 'line', ['all', lijn, soort(...SNEL)], { 'line-color': k.snelrand, 'line-width': meer(w.snel, 1.6), 'line-opacity': tunnel }, rond, { minzoom: 8 }),
       L('steeg', 'transportation', 'line', ['all', lijn, soort(...ACHTER)], { 'line-color': k.straat, 'line-width': breed(15, .8, 17, 4, 19, 12), 'line-opacity': glad(15.2, 0, 16, 1) }, rond, { minzoom: 15.2 }),
-      L('straat', 'transportation', 'line', ['all', lijn, soort(...KLEIN)], { 'line-color': k.straat, 'line-width': w.klein }, rond, { minzoom: 12.5 }),
+      L('straat', 'transportation', 'line', ['all', lijn, STRAAT], { 'line-color': k.straat, 'line-width': w.klein }, rond, { minzoom: 12.5 }),
       L('weg', 'transportation', 'line', ['all', lijn, soort(...HOOFD)], { 'line-color': k.weg, 'line-width': w.hoofd }, rond, { minzoom: 8 }),
       L('snel', 'transportation', 'line', ['all', lijn, soort(...SNEL)], { 'line-color': k.snel, 'line-width': w.snel }, rond),
       // hier komen lijnen en cirkels van de app (zie VOOR in kaart.js)
       L('waternaam', 'waterway', 'symbol', ['all', ['has', 'name'], soort('river', 'canal')], { 'text-color': k.watertekst, 'text-halo-color': k.rand, 'text-halo-width': 1 }, { 'symbol-placement': 'line', 'symbol-spacing': 700, 'text-field': NAAM, 'text-font': GEWOON, 'text-size': 13, 'text-letter-spacing': .06 }, { minzoom: 14 }),
       // Straatnamen: grote wegen eerst, kleine straten pas als je dichtbij kijkt, en niet steeds herhaald.
-      L('straatnaam', 'transportation_name', 'symbol', ['all', soort('minor'), ['has', 'name']], { ...wit, 'text-color': k.bij }, { 'symbol-placement': 'line', 'symbol-spacing': 600, 'text-field': NAAM, 'text-font': GEWOON, 'text-size': glad(15, 12, 18, 15), 'text-max-angle': 30, 'text-padding': 14 }, { minzoom: 15 }),
+      L('straatnaam', 'transportation_name', 'symbol', ['all', STRAAT, ['has', 'name']], { ...wit, 'text-color': k.bij }, { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-field': NAAM, 'text-font': VET, 'text-size': glad(14.6, 11.5, 16, 13, 18, 16), 'text-max-angle': 32, 'text-padding': 8 }, { minzoom: 14.6 }),
       L('wegnaam', 'transportation_name', 'symbol', ['all', soort(...HOOFD), ['has', 'name']], wit, { 'symbol-placement': 'line', 'symbol-spacing': 600, 'text-field': NAAM, 'text-font': VET, 'text-size': glad(13, 12, 18, 16), 'text-max-angle': 30, 'text-padding': 12 }, { minzoom: 13.6 }),
       L('groennaam', 'poi', 'symbol', ['all', soort('park'), ['has', 'name'], ['<=', ['get', 'rank'], 12]], { 'text-color': k.groentekst, 'text-halo-color': k.rand, 'text-halo-width': 1.2 }, { 'text-field': NAAM, 'text-font': GEWOON, 'text-size': 13, 'text-max-width': 8, 'text-padding': 16 }, { minzoom: 15 }),
       L('station', 'poi', 'symbol', ['all', soort('railway'), ['==', ['get', 'subclass'], 'station']], { ...wit, 'text-color': k.watertekst }, { 'text-field': ['concat', 'Station ', NAAM], 'text-font': VET, 'text-size': 14, 'text-max-width': 8 }, { minzoom: 13 }),

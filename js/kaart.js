@@ -5,7 +5,7 @@
   'use strict';
   const TEGELS = 'https://tiles.openfreemap.org/planet', IDEE = 'bakken', OVER = 'overzicht', DICHT = 12;   // onder MapLibre-zoom 12 (Leaflet 13) staan er alleen aantallen
   const BRON = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>, data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-  const OSM = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  const OSM = 'Kaart: <a href="https://www.pdok.nl/introductie/-/article/basisregistratie-topografie-achtergrondkaarten-brt-a-" target="_blank" rel="noopener">Kadaster</a>, bakken © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
   const media = q => window.matchMedia(q);
   const rustig = () => media('(prefers-reduced-motion: reduce)').matches;
   const donker = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : media('(prefers-color-scheme: dark)').matches; };
@@ -87,20 +87,20 @@
     _vak() { const d = document.createElement('div'); d.className = 'kaartvak leaflet-container'; this._container.prepend(d); return d; },
     // De gewone kaartbeelden: alleen als de mooie kaart niet kan.
     _tegels() {
-      this._gewoon = true; if (!this.lf || this._tegel || !this.attributionControl) return; this._tegel = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(this.lf);
+      this._gewoon = true; if (!this.lf || this._tegel || !this.attributionControl) return; this._tegel = L.tileLayer('https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/pastel/EPSG:3857/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(this.lf);
       this.attributionControl.removeAttribution(BRON).addAttribution(OSM);
     },
     _straks(f) { if (this._klaar) f(); else this._rij.push(f); },
     _stijl() {
       const lagen = PBStijl.maak(donker()), leeg = { type: 'FeatureCollection', features: [] };
-      return { version: 8, sources: { ofm: { type: 'vector', url: TEGELS }, [IDEE]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 50, clusterMaxZoom: 16, maxzoom: 18, tolerance: 0 },
-        [OVER]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 62, clusterMaxZoom: DICHT, maxzoom: DICHT + 1, clusterProperties: { n: ['+', ['get', 'n']] } } },
+      return { version: 8, sources: { ofm: { type: 'vector', url: TEGELS }, [IDEE]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 66, clusterMaxZoom: 16, maxzoom: 18, tolerance: 0 },
+        [OVER]: { type: 'geojson', data: leeg, cluster: true, clusterRadius: 96, clusterMaxZoom: DICHT, maxzoom: DICHT + 1, clusterProperties: { n: ['+', ['get', 'n']] } } },
         transition: { duration: rustig() ? 0 : 250, delay: 0 },
         layers: [...lagen, ...this._baklagen()] };
     },
     _baklagen() {
-      const veel = ['step', ['get', 'point_count'], 21, 10, 24, 50, 28, 200, 32];
-      const n = ['get', 'n'], groot = ['interpolate', ['linear'], ['log10', n], 0, 17, 2, 21, 4, 28, 5, 33];
+      const veel = ['step', ['get', 'point_count'], 17, 10, 20, 50, 23, 200, 26];
+      const n = ['get', 'n'], groot = ['interpolate', ['linear'], ['log10', n], 0, 16, 2, 19, 4, 25, 5, 30];
       return [
         { id: 'groep-schaduw', type: 'circle', source: IDEE, minzoom: DICHT, filter: ['has', 'point_count'], paint: { 'circle-radius': ['+', veel, 5], 'circle-color': '#06140e', 'circle-opacity': .3, 'circle-blur': .55, 'circle-translate': [0, 2] } },
         { id: 'groep', type: 'circle', source: IDEE, minzoom: DICHT, filter: ['has', 'point_count'], paint: { 'circle-radius': veel, 'circle-color': '#0a7a50', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 } },
