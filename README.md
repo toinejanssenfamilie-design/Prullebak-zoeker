@@ -1,6 +1,6 @@
 # Binloo
 
-Website die de dichtstbijzijnde openbare prullenbak laat zien in Haarlem en omstreken.
+Website die de dichtstbijzijnde openbare prullenbak of het dichtstbijzijnde toilet laat zien, in heel Nederland.
 
 ## Online zetten
 1. Ga in deze repository naar **Settings > Pages**.
