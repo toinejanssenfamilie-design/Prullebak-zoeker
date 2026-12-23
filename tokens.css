@@ -19,7 +19,7 @@
   --op-kop: #d3eadf;                        /* bijtekst op de groene kop */
   /* voorbeeldkaart; echte OSM-tegels gebruiken --kaart-filter */
   --kaart: #e6ebe4; --kaart-weg: #ffffff; --kaart-blok: #d8dfd8; --kaart-water: #a9cfe0; --kaart-park: #bddcb4;
-  --kaart-filter: none;
+  --kaart-filter: saturate(.45) brightness(.98);
   /* soorten: gelijk in licht en donker, want elke speld heeft een eigen witte en donkere rand */
   --straat: #0a7a50; --container: #3b4650; --glas: #f5b800; --papier: #1b63b8; --plastic: #c24405; --onbekend: #6f5a8a;
   /* maten */

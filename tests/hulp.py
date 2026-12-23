@@ -11,7 +11,7 @@ WACHT = int(os.environ.get('PB_WACHT', '12000'))   # hoogste wachttijd (ms); kos
 THUIS = (52.3813, 4.6368)
 
 # Diensten die de site mag gebruiken. Nieuwe dienst? Eerst het beleid nakijken, dan hier toevoegen.
-DIENSTEN = {'ppvwlsxonuybcopdvubd.supabase.co', 'routing.openstreetmap.de', 'tile.openstreetmap.org', 'api.pdok.nl',
+DIENSTEN = {'ppvwlsxonuybcopdvubd.supabase.co', 'routing.openstreetmap.de', 'service.pdok.nl', 'api.pdok.nl',
             'tiles.openfreemap.org'}   # nieuwe kaart (01-kaart)
 CORS = {'Access-Control-Allow-Origin': '*'}
 
@@ -220,7 +220,7 @@ class Proef:
                     if r.request.method == 'OPTIONS': return r.fulfill(status=204, headers={**CORS, 'Access-Control-Allow-Headers': '*'})
                     if '/auth/v1/' in d.path: return self.nepinlog(r, d)
                     return self.nepbank(r, d.path.rsplit('/', 1)[-1], json.loads(r.request.post_data or '{}'))
-                if 'pdok' in d.hostname:
+                if d.hostname == 'api.pdok.nl':
                     p.vraag = parse_qs(d.query).get('q', [''])[0]
                     return antwoord(r, eigen['pdok'], lambda x: {'response': {'numFound': len(x), 'start': 0, 'docs': list(x)}})
                 if r.request.resource_type == 'image' or re.search(r'\.(png|jpe?g|webp)$', d.path): return r.fulfill(body=TEGEL, content_type='image/png', headers=CORS) if eigen['tegels'] else r.fulfill(status=503, body='', headers=CORS)

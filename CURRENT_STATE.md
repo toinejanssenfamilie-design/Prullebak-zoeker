@@ -15,6 +15,11 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - 23 dec 2026: soepeler: op de vloeiende kaart tekent MapLibre alles zelf (`toonPunten`, `toonOverzicht` in `kaart.js`), ook toiletten en aantallen. Per vakje en soort een vaste lijst (`PBLijst.parts`), dus schuiven kost bijna niets. Ver springen gaat zonder lange vlucht, beeldscherpte hooguit 2x.
 - 23 dec 2026: nieuw icoon (bak met wc). Opstarten: eerst een lichte kaart met bakken (Leaflet zonder kaartbeeld), MapLibre laadt erachter en neemt het over (`_omhoog`, `_wissel` in `kaart.js`, belofte `map.mooi`).
 
+## Kaartstijl (23 december 2026)
+- `js/kaartstijl.js`: rustig, zonder huisnummers. Winkelstraten (path + pedestrian) tellen als straat. Grotere groepen, kleinere cirkels.
+- Reservekaart (zonder WebGL) komt van PDOK (BRT pastel), niet meer van OpenStreetMap: die stond vol huisnummers.
+- Stijl bekijken met echte kaartgegevens kan niet vanuit de werkomgeving; via een tijdelijke GitHub Action op een losse tak lukt het wel.
+
 ## Database (23 december 2026)
 - Supabase-project `binloo` (`ppvwlsxonuybcopdvubd`, Frankfurt, gratis). Regels: `database/schema.sql`, proef: `node database/test.mjs`.
 - `js/mens.js` praat met de database (alleen de publieke sleutel). `js/x-toevoegen.js` voegt toe, `js/x-check.js` vraagt "Staat hij er nog?".
