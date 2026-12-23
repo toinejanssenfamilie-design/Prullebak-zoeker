@@ -1,0 +1,20 @@
+name: Kaartproef
+on:
+  push:
+    branches: [kaart-proef]
+permissions:
+  contents: write
+jobs:
+  foto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: |
+          mkdir -p data && curl -sf https://toinejanssenfamilie-design.github.io/Prullebak-zoeker/data/index.json -o data/index.json
+          mkdir -p data/v && python3 -c "import json;[print(k) for k in json.load(open('data/index.json'))['cells']]" | xargs -P 12 -I{} curl -sf https://toinejanssenfamilie-design.github.io/Prullebak-zoeker/data/v/{}.json -o data/v/{}.json
+          python3 proef.py
+      - run: |
+          git config user.name proef; git config user.email proef@users.noreply.github.com
+          git checkout --orphan kaart-fotos; git rm -rfq --cached .; git add -f foto; git commit -qm fotos; git push -f origin kaart-fotos
