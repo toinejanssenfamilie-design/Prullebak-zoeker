@@ -36,7 +36,7 @@
     cache = new Map();
   }
   const fill = {
-    n: s => s.replace(/[.,]/g, c => c === ',' ? '.' : ','),   // 1,2 km -> 1.2 km
+    n: s => s.replace(',', '.'),   // 1,2 km -> 1.2 km; een tweede keer verandert er niets meer
     d: s => s.replace(/[a-z]+/gi, m => MONTHS[m.toLowerCase()] || DAYS[m.toLowerCase()]),
     h: s => s.replace(/\p{L}+/gu, m => Object.hasOwn(HOURS, m) ? HOURS[m] : m),
     t: s => lookup(s),
