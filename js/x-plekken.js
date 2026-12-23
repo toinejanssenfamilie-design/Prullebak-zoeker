@@ -29,7 +29,7 @@
   // ---------- gegevens ----------
   const KIND = t => t === 'wc' ? 'wcvrij' : t, midden = () => { const c = map.getCenter(); return { lat: c.lat, lon: c.lng }; };
   const past = (p, t) => p.types.includes(t) && (t !== 'wc' || FILTER[mem.v.wc].past(p));
-  const van = t => PBLijst.places.filter(p => past(p, t));
+  const van = t => PBLijst.places.filter(p => !p.gone && past(p, t));
   // Zoekt op je eigen plek, op de gezochte straat of anders midden op de kaart. Geeft false als er geen internet is.
   const laad = async (t = soort(), punt = A.from && A.inArea(A.from) ? A.from : midden(), n = 15) => { await PBLijst.ready; return PBLijst.near(punt, KIND(t), n, t === 'wc' && mem.v.wc !== 'alles' ? FILTER[mem.v.wc].past : null); };
   // Een wc alleen voor klanten staat wel op de kaart, maar is nooit "de dichtstbijzijnde".
@@ -170,7 +170,7 @@
     gekozen = p; if (!houd) volg = []; hash(p); document.body.classList.add('plek-gekozen');
     kaartje.replaceChildren(el('div', { className: 'kaartje' },
       el('div', { className: 'kop' }, beeld(soort()), el('div', {}, el('h2', { textContent: naam(p) }), el('p', { textContent: onder(p) })), round('Sluiten', 'kruis', begin)),
-      afstand(p), weetLijst(p), route(p), p.i.eigen && btn('Haal weg', 'kruis', () => { PBLijst.remove(p.id); begin(); }),
+      afstand(p), weetLijst(p), route(p), !p.i.eigen && window.PBCheck?.block(p, begin), p.i.eigen && btn('Haal weg', 'kruis', () => { PBLijst.remove(p.id); begin(); }),
       el('div', { className: 'vier plek-drie' }, btn('Volgende', 'volgende', () => volgende(p)), btn('Delen', 'deel', () => A.send(`${naam(p)}:`, location.origin + location.pathname + naamPlek(p))), link('Klopt niet', 'fout', A.noteUrl(p)))));
     teken();
   }
@@ -212,7 +212,7 @@
     if (gekozen) een(gekozen, true);
     meld(n, 'Niets in beeld. Zoom uit.');
   }
-  map.on('moveend', teken); map.on('engine', () => { los = null; A.only(null); teken(); }); PBLijst.on(() => { if (!map.gl) teken(); });
+  map.on('moveend', teken); map.on('engine', () => { los = null; A.only(null); teken(); }); PBLijst.on(() => { if (gekozen && !PBLijst.places.includes(gekozen)) { const p = PBLijst.places.find(x => x.id === gekozen.id); if (p) gekozen = p; } if (!map.gl) teken(); });
   const ververs = () => { if (actief && gekozen) kaartje.querySelector('.meet')?.replaceWith(afstand(gekozen)); };
   A.on('place', ververs);
   A.on('choose', () => { if (actief) { stop(); mem.v.aan = false; mem.save(); } });   // kies je een bak, dan zijn de bakken weer in beeld
@@ -239,5 +239,5 @@
   }
   const tijdKort = i => /^24\/7$/.test(i.h || '') ? 'Altijd open' : '';
   // PBPlekken.open('batterij') opent de pagina met die soort gekozen.
-  window.PBPlekken = { open: pagina, schakel, lijst, tegels, toiletten: zoek => { opKaart('wc', null, true); if (zoek) dichtste(); }, soorten: Object.keys(SOORT) };
+  window.PBPlekken = { stop, toon: p => opKaart('wc', p), open: pagina, schakel, lijst, tegels, toiletten: zoek => { opKaart('wc', null, true); if (zoek) dichtste(); }, soorten: Object.keys(SOORT) };
 })();

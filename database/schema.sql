@@ -1,0 +1,180 @@
+-- Binloo: bakken en toiletten van gebruikers, en "staat hij er nog?".
+-- De website kan nooit zelf in de tabellen kijken of schrijven. Alles loopt via de functies onderaan;
+-- die controleren plek, dubbelen, bevestigingen en limieten op de server. Opnieuw uitvoeren mag.
+-- Geen accounts: elk toestel heeft een geheime code. Wij bewaren alleen de sha256 daarvan.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create table if not exists private.secret (one boolean primary key default true check (one), salt text not null default gen_random_uuid()::text || gen_random_uuid()::text);
+insert into private.secret default values on conflict do nothing;
+
+create table if not exists private.spots (
+  id         bigint generated always as identity primary key,
+  type       text not null check (type in ('straat','container','glas','papier','plastic','hond','wc')),
+  lat        double precision not null check (lat between 50.7 and 53.6),
+  lon        double precision not null check (lon between 3.3 and 7.3),
+  device     bytea,
+  approved   boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists spots_place on private.spots (lat, lon);
+create index if not exists spots_device on private.spots (device);
+create table if not exists private.confirms (
+  spot       bigint not null references private.spots(id) on delete cascade,
+  device     bytea not null,
+  created_at timestamptz not null default now(),
+  primary key (spot, device)
+);
+create index if not exists confirms_device on private.confirms (device);
+-- target: het nummer van de bak in de app, zoals node/123, bgt/456 of mens/7
+create table if not exists private.votes (
+  target     text not null check (target ~ '^(node|way|relation|bgt|heemstede|mens)/[0-9]{1,16}$'),
+  device     bytea not null,
+  gone       boolean not null,
+  lat        double precision not null,
+  lon        double precision not null,
+  created_at timestamptz not null default now(),
+  primary key (target, device)
+);
+create index if not exists votes_place on private.votes (lat, lon);
+create index if not exists votes_device on private.votes (device);
+-- Alleen voor limieten. Het IP-adres staat er nooit in, alleen een versleutelde vorm. Na 2 dagen weg.
+create table if not exists private.log (
+  id     bigint generated always as identity primary key,
+  device bytea not null, ip bytea not null, action text not null, spot bigint, at timestamptz not null default now()
+);
+create index if not exists log_device on private.log (device, action, at);
+create index if not exists log_ip on private.log (ip, action, at);
+create index if not exists log_at on private.log (at);
+
+alter table private.secret enable row level security; alter table private.spots enable row level security;
+alter table private.confirms enable row level security; alter table private.votes enable row level security;
+alter table private.log enable row level security;
+revoke all on all tables in schema private from public, anon, authenticated;
+
+create or replace function private.meters(lat1 double precision, lon1 double precision, lat2 double precision, lon2 double precision)
+returns double precision language sql immutable set search_path = '' as $$
+  select 2 * 6371000 * asin(least(1, sqrt(power(sin(radians(lat2 - lat1) / 2), 2) + cos(radians(lat1)) * cos(radians(lat2)) * power(sin(radians(lon2 - lon1) / 2), 2))))
+$$;
+create or replace function private.device(p text) returns bytea
+language plpgsql immutable set search_path = '' as $$
+begin
+  if p is null or p !~ '^[0-9a-f]{32,64}$' then raise exception 'TOESTEL_ONGELDIG'; end if;
+  return pg_catalog.sha256(pg_catalog.convert_to(p, 'UTF8'));
+end $$;
+-- Het adres komt van Cloudflare, niet van de bezoeker zelf.
+create or replace function private.ip() returns bytea
+language plpgsql stable security definer set search_path = '' as $$
+declare h json := nullif(pg_catalog.current_setting('request.headers', true), '')::json;
+begin
+  return pg_catalog.sha256(pg_catalog.convert_to((select salt from private.secret) || coalesce(h ->> 'cf-connecting-ip', h ->> 'x-forwarded-for', 'onbekend'), 'UTF8'));
+end $$;
+-- Goede plek in Nederland, en een gps-signaal dat goed genoeg is.
+create or replace function private.check_gps(p_lat double precision, p_lon double precision, p_acc double precision, p_max double precision) returns void
+language plpgsql immutable set search_path = '' as $$
+begin
+  if p_lat is null or p_lon is null or not (p_lat between 50.7 and 53.6) or not (p_lon between 3.3 and 7.3) then raise exception 'PLEK_ONGELDIG'; end if;
+  if p_acc is null or p_acc = 'NaN' or p_acc < 0 or p_acc > p_max then raise exception 'GPS_ONNAUWKEURIG'; end if;
+end $$;
+-- Telt per toestel, per netwerk en in totaal. Het slot voorkomt dat gelijktijdige verzoeken erdoor glippen.
+create or replace function private.limit_action(d bytea, a text, per_hour int, per_ip_day int, total_day int, s bigint default null) returns void
+language plpgsql set search_path = '' as $$
+declare i bytea := private.ip();
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('binloo:' || a));
+  delete from private.log where at < now() - interval '2 days';
+  if (select count(*) from private.log where device = d and action = a and at > now() - interval '1 hour') >= per_hour
+    or (select count(*) from private.log where ip = i and action = a and at > now() - interval '1 day') >= per_ip_day
+    or (select count(*) from private.log where action = a and at > now() - interval '1 day') >= total_day then raise exception 'TE_VAAK'; end if;
+  insert into private.log (device, ip, action, spot) values (d, i, a, s);
+end $$;
+
+-- ============ functies voor de app ============
+-- Alles in een gebied. Zegt nooit wie iets deed, en alleen datums, geen tijden.
+create or replace function public.binloo_area(min_lat double precision, min_lon double precision, max_lat double precision, max_lon double precision, p_device text default null)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare d bytea := case when p_device is null then null else private.device(p_device) end;
+begin
+  if min_lat is null or min_lon is null or max_lat is null or max_lon is null or not (max_lat - min_lat between 0 and 0.5) or not (max_lon - min_lon between 0 and 0.8) then raise exception 'GEBIED_TE_GROOT'; end if;
+  return jsonb_build_object(
+    'spots', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'type', s.type, 'lat', s.lat, 'lon', s.lon, 'ok', s.approved, 'on', s.created_at::date, 'mine', coalesce(s.device = d, false))) from (
+        (select * from private.spots where approved and lat between min_lat and max_lat and lon between min_lon and max_lon order by id limit 5000)
+        union all
+        (select * from private.spots where not approved and created_at > now() - interval '60 days' and lat between min_lat and max_lat and lon between min_lon and max_lon order by id desc limit 500)) s), '[]'::jsonb),
+    'votes', coalesce((select jsonb_agg(jsonb_build_object('t', v.target, 'er', v.er, 'weg', v.weg, 'on', v.last, 'mine', v.mine)) from (
+        select target, count(*) filter (where not gone) as er, count(*) filter (where gone) as weg, max(created_at) filter (where not gone)::date as last,
+          case when bool_or(device = d and gone) then 'weg' when bool_or(device = d) then 'er' end as mine
+        from private.votes where lat between min_lat and max_lat and lon between min_lon and max_lon and created_at > now() - interval '1 year'
+        group by target order by max(created_at) desc limit 5000) v), '[]'::jsonb));
+end $$;
+
+-- Toevoegen: de plek is waar jij staat.
+create or replace function public.binloo_add(p_device text, p_type text, p_lat double precision, p_lon double precision, p_accuracy double precision) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare d bytea := private.device(p_device); n bigint;
+begin
+  if p_type is null or p_type not in ('straat','container','glas','papier','plastic','hond','wc') then raise exception 'SOORT_ONGELDIG'; end if;
+  perform private.check_gps(p_lat, p_lon, p_accuracy, 25);
+  perform private.limit_action(d, 'add', 10, 40, 2000);
+  if exists (select 1 from private.spots s where s.type = p_type and s.lat between p_lat - 0.0002 and p_lat + 0.0002 and s.lon between p_lon - 0.0004 and p_lon + 0.0004
+      and (s.approved or s.created_at > now() - interval '60 days') and private.meters(s.lat, s.lon, p_lat, p_lon) <= 10) then raise exception 'DUBBEL'; end if;
+  insert into private.spots (type, lat, lon, device) values (p_type, round(p_lat::numeric, 6), round(p_lon::numeric, 6), d) returning id into n;
+  update private.log set spot = n where id = (select max(id) from private.log where device = d and action = 'add');
+  return n;
+end $$;
+
+-- Eén ander toestel, op een ander netwerk en ter plekke, maakt een nieuwe plek definitief.
+create or replace function public.binloo_confirm(p_device text, p_id bigint, p_lat double precision, p_lon double precision, p_accuracy double precision) returns void
+language plpgsql security definer set search_path = '' as $$
+declare d bytea := private.device(p_device); s private.spots;
+begin
+  select * into s from private.spots where id = p_id for update;
+  if not found then raise exception 'PLEK_WEG'; end if;
+  if s.approved then return; end if;
+  if s.device = d then raise exception 'EIGEN_PLEK'; end if;
+  perform private.check_gps(p_lat, p_lon, p_accuracy, 50);
+  if private.meters(s.lat, s.lon, p_lat, p_lon) > 50 then raise exception 'TE_VER'; end if;
+  if exists (select 1 from private.log where action = 'add' and spot = p_id and ip = private.ip()) then raise exception 'ZELFDE_NETWERK'; end if;
+  perform private.limit_action(d, 'confirm', 30, 100, 10000);
+  insert into private.confirms (spot, device) values (p_id, d) on conflict do nothing;
+  update private.spots set approved = true where id = p_id;
+end $$;
+
+-- Staat hij er nog? Eén stem per toestel per bak; opnieuw stemmen vervangt de oude.
+create or replace function public.binloo_vote(p_device text, p_target text, p_gone boolean, p_lat double precision, p_lon double precision, p_user_lat double precision, p_user_lon double precision, p_accuracy double precision) returns void
+language plpgsql security definer set search_path = '' as $$
+declare d bytea := private.device(p_device);
+begin
+  if p_gone is null or p_target is null or p_target !~ '^(node|way|relation|bgt|heemstede|mens)/[0-9]{1,16}$' then raise exception 'STEM_ONGELDIG'; end if;
+  perform private.check_gps(p_lat, p_lon, 0, 1); perform private.check_gps(p_user_lat, p_user_lon, p_accuracy, 50);
+  if private.meters(p_lat, p_lon, p_user_lat, p_user_lon) > 50 then raise exception 'TE_VER'; end if;
+  perform private.limit_action(d, 'vote', 40, 150, 20000);
+  insert into private.votes (target, device, gone, lat, lon) values (p_target, d, p_gone, p_lat, p_lon)
+  on conflict (target, device) do update set gone = excluded.gone, lat = excluded.lat, lon = excluded.lon, created_at = now();
+end $$;
+
+create or replace function public.binloo_remove(p_device text, p_id bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from private.spots where id = p_id and device = private.device(p_device) and not approved;
+  if not found then raise exception 'PLEK_WEG'; end if;
+end $$;
+
+-- Wis alles van dit toestel. Bevestigde plekken blijven staan, maar zonder maker.
+create or replace function public.binloo_wipe(p_device text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare d bytea := private.device(p_device);
+begin
+  delete from private.votes where device = d; delete from private.confirms where device = d;
+  delete from private.spots where device = d and not approved; update private.spots set device = null where device = d;
+  delete from private.log where device = d;
+end $$;
+
+-- ============ rechten ============ alles dicht, daarna alleen de zes functies open
+revoke execute on all functions in schema private from public, anon, authenticated;
+do $$ declare f regprocedure; begin
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'binloo\_%' loop
+    execute format('revoke execute on function %s from public, anon, authenticated', f);
+    execute format('grant execute on function %s to anon', f);
+  end loop;
+end $$;

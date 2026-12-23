@@ -63,7 +63,7 @@
   function nearest(p, f, n) {
     const rad = Math.PI / 180, kx = Math.cos(p.lat * rad), ky = Math.sin(p.lat * rad) * rad / 2, best = [];
     for (const b of bins) {
-      if (b.restricted || (b.dog && f !== 'hond') || !fits(b, f)) continue;
+      if (b.gone || b.restricted || (b.dog && f !== 'hond') || !fits(b, f)) continue;
       const y = b.lat - p.lat, x = (b.lon - p.lon) * (kx - ky * y), s = x * x + y * y;
       if (best.length === n && s >= best[n - 1].s) continue;
       let i = best.length; while (i && best[i - 1].s > s) i--;
@@ -156,7 +156,7 @@
     map.toonOverzicht(gone ? NONE : PBLijst.counts(s.kind), s.color, s.ink || '#ffffff');
     const seen = gone ? NONE : PBLijst.parts(PBLijst.inView(edge(.05)), s.name, place, s.test);
     // Staat alles al op de kaart, dan laten we het staan. Anders pakken we meteen een ruime rand mee.
-    if (gone || !far() && (drawn.name !== s.name || !seen.every(l => drawn.lists.includes(l)))) drawn = { name: gone ? '' : s.name, lists: gone ? NONE : PBLijst.parts(PBLijst.inView(edge(.6)), s.name, place, s.test) };
+    if (gone || !far() && (drawn.name !== s.name || !seen.every(l => drawn.lists.includes(l)) || drawn.turn !== PBLijst.turn)) drawn = { turn: PBLijst.turn, name: gone ? '' : s.name, lists: gone ? NONE : PBLijst.parts(PBLijst.inView(edge(.6)), s.name, place, s.test) };
     if (drawn.name === s.name || gone) map.toonPunten(drawn.lists, { zacht: !place && binsSoft(), beeld: s.looks, kleur: s.color, inkt: s.ink || '#ffffff', kies: s.pick, weg: s.hide });
     return gone ? 0 : inSight(s.kind, seen);
   }

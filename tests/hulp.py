@@ -9,7 +9,7 @@ WACHT = int(os.environ.get('PB_WACHT', '12000'))   # hoogste wachttijd (ms); kos
 THUIS = (52.3813, 4.6368)
 
 # Diensten die de site mag gebruiken. Nieuwe dienst? Eerst het beleid nakijken, dan hier toevoegen.
-DIENSTEN = {'routing.openstreetmap.de', 'tile.openstreetmap.org', 'api.pdok.nl',
+DIENSTEN = {'ppvwlsxonuybcopdvubd.supabase.co', 'routing.openstreetmap.de', 'tile.openstreetmap.org', 'api.pdok.nl',
             'tiles.openfreemap.org'}   # nieuwe kaart (01-kaart)
 CORS = {'Access-Control-Allow-Origin': '*'}
 
@@ -194,6 +194,7 @@ class Proef:
         if opslag: c.add_init_script(f"try {{ if (!sessionStorage.getItem('__o')) {{ sessionStorage.setItem('__o', 1); for (const [k, v] of Object.entries({json.dumps(opslag)})) localStorage.setItem(k, v); }} }} catch {{}}")
         if init: c.add_init_script(init)
         p = c.new_page(); p.pb = dict(w=w, h=h, boven=0, onder=0, naam=f'{w}x{h}' + (' donker' if donker else ''))
+        self.mens = getattr(self, 'mens', None) or {'spots': [], 'votes': {}, 'vragen': [], 'fout': None}
         eigen = {'data': data, 'pdok': pdok, 'tegels': tegels}; p.nep = eigen
 
         def antwoord(r, x, vorm=lambda x: x):
@@ -213,6 +214,9 @@ class Proef:
                     return r.continue_()
                 if d.scheme in ('data', 'blob'): return r.continue_()
                 if d.hostname not in DIENSTEN: self.zeg(False, f'onbekende dienst gebruikt: {d.scheme}://{d.hostname} ({r.request.resource_type})')
+                if 'supabase' in d.hostname:
+                    if r.request.method == 'OPTIONS': return r.fulfill(status=204, headers={**CORS, 'Access-Control-Allow-Headers': '*'})
+                    return self.nepbank(r, d.path.rsplit('/', 1)[-1], json.loads(r.request.post_data or '{}'))
                 if 'pdok' in d.hostname:
                     p.vraag = parse_qs(d.query).get('q', [''])[0]
                     return antwoord(r, eigen['pdok'], lambda x: {'response': {'numFound': len(x), 'start': 0, 'docs': list(x)}})
@@ -233,6 +237,21 @@ class Proef:
             p.evaluate('PBApp.map.mooi')
             self.welkom(p)
         return p
+    def nepbank(self, r, naam, a):
+        """Doet de functies uit database/schema.sql na, zonder de limieten."""
+        m = self.mens; m['vragen'].append((naam, a)); klaar = lambda x=None: r.fulfill(json=x, headers=CORS); mis = lambda c: r.fulfill(status=400, json={'message': c}, headers=CORS)
+        if m['fout'] and naam != 'binloo_area': return mis(m['fout'])
+        if naam == 'binloo_area':
+            if m['fout'] == 'weg': return r.abort()
+            in_ = lambda x: a['min_lat'] <= x['lat'] <= a['max_lat'] and a['min_lon'] <= x['lon'] <= a['max_lon']
+            return klaar({'spots': [{k: s[k] for k in ('id', 'type', 'lat', 'lon', 'ok')} | {'mine': s['d'] == a['p_device'] and a['p_device'] is not None} for s in m['spots'] if in_(s)],
+                          'votes': [{'t': t, 'er': sum(not g for g in v.values()), 'weg': sum(v.values()), 'on': '2026-12-20', 'mine': None if a['p_device'] not in v else 'weg' if v[a['p_device']] else 'er'} for t, v in m['votes'].items()]})
+        if naam == 'binloo_add': m['spots'].append({'id': 100 + len(m['spots']), 'type': a['p_type'], 'lat': a['p_lat'], 'lon': a['p_lon'], 'ok': False, 'd': a['p_device']}); return klaar(m['spots'][-1]['id'])
+        s = next((s for s in m['spots'] if s['id'] == a.get('p_id')), None)
+        if naam == 'binloo_confirm': s['ok'] = True
+        if naam == 'binloo_remove': m['spots'].remove(s)
+        if naam == 'binloo_vote': m['votes'].setdefault(a['p_target'], {})[a['p_device']] = a['p_gone']
+        return klaar()
     def luister(self, p):
         if p in self.paginas: return
         self.paginas.append(p)

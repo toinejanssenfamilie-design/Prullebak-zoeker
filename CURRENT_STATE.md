@@ -14,3 +14,9 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - 23 dec 2026: naam **Binloo**. Schakelaar Bakken/Toiletten op de kaart en bij Dichtbij (`schakel()` in `x-plekken.js`); toiletten alleen voor klanten zijn nooit 'de dichtstbijzijnde'. Zelf toegevoegd staat alleen op het eigen toestel (`pb_x_eigen`) plus een OpenStreetMap-notitie. Links hebben nu de plek erbij: `#bak=node/1@52.38,4.63`.
 - 23 dec 2026: soepeler: op de vloeiende kaart tekent MapLibre alles zelf (`toonPunten`, `toonOverzicht` in `kaart.js`), ook toiletten en aantallen. Per vakje en soort een vaste lijst (`PBLijst.parts`), dus schuiven kost bijna niets. Ver springen gaat zonder lange vlucht, beeldscherpte hooguit 2x.
 - 23 dec 2026: nieuw icoon (bak met wc). Opstarten: eerst een lichte kaart met bakken (Leaflet zonder kaartbeeld), MapLibre laadt erachter en neemt het over (`_omhoog`, `_wissel` in `kaart.js`, belofte `map.mooi`).
+
+## Database (23 december 2026)
+- Supabase-project `binloo` (`ppvwlsxonuybcopdvubd`, Frankfurt, gratis). Regels: `database/schema.sql`, proef: `node database/test.mjs`.
+- `js/mens.js` praat met de database (alleen de publieke sleutel). `js/x-toevoegen.js` voegt toe, `js/x-check.js` vraagt "Staat hij er nog?".
+- Geen foto's: iemand zou elke foto moeten nakijken op gezichten en kentekens. Bevestigen door een ander doet de controle.
+- Een gratis project kan pauzeren als bijna niemand het gebruikt; de rest van de app werkt dan gewoon door.

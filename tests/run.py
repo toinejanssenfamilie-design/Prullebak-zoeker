@@ -438,13 +438,22 @@ def andere_plekken(t):
 
 @proef
 def bak_toevoegen(t):
-    p = t.open(init="window.__open = []; window.open = u => { window.__open.push(u); return null; }; navigator.clipboard.writeText = async x => { window.__kopie = x; };"); wacht_plek(t, p); b = p.locator('#bak-erbij'); b.click(); t.keur(p, 'bak toevoegen')
-    p.locator('[data-soort=glas]').click(); p.get_by_role('button', name='Kopieer en open de kaart').click(); t.wacht(p, 'window.__kopie', 'tekst niet gekopieerd'); t.gelijk(p.evaluate('__kopie'), 'Hier staat een glasbak.', 'tekst')
-    u = p.evaluate('__open[0]'); t.zeg(u.startswith('https://www.openstreetmap.org/note/new#map=19/52.38'), f'verkeerde kaart: {u}'); t.lees(p, 'op jouw eigen kaart'); t.wacht(p, "PBApp.bins.some(b => b.source === 'eigen' && b.types[0] === 'glas')", 'staat niet op de eigen kaart')
-    tab(p, 'Kaart'); soort(p, 'glas'); knop(p, 'dichtst', kaartje(p)).click(); t.lees(p, 'Door jou toegevoegd'); t.keur(p, 'eigen bak'); kaartje(p).get_by_role('button', name='Haal weg').click(); t.zeg(not p.evaluate("PBApp.bins.some(b => b.source === 'eigen')"), 'weghalen werkt niet')
-    p.locator('#kiesrij .schakel button').nth(1).click(); b.click(); t.gelijk(p.locator('[data-soort=wc]').get_attribute('aria-pressed'), 'true', 'toilet niet voorgekozen'); p.get_by_role('button', name='Kopieer en open de kaart').click(); t.wacht(p, "__kopie === 'Hier is een openbaar toilet.'", 'tekst toilet'); t.wacht(p, 'PBLijst.places.some(x => x.i.eigen)', 'eigen toilet staat er niet')
-    tab(p, 'Meer'); p.locator('#view').get_by_role('button', name=re.compile('Bak of toilet toevoegen')).click(); t.zeg(p.locator('.toevoeg-stappen').count(), 'Meer opent de pagina niet')
-    p = t.open(geo=None); p.locator('#bak-erbij').click(); t.lees(p, 'We weten niet waar je bent'); t.keur(p, 'bak toevoegen zonder locatie')
+    p = t.open(); wacht_plek(t, p); b = p.locator('#bak-erbij'); b.click(); t.lees(p, 'precies genoeg'); t.keur(p, 'toevoegen'); p.locator('[data-soort=glas]').click(); v = p.locator('#view'); v.get_by_role('button', name='Voeg toe').click()
+    t.wacht(p, "PBApp.chosen?.id.startsWith('mens/')", 'nieuwe bak wordt niet getoond'); t.gelijk(t.mens['spots'][0]['type'], 'glas', 'soort'); t.lees(p, 'Door jou toegevoegd'); t.keur(p, 'eigen nieuwe bak'); kaartje(p).get_by_role('button', name='Haal weg').click(); t.wacht(p, "!PBApp.bins.some(b => b.source === 'mens')", 'weghalen werkt niet')
+    p.locator('#kiesrij .schakel button').nth(1).click(); b.click(); t.gelijk(p.locator('[data-soort=wc]').get_attribute('aria-pressed'), 'true', 'toilet niet voorgekozen'); v.get_by_role('button', name='Voeg toe').click(); t.lees(p, 'Door jou toegevoegd'); t.keur(p, 'eigen nieuw toilet')
+    p.locator('#plek-kaart').get_by_role('button', name='Sluiten').click(); b.click(); v.get_by_role('button', name='Voeg toe').click(); t.lees(p, 'Deze staat er al'); t.gelijk(len(t.mens['spots']), 1, 'dubbel toilet')
+    p.locator('#plek-kaart').get_by_role('button', name='Sluiten').click(); p.wait_for_timeout(300); b.click(); p.locator('[data-soort=papier]').click(); v.get_by_role('button', name='Voeg toe').click(); t.wacht(p, "PBApp.chosen?.id.startsWith('mens/') && !document.body.classList.contains('wc-aan')", 'bak toevoegen vanuit toiletten')
+    t.mag += [r'Failed to load']; t.mens['fout'] = 'TE_VAAK'; tab(p, 'Meer'); v.get_by_role('button', name=re.compile('Bak of toilet toevoegen')).click(); p.locator('[data-soort=plastic]').click(); v.get_by_role('button', name='Voeg toe').click(); t.lees(p, 'al vaak gedaan')
+    p = t.open(geo=None); p.locator('#bak-erbij').click(); t.lees(p, 'Zet je locatie aan. Zonder'); t.keur(p, 'toevoegen zonder locatie')
+
+@proef
+def staat_hij_er_nog(t):
+    ver = dichtst(THUIS, n=3)[2]; bij = (BAKKEN[0][0], BAKKEN[0][1]); p = t.open(geo=bij); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p); k = kaartje(p); t.lees(p, 'Staat hij er nog'); t.keur(p, 'staat hij er nog')
+    k.get_by_role('button', name='Ja', exact=True).click(); t.lees(p, 'Jij zei: hij staat er nog'); k.get_by_role('button', name='Toch weg').click(); t.wacht(p, "PBApp.bins.find(b => b.id === 'node/1').gone", 'eigen stem weg telt niet'); knop(p, 'sluit', k).click(); knop(p, 'dichtst', k).click(); t.wacht(p, "PBApp.chosen && PBApp.chosen.id !== 'node/1'", 'bak die weg is, blijft de dichtstbijzijnde')
+    t.mens['votes'] = {'node/2': {'a': True, 'b': True}, 'node/3': {'a': False}}; t.mens['spots'] = [{'id': 5, 'type': 'straat', 'lat': bij[0] + .00005, 'lon': bij[1], 'ok': False, 'd': 'ander'}]
+    p = t.open(geo=bij); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); t.wacht(p, "PBApp.chosen?.id === 'mens/5' || PBApp.chosen?.id === 'node/1'", 'geen bak'); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'mens/5'))"); t.lees(p, 'Klopt deze plek'); t.keur(p, 'nieuwe plek van een ander'); kaartje(p).get_by_role('button', name='Ja', exact=True).click(); t.wacht(p, "PBApp.bins.find(b => b.id === 'mens/5').mens.pending === false", 'bevestigen werkt niet')
+    t.zeg(p.evaluate("PBApp.nearest(PBApp.me, 'straat', 50).every(x => x.b.id !== 'node/2')"), 'twee keer weg en toch dichtstbijzijnde'); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'node/3'))"); t.lees(p, 'Gezien op 20 december')
+    t.mens['fout'] = 'weg'; t.mag += [r'Failed to load', r'net::ERR']; p = t.open(geo=bij); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, None, 'zonder database werkt zoeken niet')
 
 
 # ---------- afspraken voor uitbreidingen ----------

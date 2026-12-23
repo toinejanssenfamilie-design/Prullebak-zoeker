@@ -117,7 +117,8 @@
     const a = log.size - n, b = saved.size - s;
     restart(a || b ? `Klaar. Erbij: ${times(a)} weggegooid en ${b} bewaarde ${b === 1 ? 'bak' : 'bakken'}.` : 'Alles uit deze tekst stond er al.');
   }
-  function wipe() {
+  async function wipe() {
+    try { await window.PBMens?.wipe(); } catch (e) { return A.toast(e.message); }   // ook wat je in de database zette
     try { Object.keys(localStorage).filter(k => k === MAIN || k.startsWith('pb_x_')).forEach(k => localStorage.removeItem(k)); } catch { return A.toast('Wissen lukt niet op dit toestel.'); }
     restart('Je gegevens zijn gewist.');
   }

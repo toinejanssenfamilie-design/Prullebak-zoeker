@@ -5,3 +5,4 @@
 .toevoeg-stappen{list-style:none;margin:4px 0 16px;padding:14px;border-radius:20px;background:var(--paneel);display:grid;gap:14px}
 .toevoeg-stappen li{display:flex;gap:12px}.toevoeg-stappen li>div{min-width:0}.toevoeg-stappen small{display:block;margin-top:2px;font-size:0.882rem;color:var(--grijs)}.toevoeg-stappen small b{color:var(--inkt)}
 .toevoeg-stappen .nr{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--licht);color:var(--op-licht);font-weight:750}
+.toevoeg-stappen .goed{color:var(--actie);font-weight:600}
