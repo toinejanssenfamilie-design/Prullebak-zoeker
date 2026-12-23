@@ -1,2 +1,4 @@
 _site/
 data/
+tests/uitvoer/
+__pycache__/

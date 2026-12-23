@@ -1,6 +1,6 @@
 /* Vol of kapot melden */
 .x-meld-vak{display:grid;gap:12px;padding:16px;border-radius:var(--r);background:var(--paneel);overflow-wrap:anywhere}
-.x-meld-klein{font-size:15px;color:var(--grijs)}.x-meld-klein a{display:inline-block;padding:12px 0;color:var(--link)}
+.x-meld-klein{font-size:0.882rem;color:var(--grijs)}.x-meld-klein a{display:inline-block;padding:12px 0;color:var(--link)}
 .x-meld-slot{margin-top:16px;text-align:center}
 .x-meld-grens{display:grid;gap:8px}
 .x-meld-tekst,.x-meld-kies{display:block;width:100%;min-width:0;font:inherit;color:var(--inkt);background:var(--vlak);border:1px solid var(--rand);border-radius:14px}

@@ -23,7 +23,7 @@ from playwright.sync_api import sync_playwright
 
 # Alle teksten waar de proeven op klikken of naar kijken. Verandert een knop? Pas het hier aan.
 N = dict(
-    dichtst=r'^Dichtstbijzijnde', start=r'^Loop hierheen', volgende=r'^Andere bak', delen=r'^Delen', fout=r'^Melden', bewaar=r'^Bewaren', bewaard=r'^Niet meer bewaren', sluit=r'^Sluiten', terug=r'^Terug',
+    dichtst=r'^Dichtstbijzijnde', start=r'^Loop hierheen', volgende=r'^Volgende', delen=r'^Delen', fout=r'^Melden', bewaar=r'^Bewaren', bewaard=r'^Niet meer bewaren', sluit=r'^Sluiten', terug=r'^Terug',
     weg=r'^Weggegooid', stop=r'^Stop', mijn_plek=r'^Ga naar mijn plek', wis=r'^Zoeken wissen', gebruik_plek=r'^Gebruik mijn locatie', opnieuw=r'^Probeer opnieuw', instellingen=r'^Instellingen', donker=r'^Donker', licht=r'^Licht', auto=r'^Automatisch')
 SOORT = dict(straat='Prullenbakken', glas='Glas', papier='Papier', plastic='Plastic en blik', container='Restafval', hond='Hondenpoep', alles='Alles')
 # Teksten die je moet kunnen lezen (regex, hoofdletters maken niet uit).
@@ -33,8 +33,6 @@ Z = dict(geen_ja='Geen toestemming', niet_gevonden='niet te vinden', te_lang='te
 # Schermfouten die al in de app zaten. Ze tellen niet mee. Opgelost? Haal de regel weg.
 BEKEND_SCHERM = [
     (r'lang kaartje\] (buiten beeld|bedekt)', 'kaartje met meer soorten is te hoog voor een klein of liggend scherm'),
-    (r'(wijzer|aangekomen).*\] onder de schermrand', 'onderste knoppen van de wijzer zitten te dicht op de streep van de iPhone'),
-    (r'Privacy\] te klein: "Terug naar de kaart', 'link terug op de privacypagina is 20 px hoog'),
 ]
 IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 SCHERMEN = {'klein': dict(w=320, h=568), 'laag_donker': dict(w=390, h=660, donker=True), 'gewoon': dict(w=390, h=760), 'liggend': dict(w=760, h=360), 'iphone_rand': dict(w=390, h=844, rand=(47, 34), ua=IPHONE)}
@@ -84,10 +82,11 @@ def bouw_en_bestanden(t):
             for x in re.findall(r'url\(["\']?(?!data:|#|https?:)([^"\')]+)', (s / f).read_text()):
                 if not (f.startswith('vendor/leaflet') and x.startswith('images/')): t.zeg(((s / f).parent / x.split('?')[0].split('#')[0]).resolve().is_file(), f'{f} noemt {x}, maar dat bestaat niet')
     for f in list(repo.glob('js/x-*.js')) + list(repo.glob('css/x-*.css')):
-        r = str(f.relative_to(repo)); t.zeg(f'"{r}' in html or any(r in (s / a).read_text() for a in alles if a.startswith('js/') and a.endswith('.js')), f'{r} wordt nergens geladen')
+        r = str(f.relative_to(repo)); t.zeg(f'"{r}' in html or any(r in (s / a).read_text() for a in alles if a.endswith(('.js', '.html'))), f'{r} wordt nergens geladen')
     # sw.js: laat Node de lijst uitrekenen als dat er is; anders lezen we de gewone namen
     sw = (s / 'sw.js').read_text(); m = re.search(r'const FILES\s*=\s*(\[.*?\]);\s*\n', sw, re.S)
-    if t.zeg(m, 'FILES niet gevonden in sw.js'):
+    if (repo / 'scripts/bouw.mjs').is_file(): pass   # bouw.mjs maakt en controleert de lijst zelf
+    elif t.zeg(m, 'FILES niet gevonden in sw.js'):
         import shutil as sh, subprocess
         if sh.which('node'): bestanden = json.loads(subprocess.run(['node', '-e', f'console.log(JSON.stringify({m[1]}))'], capture_output=True, text=True, timeout=20, check=True).stdout)
         else: bestanden = [a or b for a, b in re.findall(r"'([^'$]+\.\w+)'|\"([^\"$]+\.\w+)\"", m[1])]
@@ -147,6 +146,10 @@ def paginas(t, scherm, diep):
             else: t.zeg(re.match(r'https:|mailto:|tel:|sms:', u) or u.startswith('blob:'), f'vreemde link bij {n}: {u}')
             return
         b.click(); p.wait_for_timeout(60)
+        for _ in range(4):   # een venster (zoals de uitleg): keuren en sluiten
+            v = p.locator('dialog[open]').filter(visible=True)
+            if not v.count(): break
+            p.keyboard.press('Escape'); p.wait_for_timeout(450)
     def bezoek(pad):
         ga(pad); hier = p.evaluate(STAND)[1]; r = rijen()
         t.zeg(len(r) == len(set(r)) or pad, 'dubbele regel onder Meer: ' + ', '.join({x for x in r if r.count(x) > 1}))
@@ -421,19 +424,19 @@ def pbapp_afspraken(t):
 
 
 # ---------- fouten die nu al in de app zitten ----------
-@proef(bekend='link met kapotte procenttekens: kaart blijft op "Bakken laden" staan')
+@proef
 def bekend_kapotte_link(t):
     p = t.open(hash_='#bak=%E0%A4%A', geo=None, klaar=False); t.wacht(p, '!!window.PBApp', 'app start niet'); t.lees(p, Z['in_beeld'], 'kaart blijft leeg', 2500)
 
-@proef(bekend='kapotte bewaarde bakken (pb_bakken_v1) stoppen het laden')
+@proef
 def bekend_kapotte_bewaarde_bakken(t):
     t.mag += [r'Failed to load resource']; p = t.open(data=404, overpass=OSM, klaar=False, opslag={'pb_bakken_v1': json.dumps({'bins': [None], 'saved': int(time.time() * 1000)})}); t.wacht(p, 'window.PBApp?.bins.length', 'haalt geen nieuwe bakken op', ms=2500)
 
-@proef(bekend='bak zonder goede plek in de lijst laat de kaart vastlopen')
+@proef
 def bekend_bak_zonder_plek(t):
     p = t.open(data={**LIJST, 'bins': [*BAKKEN, ['x', None, 'straat', 'node/66', 0, 0]]}); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, ms=2500)
 
-@proef(bekend='onbekende soort in de lijst laat de app vastlopen')
+@proef
 def bekend_onbekende_soort(t):
     p = t.open(data={**LIJST, 'bins': [*BAKKEN, [52.3813, 4.6368, 'textiel', 'node/77', 0, 0]]}); wacht_plek(t, p); soort(p, 'alles'); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p) if not t.fouten else None
 
@@ -441,7 +444,7 @@ def bekend_onbekende_soort(t):
 def bekend_trage_locatie_trekt_terug(t):
     p = t.open(eigen_geo=True); knop(p, 'dichtst', kaartje(p)).click(); t.wacht(p, '__geo.vragen > 0', 'vraagt niet'); tab(p, 'Meer'); p.evaluate('([a, b]) => __geo.geef(a, b)', THUIS); p.wait_for_timeout(250); t.gelijk(p.evaluate('PBApp.tab'), 'meer', 'scherm na trage locatie')
 
-@proef(bekend='wijzer gaat open nadat je het kaartje al hebt gesloten')
+@proef
 def bekend_wijzer_na_sluiten(t):
     p = t.open(eigen_geo=True, hash_='#bak=node/1'); wacht_bak(t, p); knop(p, 'start', kaartje(p)).click(); t.wacht(p, '__geo.vragen > 0', 'vraagt niet'); knop(p, 'sluit', kaartje(p)).click(); p.evaluate('([a, b]) => __geo.geef(a, b)', THUIS); p.wait_for_timeout(250); t.zeg(not gids(p).count(), 'wijzer gaat toch open')
 

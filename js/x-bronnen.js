@@ -4,9 +4,9 @@
   const { el, action, addCard, addMore, openPage } = PBApp, S = PB.SOURCES;
   const day = d => { const t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }); };
   let info = null;
-  PBApp.ready.then(async () => { try { const r = await fetch('data/bakken.json'); if (r.ok) info = (await r.json()).sources || null; } catch { /* zonder lijst tonen we alleen de namen */ } });
+  PBApp.ready.then(() => { info = PBApp.sources; });   // zonder lijst tonen we alleen de namen
 
-  addCard(20, b => b.source === 'osm' ? null : el('p', { className: 'bron' + (b.old ? ' oud' : ''), textContent: (b.old ? `Mogelijk verouderd${b.year ? ` (uit ${b.year})` : ''}. ` : '') + `Bron: ${S[b.source].name}` }));
+  addCard(20, b => !S[b.source] || b.source === 'osm' ? null : el('p', { className: 'bron' + (b.old ? ' oud' : ''), textContent: (b.old ? `Mogelijk verouderd${b.year ? ` (uit ${b.year})` : ''}. ` : '') + `Bron: ${S[b.source].name}` }));
   // Een gedeelde link kan de bak al hebben geopend voordat dit bestand geladen was.
   if (PBApp.chosen && PBApp.chosen.source !== 'osm') PBApp.choose(PBApp.chosen, true);
 

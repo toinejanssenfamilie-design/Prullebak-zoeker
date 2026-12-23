@@ -130,7 +130,7 @@
   function fill(host) {
     host.dataset.state = state;
     const inGuide = host.classList.contains('in-wijzer');
-    if (inGuide && state === 'aan') return host.replaceChildren();
+    if (inGuide ? state === 'aan' : state === '') return host.replaceChildren();   // op het kaartje blijft het rustig: de knop staat in de wijzer
     if (state === 'aan') return host.replaceChildren(
       el('p', {}, 'Route: OSRM van FOSSGIS, © OpenStreetMap. ', el('a', { href: 'https://www.openstreetmap.org/fixthemap', target: '_blank', rel: 'noopener', textContent: 'Fout melden' })),
       round('Route verbergen', 'kruis', () => { clear(); A.choose(A.chosen, true); }));

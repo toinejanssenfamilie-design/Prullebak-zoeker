@@ -154,7 +154,7 @@
     party.replaceChildren(el('div', { className: 'xb-kaart' + (still ? '' : ' beweeg') }, el('span', { className: 'xb-midden', 'aria-hidden': 'true' }, bits, cap(b.id, true)),
       el('div', {}, el('small', { textContent: list.length > 1 ? `${list.length} nieuwe badges` : 'Nieuwe badge' }), el('b', { textContent: list.map(x => x.name).join(' en ') })), A.round('Sluiten', 'kruis', stop),
       btn('Bekijk je badges', null, () => { stop(); open(); const h = [...document.querySelectorAll('#view h3')].find(x => x.textContent === 'Badges'); h?.scrollIntoView(); })));
-    clearTimeout(timer); timer = setTimeout(stop, 12000);
+    clearTimeout(timer); timer = setTimeout(stop, 6000);
   }
   A.on('choose', stop);
   A.on('thrown', b => {

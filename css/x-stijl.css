@@ -97,7 +97,7 @@ h3+.leegvak{padding:18px 20px;background:none;box-shadow:none;border:2px dashed 
 #guide .knop:active,#guide .knop.hoofd:active{box-shadow:none}
 #toast{border-radius:16px;border-color:#ffffff30}
 
-@media(max-width:340px){.kaartje>.kop{padding-inline:12px 10px}.kaartje>.kop h2{font-size:20px}.kaartje>.kop img{width:40px;height:40px}.kaartje>.kop .rond+.rond{margin-left:-2px}.view .item{gap:11px}}
+@media(max-width:340px){.kaartje>.kop{padding-inline:12px 10px}.kaartje>.kop h2{font-size:1.176rem}.kaartje>.kop img{width:40px;height:40px}.kaartje>.kop .rond+.rond{margin-left:-2px}.view .item{gap:11px}}
 @media(max-height:620px){.kaartje{padding:12px}.kaartje>.kop{margin:-12px -12px 0;padding-block:8px}.meet{margin:9px 2px 8px}.meet b{font-size:var(--t6)}}
 @media(max-height:460px) and (orientation:landscape){#tabs button{gap:8px}.kaartje::before{content:none}#guide .pijl::before{inset:6px}}
 @media(forced-colors:active){.chip[aria-pressed=true],.keuze [aria-pressed=true],#tabs [aria-current] .i{outline:3px solid Highlight}}

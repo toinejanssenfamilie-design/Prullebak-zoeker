@@ -8,7 +8,7 @@
 .w-over{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:none;color:var(--actie);font-weight:650}.w-over:active{background:var(--vlak)}
 .w-baan{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.w-baan::-webkit-scrollbar{display:none}
 .w-kaart{flex:0 0 100%;min-width:0;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;gap:22px;padding:4px 20px 14px;overflow-y:auto}
-.w-tekst{flex:none;width:100%;max-width:440px;margin:0 auto}.w-tekst h2{font-size:28px;font-weight:750;letter-spacing:-.02em;text-wrap:balance}.w-tekst>p{margin-top:8px;color:var(--grijs);font-size:18px;text-wrap:pretty}
+.w-tekst{flex:none;width:100%;max-width:440px;margin:0 auto}.w-tekst h2{font-size:1.647rem;font-weight:750;letter-spacing:-.02em;text-wrap:balance}.w-tekst>p{margin-top:8px;color:var(--grijs);font-size:1.059rem;text-wrap:pretty}
 .w-onder{flex:none;display:flex;gap:10px;width:100%;max-width:480px;margin:0 auto;padding:8px 20px 18px}.w-onder .hoofd{flex:1}
 .w-terug{display:grid;place-items:center;flex:none;width:60px;min-height:60px;border:0;border-radius:20px;background:var(--licht);color:var(--op-licht)}
 /* tekeningen */
@@ -29,14 +29,14 @@
 @keyframes w-val{from{transform:translateY(-40px);opacity:0}}@keyframes w-pop{from{transform:scale(.3);opacity:0}}@keyframes w-ring{from{transform:scale(.3);opacity:1}to{opacity:.6}}
 /* stappen */
 .w-stapvak{margin-top:16px}.w-stapvak>.knop{margin-top:12px}.w-stappen{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}.w-stapvak .w-stappen{margin:0}
-.w-stappen li{display:flex;align-items:center;gap:13px}.w-stappen b{display:block;font-weight:650;line-height:1.25}.w-stappen small{display:block;margin-top:2px;color:var(--grijs);font-size:15px;line-height:1.3}
+.w-stappen li{display:flex;align-items:center;gap:13px}.w-stappen b{display:block;font-weight:650;line-height:1.25}.w-stappen small{display:block;margin-top:2px;color:var(--grijs);font-size:0.882rem;line-height:1.3}
 .w-bol{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;background:var(--licht);color:var(--op-licht)}
-.w-noot{margin-top:14px;color:var(--grijs);font-size:15px}
+.w-noot{margin-top:14px;color:var(--grijs);font-size:0.882rem}
 /* tip */
 #w-tip{grid-column:1/-1;justify-self:center;width:100%;max-width:560px;padding:14px;border-radius:24px;background:var(--paneel);box-shadow:var(--zacht);animation:op .25s ease-out}
-#w-tip .kop img{border-radius:12px}#w-tip h2{font-size:19px}#w-tip .w-ja{background:var(--actie);color:var(--op-actie)}
+#w-tip .kop img{border-radius:12px}#w-tip h2{font-size:1.118rem}#w-tip .w-ja{background:var(--actie);color:var(--op-actie)}
 .gekozen-bak #w-tip{display:none}
-@media(max-height:700px){.w-kaart{gap:14px}.w-tekst h2{font-size:24px}.w-tekst>p{font-size:17px}.w-stappen{gap:9px}.w-beeld{min-height:110px}.w-onder{padding-bottom:12px}}
+@media(max-height:700px){.w-kaart{gap:14px}.w-tekst h2{font-size:1.412rem}.w-tekst>p{font-size:1.000rem}.w-stappen{gap:9px}.w-beeld{min-height:110px}.w-onder{padding-bottom:12px}}
 @media(max-height:700px){.w-binnen{display:none}}
 @media(max-height:600px){.w-scherm{display:none}.w-beeld{min-height:84px;flex-basis:84px}}
 @media(min-width:620px) and (min-height:620px){#welkom{inset:0;margin:auto;width:480px;height:min(760px,92vh);border-radius:32px;box-shadow:var(--zacht)}}

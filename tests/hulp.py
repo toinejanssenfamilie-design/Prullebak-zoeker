@@ -9,7 +9,8 @@ WACHT = int(os.environ.get('PB_WACHT', '12000'))   # hoogste wachttijd (ms); kos
 THUIS = (52.3813, 4.6368)
 
 # Diensten die de site mag gebruiken. Nieuwe dienst? Eerst het beleid nakijken, dan hier toevoegen.
-DIENSTEN = {'tiles.openfreemap.org', 'routing.openstreetmap.de', 'tile.openstreetmap.org', 'api.pdok.nl', 'overpass-api.de', 'ovp.dresel.systems', 'overpass.private.coffee'}
+DIENSTEN = {'routing.openstreetmap.de', 'tile.openstreetmap.org', 'api.pdok.nl', 'overpass-api.de', 'ovp.dresel.systems', 'overpass.private.coffee',
+            'tiles.openfreemap.org'}   # nieuwe kaart (01-kaart)
 CORS = {'Access-Control-Allow-Origin': '*'}
 
 
@@ -168,7 +169,7 @@ class Proef:
         c.add_init_script(STUBS % {'geen_delen': str(geen_delen).lower()})
         if eigen_geo: c.add_init_script(GEO % {'geo': 'undefined' if eigen_geo == 'geen' else 'geo'})
         opslag = {'pb_x_welkom': '{"gezien":true}', **(opslag or {})}
-        if opslag: c.add_init_script(f"if (!sessionStorage.getItem('__o')) {{ sessionStorage.setItem('__o', 1); for (const [k, v] of Object.entries({json.dumps(opslag)})) localStorage.setItem(k, v); }}")
+        if opslag: c.add_init_script(f"try {{ if (!sessionStorage.getItem('__o')) {{ sessionStorage.setItem('__o', 1); for (const [k, v] of Object.entries({json.dumps(opslag)})) localStorage.setItem(k, v); }} }} catch {{}}")
         if init: c.add_init_script(init)
         p = c.new_page(); p.pb = dict(w=w, h=h, boven=0, onder=0, naam=f'{w}x{h}' + (' donker' if donker else ''))
         eigen = {'data': data, 'pdok': pdok, 'overpass': overpass, 'tegels': tegels}; p.nep = eigen
@@ -193,6 +194,7 @@ class Proef:
                 if 'interpreter' in d.path: return antwoord(r, eigen['overpass'] if eigen['overpass'] is not None else 503)
                 if r.request.resource_type == 'image' or re.search(r'\.(png|jpe?g|webp)$', d.path): return r.fulfill(body=TEGEL, content_type='image/png', headers=CORS) if eigen['tegels'] else r.fulfill(status=503, body='', headers=CORS)
                 if d.path.endswith(('.pbf', '.mvt')): return r.fulfill(body=b'', content_type='application/x-protobuf', headers=CORS)
+                if 'openfreemap' in d.hostname: return r.fulfill(json={'tilejson': '3.0.0', 'tiles': [f'https://{d.hostname}/planet/nep/{{z}}/{{x}}/{{y}}.pbf'], 'minzoom': 0, 'maxzoom': 14, 'vector_layers': []}, headers=CORS)
                 return r.fulfill(json={}, headers=CORS)
             except Exception as e:
                 if 'closed' not in str(e) and 'handled' not in str(e): raise

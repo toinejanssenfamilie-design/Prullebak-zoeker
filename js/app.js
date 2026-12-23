@@ -282,6 +282,7 @@
     if (b && !from()) { b.textContent = 'Je locatie zoeken…'; say('Je locatie zoeken'); }
     try {
       const p = spot || await locate(); await ready;
+      if (tab !== 'kaart') return;   // je keek intussen al ergens anders
       if (!bins.length) return toast(loadState || 'Er zijn geen bakken geladen.');
       if (!inArea(p)) return toast('Je bent buiten het gebied. Zoek bovenin een straat in Haarlem of omstreken.');
       order = nearest(p, filter, 12).map(x => x.b);
@@ -432,7 +433,6 @@
       ...moreOf(v, true));
   }
   function viewMore(v) {
-    const ios = /iPhone|iPad/.test(navigator.userAgent);
     const list = (title, ...rows) => [el('h3', { textContent: title }), el('ul', { className: 'lijst' }, rows)];
     v.append(el('h2', { textContent: 'Meer' }),
       ...moreOf(v, false),
@@ -441,7 +441,6 @@
         action('deel', 'Deel deze app', 'Stuur de link naar vrienden', () => send('Vind snel een prullenbak in Haarlem:', location.origin + location.pathname))),
       ...list('App',
         action('tandwiel', 'Instellingen', 'Kleuren, taal en route-app', () => openPage('Instellingen', viewSettings)),
-        action('telefoon', 'Zet op je beginscherm', ios ? 'Tik in Safari op delen, dan op Zet op beginscherm' : 'Open het menu van je browser en kies App installeren', () => window.PBApp.installeer ? window.PBApp.installeer() : toast(ios ? 'Tik in Safari op de deelknop en kies Zet op beginscherm.' : 'Open het menu van je browser en kies App installeren.')),
         action('slot', 'Privacy en contact', 'Wat er met je locatie gebeurt, en ons mailadres', 'privacy.html')),
       el('p', { className: 'uitleg', textContent: `${bins.length} bakken in Haarlem en omstreken, uit OpenStreetMap${dataDate ? ', bijgewerkt op ' + dataDate : ''}. Er kunnen bakken ontbreken of weg zijn.` }));
     v.lastChild.style.marginTop = '18px';
@@ -459,8 +458,9 @@
   }
 
   // ---------- gegevens ----------
+  let sources = null;
   const OLD = 'pb_bakken_v1', good = d => d && PB.clean(d.bins).length;
-  function use(d) { bins = PB.clean(d.bins).map(PB.unpack); loadState = ''; const t = new Date(d.date); if (!isNaN(t)) dataDate = t.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }); }
+  function use(d) { sources = Array.isArray(d.sources) ? d.sources : null; bins = PB.clean(d.bins).map(PB.unpack); loadState = ''; const t = new Date(d.date); if (!isNaN(t)) dataDate = t.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }); }
   async function load() {
     try { const r = await fetch('data/bakken.json', { cache: 'no-cache' }); if (r.ok) { const d = await r.json(); if (good(d)) return use(d); } } catch { /* geen eigen lijst */ }
     let old; try { old = JSON.parse(localStorage.getItem(OLD)); } catch { /* geen opslag */ }
@@ -494,7 +494,7 @@
   window.PBApp = {
     startGuide, openSettings: () => { go('meer'); openPage('Instellingen', viewSettings); },
     el, ic, tile, btn, link, round, toast, action, emit, css, openPage, closePage, render, go, home, choose, show, find, locate, nearest, typeName, walk, mapsUrl, binUrl, noteUrl, send, copy, inArea, ready, map, mapLayer, hideBins, hideLine,
-    get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get heading() { return heading; }, get log() { return [...store.log]; },
+    get sources() { return sources; }, get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get heading() { return heading; }, get log() { return [...store.log]; },
     steer(f) { steer = f; if (guiding) updateGuide(); },   // f(me, bak) => null | { to: {lat, lon}, left: meters, say: tekst }
     on(name, f) { (hooks[name] ||= []).push(f); },
     addIcon(name, svg) { P[name] ??= svg; },

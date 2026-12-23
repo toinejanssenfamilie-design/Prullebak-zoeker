@@ -11,7 +11,7 @@
   const ouders = function* (e) { for (let p = e.parentElement; p; p = p.parentElement) yield p; };
   const paginaScrolt = cs(document.body).position !== 'fixed' && document.scrollingElement.scrollHeight > innerHeight + 1;
   const scrolt = (e, as) => { for (const p of ouders(e)) { if (p === document.body || p === document.documentElement) break; const s = cs(p); if (as === 'y' ? /auto|scroll/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1 : /auto|scroll/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1) return p; } return null; };
-  const rijtje = p => p.clientHeight < Math.max(170, H * .4);   // zijwaarts schuiven mag alleen in een lage rij, zoals de soorten
+  const rijtje = p => p.clientHeight < Math.max(170, H * .4) || / ?(x|inline|both)/.test(cs(p).scrollSnapType);   // zijwaarts schuiven mag alleen in een lage rij, zoals de soorten, of in kaartjes die vastklikken
   const alles = [...document.body.querySelectorAll('*')].filter(e => !e.closest('svg') && !inMap(e) && !/^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/.test(e.tagName) && zicht(e));
 
   // 1. niets steekt opzij uit

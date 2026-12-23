@@ -1,6 +1,6 @@
 /* Kaartje als blad, vegen en zachte bewegingen. Hoort bij js/x-gebaren.js */
 #stage{overflow:hidden;overflow:clip}
-.kaartje{animation:none;touch-action:pan-y;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
+.kaartje{animation:none;touch-action:pan-y;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
   max-height:calc(100vh - var(--tab) - var(--veilig) - env(safe-area-inset-top) - 142px);max-height:calc(100dvh - var(--tab) - var(--veilig) - env(safe-area-inset-top) - 142px)}
 .kaartje::-webkit-scrollbar{display:none}
 .kaartje::before{content:"";display:block;width:42px;height:5px;margin:-7px auto 9px;border-radius:3px;background:var(--rand)}
@@ -10,9 +10,9 @@
 .x-doek{position:absolute;inset:0;z-index:14;background:var(--vlak);opacity:0;pointer-events:none}.x-doek.aan{opacity:1}
 /* vorige en volgende */
 .x-blader{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-top:10px}
-.x-blader .knop{min-height:46px;padding:6px 8px;gap:6px;font-size:16px}.x-blader>span{min-width:62px;color:var(--grijs);font-size:15px;text-align:center;font-variant-numeric:tabular-nums}
+.x-blader .knop{hyphens:none;white-space:nowrap;min-height:46px;padding:6px 8px;gap:6px;font-size:0.941rem}.x-blader>span{min-width:62px;color:var(--grijs);font-size:0.882rem;text-align:center;font-variant-numeric:tabular-nums}
 .x-blader+.vier{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}
-@media(max-width:340px){.x-blader{gap:4px}.x-blader .knop{font-size:15px;gap:4px;padding:6px 4px}.x-blader>span{min-width:52px;font-size:14px}}
+@media(max-width:340px){.x-blader{gap:4px}.x-blader .knop{font-size:0.882rem;gap:4px;padding:6px 4px}.x-blader>span{min-width:52px;font-size:0.824rem}}
 /* indrukken */
 .knop,.chip,.rond,#locate,#tabs .i,.keuze button,.item .bol,.item img{transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
 .knop:active,.chip:active,#locate:active,.keuze button:active{transform:scale(.96);transition-duration:.07s}
