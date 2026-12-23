@@ -42,6 +42,7 @@ h2{margin:0;font-size:1.294rem;line-height:1.2;letter-spacing:-.01em}h3{margin:2
 #status{justify-self:start;padding:7px 14px;border-radius:18px;background:var(--paneel);box-shadow:0 1px 5px #0b1f1833;font-size:.882rem;font-weight:500}#status:empty{visibility:hidden}
 #locate{display:grid;place-items:center;width:54px;height:54px;border:0;border-radius:50%;background:var(--paneel);color:var(--actie);box-shadow:var(--zacht)}
 #card{grid-column:1/-1;justify-self:center;width:100%;max-width:560px}
+#card:empty{min-height:60px}   /* plek voor de grote knop, zodat er niets verspringt bij het laden */
 .kaartje{padding:16px;border-radius:26px;background:var(--paneel);box-shadow:var(--zacht);animation:op .25s ease-out}
 @keyframes op{from{transform:translateY(24px);opacity:0}}
 .knop{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px;padding:8px 14px;border:0;border-radius:16px;background:var(--licht);color:var(--op-licht);font-weight:650;text-decoration:none;text-align:center;line-height:1.2}

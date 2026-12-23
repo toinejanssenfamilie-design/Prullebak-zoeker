@@ -9,9 +9,11 @@
     hart: '<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/>', deel: '<path d="M12 15V3.500M8 7l4-4 4 4M6 11H5v9.500h14V11h-1"/>', gaan: '<path d="M20.500 3.500 3.500 10.700l7 2.800 2.800 7z"/>', volgende: '<path d="M5 12h14M13 6l6 6-6 6"/>', fout: '<path d="M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1"/>', plus: '<path d="M12 5v14M5 12h14"/>', min: '<path d="M5 12h14"/>', check: '<path d="m5 12.500 4.500 4.500L19.500 7"/>', telefoon: '<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.500 18.500h3"/>', slot: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', tandwiel: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', uit: '<path d="M13 4h7v7M20 4l-9 9M10 5H4v15h15v-6"/>', winkel: '<path d="M4 9.500h16L18.500 4h-13zM5.500 9.500V20h13V9.500M10 20v-5h4v5"/>'
   };
   const PARSER = new DOMParser();
+  const ICONS = new Map();   // elk icoon een keer lezen, daarna kopieren
   function ic(name) {
+    if (ICONS.has(name)) return ICONS.get(name).cloneNode(true);
     const svg = PARSER.parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>`, 'image/svg+xml').documentElement;
-    const s = document.createElement('span'); s.className = 'i'; s.append(document.importNode(svg, true)); return s;
+    const s = document.createElement('span'); s.className = 'i'; s.append(document.importNode(svg, true)); if (P[name]) ICONS.set(name, s); return s.cloneNode(true);
   }
   // Tekst van buiten komt altijd als tekst op het scherm, nooit als code.
   function el(tag, props = {}, ...kids) {
@@ -57,7 +59,18 @@
   const fits = (b, f = filter) => f === 'hond' ? b.dog : f === 'alles' || (b.types.includes(f) && !(f === 'straat' && b.dog));
   const walk = m => { const min = Math.max(1, Math.round(m * 1.3 / 80)); return `± ${min} min lopen`; };
   const inArea = p => p.lat > AREA.south && p.lat < AREA.north && p.lon > AREA.west && p.lon < AREA.east;
-  const nearest = (p, f, n) => bins.filter(b => fits(b, f) && (f === 'hond' || !b.dog) && !b.restricted).map(b => ({ b, d: PB.distance(p, b) })).sort((x, y) => x.d - y.d).slice(0, n);
+  // Houdt alleen de n dichtste bij. Vlak rekenen is binnen dit gebied precies genoeg om te vergelijken.
+  function nearest(p, f, n) {
+    const rad = Math.PI / 180, kx = Math.cos(p.lat * rad), ky = Math.sin(p.lat * rad) * rad / 2, best = [];
+    for (const b of bins) {
+      if (b.restricted || (b.dog && f !== 'hond') || !fits(b, f)) continue;
+      const y = b.lat - p.lat, x = (b.lon - p.lon) * (kx - ky * y), s = x * x + y * y;
+      if (best.length === n && s >= best[n - 1].s) continue;
+      let i = best.length; while (i && best[i - 1].s > s) i--;
+      best.splice(i, 0, { b, s }); if (best.length > n) best.pop();
+    }
+    return best.map(({ b }) => ({ b, d: PB.distance(p, b) })).sort((x, y) => x.d - y.d);
+  }
 
   // ---------- uitbreidingen (zie UITBREIDEN.md) ----------
   const hooks = {}, moreParts = [], cardParts = []; let page = null;
@@ -156,7 +169,7 @@
     }
     meRing.setLatLng(at).setRadius(p.acc);
     const a = meMark.getLatLng(), t0 = performance.now(), far = a.distanceTo(at);
-    if (far < .3 || far > 150 || PBKaart.rustig() || document.hidden) meMark.setLatLng(at);
+    if (far < .3 || far > 150 || guiding || tab !== 'kaart' || PBKaart.rustig() || document.hidden) meMark.setLatLng(at);
     else requestAnimationFrame(function step(t) {
       if (no !== glideNo) return; const k = Math.min(1, Math.max(0, (t - t0) / 800)), e = 1 - (1 - k) ** 3;
       meMark.setLatLng([a.lat + (at.lat - a.lat) * e, a.lng + (at.lng - a.lng) * e]); if (k < 1) requestAnimationFrame(step);
@@ -164,10 +177,10 @@
     drawCone();
   }
   // Lichtbundel in de kijkrichting. Alleen als het kompas of de gps een richting geeft.
-  let coneTurn = 0, coneWait = false;
+  let coneTurn = 0, coneWait = false, coneFor;
   function drawCone() {
     coneWait = false; const c = meMark?.getElement()?.querySelector('.kijkt'); if (!c) return;
-    c.hidden = !heading; if (!heading) return;
+    if (coneFor === heading || guiding) return; coneFor = heading; c.hidden = !heading; if (!heading) return;
     coneTurn += ((heading.deg - coneTurn) % 360 + 540) % 360 - 180; c.style.transform = `rotate(${coneTurn}deg)`;
   }
   for (const n of ['deviceorientation', 'deviceorientationabsolute']) addEventListener(n, () => { if (!coneWait && meMark) { coneWait = true; requestAnimationFrame(drawCone); } });
@@ -260,10 +273,13 @@
     me = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
     if (heading == null || heading.gps) heading = p.coords.speed > .7 && p.coords.heading != null && !isNaN(p.coords.heading) ? { deg: p.coords.heading, gps: true } : null;
     drawMe(me);
-    if (chosen) { drawLine(); $('card').querySelector('.meet')?.replaceWith(meet(chosen)); }
+    if (chosen && !guiding) freshen();
     if (guiding) updateGuide();
     emit('place', me);
   }
+  // De afstand in het kaartje verandert alleen als er iets anders staat. Tijdens de route ligt de wijzer erover: dan hoeft het niet.
+  let met = '';
+  function freshen() { drawLine(); const now = meet(chosen), old = $('card').querySelector('.meet'), text = chosen.id + now.textContent; if (old && (text !== met || !old.fresh)) { met = text; now.fresh = true; old.replaceWith(now); } }
   function clearSpot() { spot = null; spotMark?.remove(); spotMark = null; $('q').value = ''; $('clear').hidden = true; hideResults(); }
 
   // Geen locatie? Dan blijft de uitleg staan, met een andere weg.
@@ -293,7 +309,7 @@
   }
 
   // ---------- wijzer ----------
-  let lock = null, compassOn = false, arrived = false, turn = 0, steer = null, told = { at: 0 };
+  let frame = 0, lock = null, compassOn = false, arrived = false, turn = 0, steer = null, told = { at: 0 };
   const SIDES = ['recht voor je', 'schuin rechts voor je', 'rechts van je', 'schuin rechts achter je', 'achter je', 'schuin links achter je', 'links van je', 'schuin links voor je'];
   let starting = false;
   async function stayAwake() { try { const l = await navigator.wakeLock?.request('screen'); if (guiding || starting) lock = l; else await l?.release(); } catch { /* mag niet */ } }
@@ -301,8 +317,10 @@
   function onCompass(e) {
     const deg = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
     if (deg == null || isNaN(deg) || deg < 0 || e.webkitCompassAccuracy < 0) return;
-    heading = { deg: (deg + (screen.orientation?.angle ?? window.orientation ?? 0)) % 360 };
-    if (guiding) updateGuide();
+    const now = (deg + (screen.orientation?.angle ?? window.orientation ?? 0)) % 360;
+    if (heading && !heading.gps && Math.abs(((now - heading.deg) % 360 + 540) % 360 - 180) < 1) return;   // trilling van minder dan 1 graad
+    heading = { deg: now };
+    if (guiding && !frame) frame = requestAnimationFrame(() => { frame = 0; if (guiding) updateGuide(); });
   }
   async function compass() {
     if (compassOn || typeof DeviceOrientationEvent === 'undefined') return;
@@ -349,7 +367,7 @@
     const words = here ? 'Je bent er. Kijk om je heen.' : !heading ? 'Loop een stukje. Dan wijst de pijl de goede kant op.' : via?.say || 'Volg de pijl. Let op het verkeer.', z = g.querySelector('.zeg');
     if (z.said !== words) { z.said = words; z.textContent = words; }   // niet vergelijken met de tekst: die kan vertaald zijn
   }
-  function stopGuide() { guiding = false; emit('guide', null); $('guide').hidden = true; $('tabs').hidden = false; layers(); $('card').querySelector('.hoofd')?.focus({ preventScroll: true }); letSleep(); }
+  function stopGuide() { guiding = false; if (chosen && me) freshen(); drawCone(); emit('guide', null); $('guide').hidden = true; $('tabs').hidden = false; layers(); $('card').querySelector('.hoofd')?.focus({ preventScroll: true }); letSleep(); }
   function thrown() {
     const b = chosen; store.log.push(Date.now()); save(); stopGuide(); home(); emit('thrown', b);
     if (document.querySelector('#xb-feest .xb-kaart')) return;   // een nieuwe badge is al feest genoeg
@@ -469,7 +487,8 @@
   const OLD = 'pb_bakken_v1', good = d => d && PB.clean(d.bins).length;
   function use(d) { sources = Array.isArray(d.sources) ? d.sources : null; bins = PB.clean(d.bins).map(PB.unpack); loadState = ''; const t = new Date(d.date); if (!isNaN(t)) dataDate = t.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }); }
   async function load() {
-    try { const r = await fetch('data/bakken.json', { cache: 'no-cache' }); if (r.ok) { const d = await r.json(); if (good(d)) return use(d); } } catch { /* geen eigen lijst */ }
+    window.PBData ||= fetch('data/bakken.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);   // meestal al begonnen in js/vroeg.js
+    const early = await window.PBData; window.PBData = null; if (good(early)) return use(early);
     let old; try { old = JSON.parse(localStorage.getItem(OLD)); } catch { /* geen opslag */ }
     if (good(old) && Math.abs(Date.now() - old.saved) < 7 * 864e5) return use(old);
     try { const d = await PB.download(1); use(d); try { localStorage.setItem(OLD, JSON.stringify({ ...d, saved: Date.now() })); } catch { /* vol */ } }
