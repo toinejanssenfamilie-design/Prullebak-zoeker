@@ -267,7 +267,7 @@
   }
 
   // ---------- wijzer ----------
-  let lock = null, compassOn = false, arrived = false, turn = 0;
+  let lock = null, compassOn = false, arrived = false, turn = 0, steer = null;
   async function stayAwake() { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* mag niet */ } }
   function onCompass(e) {
     const deg = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
@@ -296,20 +296,22 @@
       el('div', {}, el('div', { className: 'ver' }), el('p', { className: 'zeg', 'aria-live': 'polite' })),
       el('div', { className: 'knoppen' }, btn('Weggegooid!', 'check', thrown, 'hoofd'), el('div', { className: 'rij' }, link(mapsName(), 'uit', mapsUrl(b)), btn('Naar kaart', 'kaart', () => { stopGuide(); show([me, b]); }))));
     $('guide').querySelector('.rij').style.marginTop = 0;
-    $('guide').hidden = false; $('tabs').hidden = true; updateGuide();
+    $('guide').hidden = false; $('tabs').hidden = true; emit('guide', b); updateGuide();
   }
   function updateGuide() {
     const g = $('guide'), b = chosen; if (!b || !me) return;
-    const d = PB.distance(me, b), dir = PB.bearing(me, b), here = d < Math.min(15, Math.max(8, me.acc));
+    const d = PB.distance(me, b), here = d < Math.min(15, Math.max(8, me.acc));
+    let via = null; if (!here && steer) try { via = steer(me, b); } catch (e) { console.error(e); }   // uitbreiding mag een ander richtpunt geven
+    const dir = PB.bearing(me, via?.to || b);
     if (here && !arrived) navigator.vibrate?.(200);
     arrived = here; g.classList.toggle('er', here); g.classList.toggle('zonder', !heading && !here);
     const goal = (heading ? dir - heading.deg : dir); turn += ((goal - turn) % 360 + 540) % 360 - 180;   // draait altijd de korte kant op
     g.querySelector('.pijl svg').style.transform = `rotate(${turn}deg)`;
-    g.querySelector('.ver').textContent = here ? 'Hier!' : PB.formatDistance(d);
-    const say = here ? 'Je bent er. Kijk om je heen.' : !heading ? 'Loop een stukje. Dan wijst de pijl de goede kant op.' : 'Volg de pijl. Let op het verkeer.', z = g.querySelector('.zeg');
-    if (z.textContent !== say) z.textContent = say;
+    g.querySelector('.ver').textContent = here ? 'Hier!' : PB.formatDistance(via?.left ?? d);
+    const say = here ? 'Je bent er. Kijk om je heen.' : !heading ? 'Loop een stukje. Dan wijst de pijl de goede kant op.' : via?.say || 'Volg de pijl. Let op het verkeer.', z = g.querySelector('.zeg');
+    if (z.said !== say) { z.said = say; z.textContent = say; }   // niet vergelijken met de tekst: die kan vertaald zijn
   }
-  function stopGuide() { guiding = false; $('guide').hidden = true; $('tabs').hidden = false; lock?.release?.().catch(() => {}); lock = null; }
+  function stopGuide() { guiding = false; emit('guide', null); $('guide').hidden = true; $('tabs').hidden = false; lock?.release?.().catch(() => {}); lock = null; }
   function thrown() {
     const b = chosen; store.log.push(Date.now()); save(); stopGuide(); home(); emit('thrown', b);
     const n = store.log.length; toast(n === 1 ? 'Top, je eerste! 🎉' : `Goed bezig! Al ${n} keer weggegooid 🎉`);
@@ -393,18 +395,16 @@
       ...moreOf(v, true));
   }
   function viewMore(v) {
-    const now = new Date(), day = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), week = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime();
-    const n = t => store.log.filter(x => x >= t).length, ios = /iPhone|iPad/.test(navigator.userAgent);
+    const ios = /iPhone|iPad/.test(navigator.userAgent);
     const list = (title, ...rows) => [el('h3', { textContent: title }), el('ul', { className: 'lijst' }, rows)];
     v.append(el('h2', { textContent: 'Meer' }),
-      ...(store.log.length ? [el('h3', { textContent: 'Door jou weggegooid' }), el('div', { className: 'cijfers' }, [[n(day), 'vandaag'], [n(week), '7 dagen'], [store.log.length, 'totaal']].map(([a, b]) => el('div', {}, el('b', { textContent: a }), el('span', { textContent: b }))))] : []),
       ...moreOf(v, false),
       ...list('Help mee',
         action('plus', 'Er ontbreekt een bak', 'Meld het op OpenStreetMap, voor iedereen zichtbaar', () => { const c = me || { lat: map.getCenter().lat, lon: map.getCenter().lng }; open(noteUrl(c), '_blank', 'noopener'); }),
         action('deel', 'Deel deze app', 'Stuur de link naar vrienden', () => send('Vind snel een prullenbak in Haarlem:', location.origin + location.pathname))),
       ...list('App',
-        action('tandwiel', 'Instellingen', 'Kleuren en route-app', () => openPage('Instellingen', viewSettings)),
-        action('telefoon', 'Zet op je beginscherm', ios ? 'Tik in Safari op delen, dan op Zet op beginscherm' : 'Open het menu van je browser en kies App installeren', () => toast(ios ? 'Tik in Safari op de deelknop en kies Zet op beginscherm.' : 'Open het menu van je browser en kies App installeren.')),
+        action('tandwiel', 'Instellingen', 'Kleuren, taal en route-app', () => openPage('Instellingen', viewSettings)),
+        action('telefoon', 'Zet op je beginscherm', ios ? 'Tik in Safari op delen, dan op Zet op beginscherm' : 'Open het menu van je browser en kies App installeren', () => window.PBApp.installeer ? window.PBApp.installeer() : toast(ios ? 'Tik in Safari op de deelknop en kies Zet op beginscherm.' : 'Open het menu van je browser en kies App installeren.')),
         action('slot', 'Privacy', 'Wat er met je locatie gebeurt', 'privacy.html')),
       el('p', { className: 'uitleg', textContent: `${bins.length} bakken in Haarlem en omstreken, uit OpenStreetMap${dataDate ? ', bijgewerkt op ' + dataDate : ''}. Er kunnen bakken ontbreken of weg zijn.` }));
     v.lastChild.style.marginTop = '18px';
@@ -448,6 +448,7 @@
     openSettings: () => { go('meer'); openPage('Instellingen', viewSettings); },
     el, ic, tile, btn, link, round, toast, action, emit, css, openPage, closePage, render, go, home, choose, show, find, locate, nearest, typeName, walk, mapsUrl, binUrl, noteUrl, send, copy, inArea, ready, map, mapLayer, hideBins, hideLine,
     get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get heading() { return heading; }, get log() { return [...store.log]; },
+    steer(f) { steer = f; if (guiding) updateGuide(); },   // f(me, bak) => null | { to: {lat, lon}, left: meters, say: tekst }
     on(name, f) { (hooks[name] ||= []).push(f); },
     addIcon(name, svg) { P[name] ??= svg; },
     addMore(order, make) { moreParts.push({ order, make }); if (tab === 'meer') render(); },

@@ -1,10 +1,85 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy, Prullenbak Zoeker</title><link rel="stylesheet" href="tokens.css"><script src="js/thema.js"></script><link rel="stylesheet" href="style.css"></head>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Privacy, Prullenbak Zoeker</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<script src="js/thema.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<!--
+  VOOR DE MAKER: pas deze pagina aan zodra de app iets nieuws doet. Zet de zin er pas in als de functie echt online staat.
+
+  [x] CONTACT: vervang de tekst tussen [blokhaken] onder "Vragen" door een echt adres.
+  [ ] ROUTE VIA EEN ROUTEDIENST (locatie gaat dan van het toestel af). Zet bij "Je locatie":
+      "Vraag je een looproute, dan sturen we je plek en de plek van de bak naar [naam dienst]. Die dienst berekent de route en ziet ook je IP-adres. Lees het privacybeleid van [naam dienst]."
+      Haal dan bij "Kort" de zin "De app stuurt je precieze plek niet vanzelf door" weg.
+      Vraag het de gebruiker eerst, en zet de dienst in connect-src van index.html.
+  [ ] RONDJE LOPEN via een routedienst: dezelfde zin, met "je plek en alle bakken van je rondje".
+  [ ] EIGEN PLEKKEN BEWAREN (thuis, werk). Zet bij "Op je toestel":
+      "De plekken die je zelf bewaart, zoals thuis. Wie je telefoon kan openen, kan ze zien."
+      Haal dan bij "Je locatie" de zin "De app bewaart je locatie niet" weg.
+  [ ] BADGES, DOELEN OF RONDJES: "Je badges en rondjes staan alleen op je toestel."
+      Wordt de gelopen weg bewaard? Schrijf dat er dan bij.
+  [ ] STEM DIE VOORLEEST: "Je telefoon leest de tekst voor. Soms gebruikt je telefoon daarvoor een dienst van Apple of Google."
+  [ ] PRATEN TEGEN DE APP: "Je stem kan naar Apple of Google gaan om er tekst van te maken."
+  [ ] MELDEN BIJ DE GEMEENTE: "Je melding gaat naar [gemeente]. Daarin staan de plek van de bak en wat je zelf invult."
+  [ ] FOTO'S: "In een foto kan de plek en tijd verborgen zitten." Haal die gegevens er liefst eerst uit.
+  [ ] ANDERE KAART, LUCHTFOTO OF WEER: noem de dienst bij "Andere diensten" en zeg wat die ziet.
+  [ ] ACCOUNTS, EEN DATABASE OF BEZOEKCIJFERS: deze pagina klopt dan niet meer. Schrijf haar opnieuw en vraag hulp aan iemand die de privacywet (AVG) kent.
+  [ ] Pas onderaan de datum aan.
+-->
 <body class="tekst"><article>
 <p><a href="./">Terug naar de kaart</a></p>
 <h1>Privacy</h1>
-<h2>Je locatie</h2><p>De website vraagt pas om je locatie als je daarop tikt. We gebruiken die alleen op je eigen toestel om de dichtstbijzijnde bak te vinden. We slaan je locatie niet op en sturen haar niet naar onszelf.</p>
-<h2>Andere diensten</h2><p>Deze website staat bij GitHub. De kaart komt van OpenFreeMap (via Cloudflare). Werkt die niet, dan komen de kaartbeelden van OpenStreetMap. Als onze eigen lijst ontbreekt, haalt je browser de bakken op bij een openbare OpenStreetMap-server. Deze diensten zien je IP-adres, en de kaartdienst ziet welk stuk kaart je bekijkt.</p>
-<p>Zoek je op een straat, dan gaat je zoektekst naar PDOK, een dienst van de overheid. Open je de route in Apple Kaarten of Google Maps, dan geldt het privacybeleid van dat bedrijf.</p>
-<h2>Opslag op je toestel</h2><p>Je bewaarde bakken, je telling en je instellingen staan alleen op je eigen toestel. De app zelf en de lijst met bakken worden daar ook bewaard, zodat alles sneller laadt. Er zijn geen accounts, geen advertenties en geen volgcookies.</p>
-</article></body></html>
+
+<h2>Kort</h2>
+<ul>
+<li>Geen account, geen advertenties, geen volgcookies.</li>
+<li>De maker van deze app krijgt je locatie niet.</li>
+<li>De app stuurt je precieze plek niet vanzelf door. Andere diensten zien soms wel ongeveer waar je kijkt. Hieronder lees je welke.</li>
+</ul>
+
+<h2>Je locatie</h2>
+<p>De eerste keer vraagt je telefoon of de app je locatie mag gebruiken. Dat gebeurt pas als je op een knop tikt die je plek nodig heeft. Gaf je al toestemming? Dan kan de app je plek meteen zoeken als je hem opent.</p>
+<p>De app rekent op je toestel uit welke bak dichtbij is. Je plek wordt bijgewerkt zolang de app in beeld is. De app bewaart je locatie niet. Ook het kompas werkt alleen op je toestel.</p>
+<p>Je kunt de toestemming weer uitzetten bij de instellingen van je telefoon of browser. Zoeken op straat werkt dan nog steeds.</p>
+
+<h2>Andere diensten</h2>
+<p>Elke dienst waar de app iets ophaalt, ziet je IP-adres. Dat is het internetadres van je verbinding.</p>
+<ul>
+<li><b>GitHub</b> zet deze website online. GitHub bewaart IP-adressen van bezoekers voor de veiligheid. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Privacy bij GitHub</a></li>
+<li><b>OpenStreetMap</b> levert de kaart. Het ziet welk stuk kaart je bekijkt. Staat de kaart op jouw plek, dan is dat dus ongeveer waar je bent. <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">Privacy bij OpenStreetMap</a></li>
+<li><b>PDOK</b>, van de overheid, zoekt straten. Het krijgt wat je in de zoekbalk typt, ook terwijl je typt.</li>
+<li><b>Servers met gegevens van OpenStreetMap</b> (overpass-api.de, ovp.dresel.systems en overpass.private.coffee) gebruikt de app alleen als onze eigen lijst met bakken niet werkt. We vragen dan alle bakken in het hele gebied op. Je plek sturen we niet mee.</li>
+</ul>
+
+<h2>Als je zelf iets opent of deelt</h2>
+<ul>
+<li><b>Kaarten:</b> Apple Kaarten of Google Maps krijgt de plek van de bak. Daarna gelden de regels van Apple of Google.</li>
+<li><b>Delen:</b> in de link staat welke bak het is, niet waar jij bent. Wie de link krijgt, kan wel denken dat je daar in de buurt was.</li>
+<li><b>Ontbreekt er een bak?</b> Dan opent OpenStreetMap op jouw precieze plek, als de app die weet. Je kunt de plek daar nog verschuiven. Plaats je een notitie, dan kan iedereen de tekst en de plek zien. Zet er dus geen naam of telefoonnummer in.</li>
+<li><b>Bak is weg:</b> dit werkt hetzelfde, maar dan met de plek van de bak.</li>
+</ul>
+
+<h2>Op je toestel</h2>
+<p>Dit staat alleen in de browser op je eigen toestel:</p>
+<ul>
+<li>de bakken die je bewaart;</li>
+<li>de tijden waarop je op Weggegooid tikte;</li>
+<li>je keuze voor kleuren en kaarten-app;</li>
+<li>de app zelf en de lijst met bakken, zodat alles sneller opent.</li>
+</ul>
+<p>Alles wissen? Verwijder de gegevens van deze website in de instellingen van je browser. Wij kunnen dit niet zien en ook niet voor je terughalen.</p>
+
+<h2>Vragen</h2>
+<p>Mail naar <a href="mailto:toinejanssenfamilie@gmail.com">toinejanssenfamilie@gmail.com</a>.</p>
+<p>Heb je een klacht over privacy? Dan kun je ook naar de <a href="https://www.autoriteitpersoonsgegevens.nl/" target="_blank" rel="noopener">Autoriteit Persoonsgegevens</a>.</p>
+
+<p>Deze pagina legt uit wat de app doet. Het is geen juridisch advies. Bijgewerkt op 23 december 2026.</p>
+</article></body>
+</html>
