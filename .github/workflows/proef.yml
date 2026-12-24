@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q playwright && python3 -m playwright install --with-deps webkit chromium
-      - run: mkdir -p uit && python3 fotos.py
+      - run: mkdir -p uit && sudo apt-get install -y -q fonts-inter >/dev/null && python3 fotos.py
       - run: |
           git config user.name proef; git config user.email proef@users.noreply.github.com
           git checkout --orphan kaart-fotos; git rm -rfq --cached . ; git add -f uit; git commit -qm uitkomst; git push -f origin kaart-fotos
