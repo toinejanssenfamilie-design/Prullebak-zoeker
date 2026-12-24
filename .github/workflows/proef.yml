@@ -1,0 +1,14 @@
+name: Schermfoto's
+on: { push: { branches: [bronnen-proef] } }
+permissions: { contents: write }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright && python3 -m playwright install --with-deps webkit chromium
+      - run: mkdir -p uit && python3 fotos.py
+      - run: |
+          git config user.name proef; git config user.email proef@users.noreply.github.com
+          git checkout --orphan kaart-fotos; git rm -rfq --cached . ; git add -f uit; git commit -qm uitkomst; git push -f origin kaart-fotos
