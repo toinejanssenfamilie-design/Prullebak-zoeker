@@ -700,6 +700,24 @@ def instellingen_werken(t):
     t.gelijk([bew(k) for k in ('tempo', 'soort', 'prive', 'liever', 'groepjes', 'feest', 'beweging')], ['gewoon', 'straat', 'aan', 'aan', 'aan', 'aan', 'gewoon'], 'terugzetten'); t.gelijk(p.evaluate(loop), gewoon, 'loopsnelheid na terugzetten'); t.gelijk(schakelaar(p, 'Bakken voor bewoners').get_attribute('aria-checked'), 'true', 'scherm na terugzetten')
 
 
+@proef
+def iphone_laag(t):
+    """iphone/laag.js met een nagemaakte iPhone: locatie, delen, trillen en scherm aan lopen via de app, de rest van de app merkt er niets van."""
+    laag = (Path(__file__).parent.parent / 'iphone/laag.js').read_text(); t.zeg("LIVE = 'https://toinejanssenfamilie-design.github.io/Prullebak-zoeker/'" in laag, 'adres van de gegevens')
+    nep = """(() => { const o = window.__app = { roep: [], cb: null, geo: true, share: null }, plek = () => ({ timestamp: Date.now(), coords: { latitude: %s, longitude: %s, accuracy: 6 } });
+      const nee = c => Promise.reject(Object.assign(new Error('Location permission request was denied.'), { code: c }));
+      window.Capacitor = { nativePromise: (p, m, x) => { o.roep.push(p + '.' + m); if (m === 'getCurrentPosition') return o.geo ? Promise.resolve(plek()) : nee('OS-PLUG-GLOC-0003'); if (m === 'share') { o.share = x; return Promise.resolve({}); } if (m === 'clearWatch') o.gestopt = x.id; return Promise.resolve({}); },
+        nativeCallback: (p, m, x, cb) => { o.roep.push(p + '.' + m); o.cb = cb; setTimeout(() => cb(plek()), 50); return '77'; } }; })();""" % tuple(THUIS[:2])
+    p = t.open(geo=None, init=nep + 'new MutationObserver((_, m) => { if (!document.documentElement) return; m.disconnect();' + laag.replace("'https://toinejanssenfamilie-design.github.io/Prullebak-zoeker/'", "location.origin + '/'") + '}).observe(document, { childList: true });')
+    p.evaluate('PBApp.ready'); t.zeg(p.evaluate('PBIphone && navigator.standalone'), 'laag niet actief'); knop(p, 'dichtst', kaartje(p)).click(); t.wacht(p, 'PBApp.chosen && PBApp.me', 'geen bak via de locatie van de app')
+    knop(p, 'start', kaartje(p)).click(); t.wacht(p, "__app.roep.includes('KeepAwake.keepAwake') && __app.roep.includes('Geolocation.watchPosition')", 'scherm blijft niet aan of plek wordt niet gevolgd'); knop(p, 'stop', gids(p)).click(); t.wacht(p, "__app.roep.includes('KeepAwake.allowSleep')", 'scherm blijft voor altijd aan')
+    p.evaluate("navigator.vibrate(200)"); t.zeg(p.evaluate("__app.roep.includes('Haptics.notification')"), 'trilt niet')
+    p.evaluate("navigator.share({ text: 'x', url: 'capacitor://localhost/#bak=node/1' })"); t.gelijk(p.evaluate('__app.share.url'), p.evaluate("location.origin + '/#bak=node/1'"), 'gedeelde link')
+    p.evaluate("(() => { const i = navigator.geolocation.watchPosition(() => {}); navigator.geolocation.clearWatch(i); })()"); t.wacht(p, "__app.gestopt === '77'", 'volgen stopt niet')
+    tab(p, 'Meer'); knop(p, 'instellingen', p.locator('#view')).click(); tekst = p.locator('#view').inner_text(); t.zeg('snelknop' not in tekst.lower() and 'Controleer op updates' not in tekst and 'App herstellen' not in tekst, 'website-knoppen in de app'); t.keur(p, 'instellingen in de app')
+    p.evaluate("__app.geo = false"); t.gelijk(p.evaluate("new Promise(k => navigator.geolocation.getCurrentPosition(() => k(0), e => k(e.code)))"), 1, 'geweigerde locatie')
+
+
 # ---------- afspraken voor uitbreidingen ----------
 @proef
 def pbapp_afspraken(t):

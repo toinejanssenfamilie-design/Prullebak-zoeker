@@ -58,3 +58,9 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - Kaart: valt hij terug op de reservekaart, dan probeert hij later weer de vloeiende (`_opnieuw` in `kaart.js`). Scripts laden met `defer`.
 - Proeven: `python3 tests/run.py` (69), `node database/test.mjs` (63), `node scripts/test-bakken.mjs`. Accounts zijn daar getest met een nagemaakte server.
 - Open: testen op een echte iPhone. Tijdelijke takken `kaart-proef`, `kaart-fotos` en `bronnen-proef` op GitHub mogen weg.
+
+## iPhone-app (24 december 2026)
+- Map `iphone/`: Capacitor 9 met de website ingebouwd. `laag.js` geeft locatie, trillen, delen en 'scherm blijft aan' door aan de iPhone; `maak.mjs` maakt `www/`. Uitleg voor Toine: `iphone/LEESMIJ.md`.
+- Bakken en toiletten komen van de live website, dus nieuwe gegevens hebben geen nieuwe app nodig. Nieuwe knoppen of schermen wel.
+- De accountserver laat naast de website ook `capacitor://localhost` toe. Naam van de app nu bewust `nl.binloo.proef` (gratis Apple-account, 7 dagen geldig).
+- De tijdelijke tak `iphone-proef` bouwt de app op een Mac van GitHub en klikt erdoorheen.
