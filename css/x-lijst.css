@@ -1,0 +1,18 @@
+/* Lijsten: Dichtbij, Afvalhulp en de plakkende hoofdknop bij Toevoegen */
+.xl-skelet{animation:xl-op .2s .12s backwards}
+.xl-skelet i,.xl-skelet b,.xl-skelet small{flex:none;border-radius:6px;background:var(--lijn);animation:xl-puls .9s ease-in-out infinite alternate}
+.xl-skelet i{width:36px;height:36px;border-radius:10px}.xl-skelet .item b{width:46%;height:14px;margin-bottom:8px}.xl-skelet .item small{width:62%;height:11px}
+.xl-skelet .item+.item{background:linear-gradient(var(--lijn),var(--lijn)) 64px 0/100% 1px no-repeat}
+@keyframes xl-op{from{opacity:0}}@keyframes xl-puls{to{opacity:.45}}
+.xl-los{margin-top:8px}
+.xl-wis{display:grid;place-items:center;flex:none;width:44px;height:44px;margin-right:-12px;border:0;border-radius:50%;background:none;color:var(--grijs)}.xl-wis .i,.xl-wis svg{width:20px;height:20px}
+.veld input[type=search]{-webkit-appearance:none;appearance:none}.veld input[type=search]::-webkit-search-cancel-button{display:none}
+/* de hoofdknop blijft in beeld, ook als de pagina langer is dan het scherm */
+.xl-vast{position:sticky;bottom:-28px;   /* de ruimte onderaan .view telt mee */
+  z-index:2;margin-inline:-16px;padding:16px 16px 12px;background:linear-gradient(#0000,var(--grond) 14px)}
+@media(min-width:632px){.view>.xl-vast{margin-inline:auto;padding-inline:0}}
+/* klein grut */
+.plek-keuze button>.i{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:var(--licht);color:var(--op-licht)}.plek-keuze button>.i svg{width:22px;height:22px}
+.rondje .keuze{grid-template-columns:repeat(3,1fr)}
+.xb-leeg b{display:block;margin-bottom:4px;font-size:var(--t4);font-weight:600;color:var(--inkt)}
+.view>.lijst+.uitleg{margin-top:12px}

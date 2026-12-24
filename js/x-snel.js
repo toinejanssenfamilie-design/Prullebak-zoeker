@@ -80,7 +80,7 @@
     d.v.mislukt = 0; d.save(); location.replace(basis + '?opnieuw=' + Date.now());
   }
   function herstelPagina(v) {
-    v.append(el('div', { className: 'snelvak' }, el('p', { textContent: 'Werkt de app raar? Dan halen we alles opnieuw op van internet.' }), el('p', { textContent: 'Je bewaarde bakken, je teller en je instellingen blijven staan.' }), btn('Herstel nu', 'ververs', herstel, 'hoofd')));
+    v.append(el('div', { className: 'snelvak' }, el('p', { textContent: 'Werkt iets niet? Dan halen we alles opnieuw op van internet.' }), el('p', { textContent: 'Je bewaarde bakken, je teller en je instellingen blijven staan.' }), btn('Herstel nu', 'ververs', herstel, 'hoofd')));
   }
 
   // ---------- acties in de link: ?doe=zoek ----------
@@ -118,14 +118,14 @@
   // ---------- Meer ----------
   A.addMore(95, () => {
     const kop = el('b', { textContent: 'Zonder internet' }), sub = el('small', { textContent: 'Even kijken…' });
-    versie().then(x => { sub.textContent = x ? `Klaar voor gebruik, behalve de kaartbeelden. Versie ${x.slice(0, 6)}` : 'Nog niet klaar. Open de app nog eens met internet.'; });
-    return [el('h3', { textContent: 'Snel en zonder internet' }), el('ul', { className: 'lijst' },
-      action('bliksem', 'Maak een snelknop', 'Zoek met één tik vanaf je beginscherm', () => A.openPage('Snelknop', snelPagina)),
+    versie().then(x => { sub.textContent = x ? 'Werkt ook offline, behalve de kaart' : 'Nog niet klaar. Open de app nog eens met internet.'; });
+    return el('ul', { className: 'lijst' },
+      action('bliksem', 'Maak een snelknop', 'Zoek met één tik', () => A.openPage('Snelknop', snelPagina)),
       el('li', { className: 'item' }, el('span', { className: 'bol' }, A.ic('wolkuit')), el('span', { className: 't' }, kop, sub)),
-      action('ververs', 'Zoek een nieuwe versie', 'Dit gaat ook vanzelf', async () => {
-        toast('Even kijken…'); if (!await zoekNieuw()) return toast('Kijken lukt nu niet. Heb je internet?');
+      action('ververs', 'Controleer op updates', 'Gebeurt ook automatisch', async () => {
+        toast('Even kijken…'); if (!await zoekNieuw()) return toast('Controleren lukt nu niet. Controleer je internet.');
         if (reg?.waiting || wacht) { toast('Nieuwe versie klaar.'); A.go('kaart'); } else toast(reg?.installing ? 'Er komt een nieuwe versie aan.' : 'Je hebt de nieuwste versie.');
       }),
-      action('fout', 'App herstellen', 'Als de app raar doet', () => A.openPage('App herstellen', herstelPagina)))];
+      action('fout', 'App herstellen', 'Als iets niet werkt', () => A.openPage('App herstellen', herstelPagina)));
   });
 })();

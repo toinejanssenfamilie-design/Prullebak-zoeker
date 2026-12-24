@@ -2,7 +2,7 @@
 // Alles wordt op het toestel berekend: rechte lijnen x straatfactor. Tijden zijn dus schattingen.
 (function (root) {
   'use strict';
-  const STREET = 1.3, SPEED = 70, STOP = 1;               // straatfactor; rustig lopen in m/min; minuten per bak
+  const STREET = 1.3, STOP = 1; let SPEED = 70;               // straatfactor; rustig lopen in m/min; minuten per bak
   const COUNT = { 15: [3, 5], 30: [5, 8], 60: [9, 13] };  // aantal bakken per rondje
   const NEAR = 60;                                        // bakken dichter bij elkaar tellen als dezelfde plek
 
@@ -79,6 +79,7 @@
 
   // ---------- scherm ----------
   const A = root.PBApp; if (!A) return;
+  const tempo = () => { SPEED = 70 * A.tempo; }; tempo(); A.on('tempo', tempo);   // loopsnelheid uit Instellingen
   const { el, btn, round, ic } = A, $ = id => document.getElementById(id);
   A.addIcon('rondje', '<path d="M19.500 9A8 8 0 1 0 20 13M20 4v5h-5"/>'); A.addIcon('min', '<path d="M5 12h14"/>');
   A.addIcon('hand', '<path d="M7.500 12V6.500a1.500 1.500 0 0 1 3 0V11 4.500a1.500 1.500 0 0 1 3 0V11 6a1.500 1.500 0 0 1 3 0v8.500a6 6 0 0 1-6 6c-2.500 0-3.800-1.200-5-3.200L3.600 13.800a1.500 1.500 0 0 1 2.600-1.500l1.300 1.700"/>');
@@ -149,7 +150,7 @@
       const p = A.from?.name ? A.from : await A.locate(); await A.ready;
       if (!A.inArea(p)) return A.toast('Je bent buiten Nederland. Zoek op de kaart eerst een straat.');
       await PBLijst.need(PBLijst.within(p, 4000));
-      if (!A.bins.length) return A.toast('Er zijn geen bakken geladen. Heb je internet?');
+      if (!A.bins.length) return A.toast('Er zijn geen bakken geladen. Controleer je internet.');
       await new Promise(ok => setTimeout(ok, 30));   // laat eerst de knoptekst zien
       options = plan(p, A.nearest(p, 'straat', 1500).map(x => x.b), v.goal); pickNo = 0;
       if (!options.length) return A.toast('Hier staan te weinig prullenbakken voor een rondje. Kies meer tijd of een andere plek.');
@@ -176,12 +177,12 @@
       if (t.min < run.goal * .8) box.append(text('p', `Hier staan weinig bakken. Dit rondje is korter dan ${run.goal} minuten.`, 'let'));
       else if (t.min > run.goal * 1.2) box.append(text('p', `De bakken staan hier ver uit elkaar. Dit rondje duurt langer dan ${run.goal} minuten.`, 'let'));
       box.append(btn('Start rondje', 'gaan', () => { begin(); A.render(); $('view').scrollTop = 0; }, 'hoofd'),
-        el('div', { className: 'rij' }, btn('Bekijk kaart', 'kaart', toMap), options.length > 1 ? btn('Ander rondje', 'rondje', () => { pickNo = (pickNo + 1) % options.length; use(run.start, run.goal); again(); }) : btn('Andere tijd', 'terug', drop)));
+        el('div', { className: 'rij' }, btn('Op de kaart', 'kaart', toMap), options.length > 1 ? btn('Ander rondje', 'rondje', () => { pickNo = (pickNo + 1) % options.length; use(run.start, run.goal); again(); }) : btn('Andere tijd', 'terug', drop)));
     } else {
       box.append(text('p', `${h} van ${run.stops.length} stops gehad`, 'rondje-stand'), el('progress', { max: run.stops.length, value: h, 'aria-label': 'Voortgang' }), counter());
       if (next) box.append(el('div', { className: 'rondje-nu' }, text('h3', `Nu: stop ${number(next)}`), btn(`Loop naar stop ${number(next)}`, 'gaan', () => walkTo(next), 'hoofd'),
         el('div', { className: 'rij' }, btn('Klaar', 'check', () => { mark(next, 'done'); again(); }), btn('Overslaan', 'volgende', () => { mark(next, 'skip'); again(); }))));
-      else box.append(el('div', { className: 'rondje-nu' }, text('h3', 'Alle stops gehad!'), btn('Rondje afronden', 'check', finish, 'hoofd'), run.start ? el('div', { className: 'rij een' }, A.link('Loop terug naar start', 'kaart', A.mapsUrl(run.start))) : text('p', 'Loop nu terug naar waar je begon.', 'uitleg na')));
+      else box.append(el('div', { className: 'rondje-nu' }, text('h3', 'Alle stops gehad'), btn('Rondje afronden', 'check', finish, 'hoofd'), run.start ? el('div', { className: 'rij een' }, A.link('Loop terug naar start', 'kaart', A.mapsUrl(run.start))) : text('p', 'Loop nu terug naar waar je begon.', 'uitleg na')));
       box.append(el('div', { className: 'rij een' }, btn('Bekijk op de kaart', 'kaart', toMap)));
     }
     let from = run.start;
@@ -203,7 +204,7 @@
   }
   function finished(box) {
     const s = summary, bakken = s.bins === 1 ? '1 prullenbak' : `${s.bins} prullenbakken`;
-    box.append(el('div', { className: 'rondje-klaar' }, ic('check'), text('h3', 'Goed gedaan!'), text('p', s.n ? 'De buurt is weer wat schoner.' : 'Lekker gelopen.')),
+    box.append(el('div', { className: 'rondje-klaar' }, ic('check'), text('h3', 'Goed gedaan'), text('p', s.n ? 'De buurt is weer wat schoner.' : 'Lekker gelopen.')),
       el('div', { className: 'cijfers' }, [[s.n, 'opgeraapt'], [s.bins, 'bakken'], [s.min, s.min === 1 ? 'minuut' : 'minuten']].map(([a, b]) => el('div', {}, text('b', String(a)), text('span', b)))),
       btn('Deel je rondje', 'deel', () => A.send(`Ik liep een opruimrondje: ${pieces(s.n)} afval opgeraapt, ${bakken} in ${s.min} min. Loop jij ook een rondje?`, location.origin + location.pathname), 'hoofd'),
       el('div', { className: 'rij een' }, btn('Nieuw rondje', 'rondje', () => { summary = null; A.render(); $('view').scrollTop = 0; })), text('p', 'Was nu je handen.', 'uitleg na'));

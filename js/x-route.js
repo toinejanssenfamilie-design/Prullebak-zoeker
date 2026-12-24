@@ -94,7 +94,7 @@
     return new Promise(done => {
       const d = el('dialog', { className: 'x-route-vraag', 'aria-labelledby': 'x-route-kop' },
         el('h2', { id: 'x-route-kop', textContent: 'Mag je plek naar de routedienst?' }),
-        el('p', { textContent: 'Voor een route via straten sturen we je plek en de plek van de bak naar FOSSGIS, een Duitse vereniging achter OpenStreetMap.' }),
+        el('p', { textContent: 'Voor een route via straten sturen we je plek en de plek waar je heen gaat naar FOSSGIS, een Duitse vereniging achter OpenStreetMap.' }),
         el('p', { textContent: 'Die ziet ook je IP-adres en bewaart aanvragen in een logboek. Dit gebeurt alleen als je zelf een route vraagt of op Loop hierheen tikt. Uitzetten kan bij Instellingen.' }),
         btn('Ja, maak de route', 'route', () => d.close('ja'), 'hoofd'), btn('Nee, liever niet', null, () => d.close('')));
       d.addEventListener('click', e => { if (e.target === d) d.close(''); });
@@ -106,9 +106,11 @@
   // ---------- toestand en tekenen ----------
   let active = null, state = '', group = null, asking = false;   // state: '' | bezig | aan | af | mis
   const LABEL = { '': 'Route via straten', bezig: 'Route zoeken…', af: 'Nieuwe route', mis: 'Route opnieuw proberen' };
+  // Waar het nu over gaat: het doel van de wijzer, de gekozen bak of het gekozen toilet.
+  const nu = () => A.target || A.chosen || window.PBPlekken?.gekozen || null, zelfde = (a, b) => !!a && !!b && a.id === b.id;
   function clear() {
     if (stop) { stop.signal.dropped = true; stop.abort(); stop = null; }
-    job++; active = null; state = ''; group?.remove(); group = null; A.hideLine('route', false);
+    job++; active = null; state = ''; group?.remove(); group = null; A.hideLine('route', false); window.PBPlekken?.lijn();
   }
   function drawRoute(p) {
     group?.remove(); group = A.mapLayer();
@@ -116,14 +118,14 @@
     group.line(r.pts, { color: A.css('--actie'), width: 7, edge: A.css('--paneel') });
     if (PB.distance(p, first) > 6) add([p, first], 5, '1 10');
     if (PB.distance(last, bin) > 6) add([last, bin], 5, '1 10');
-    A.hideLine('route', true);
+    A.hideLine('route', true); window.PBPlekken?.lijn();
   }
-  const mins = w => Math.max(1, Math.round(active.r.duration * w.left / active.r.total / 60));
+  const mins = w => Math.max(1, Math.round(active.r.duration * w.left / active.r.total / 60 / (A.tempo || 1)));   // ook hier jouw loopsnelheid
   function refresh() {   // kaartje en wijzer bijwerken
-    const p = A.from, b = A.chosen;
-    if (active && b && p && (state === 'aan' || state === 'af')) {
+    const p = A.from, b = nu();
+    if (active && zelfde(active.bin, b) && p && (state === 'aan' || state === 'af')) {
       const w = where(p); state = w ? 'aan' : 'af'; A.hideLine('route', !!w);
-      if (w) document.querySelector('#card .meet')?.replaceChildren(el('b', { textContent: PB.formatDistance(w.left) }), el('span', { textContent: `± ${mins(w)} min via straten` }));
+      if (w) { const m = document.querySelector(A.chosen ? '#card .meet' : '#plek-kaart .meet'), tel = m?.querySelector('.kk-tel'); m?.replaceChildren(el('b', { textContent: PB.formatDistance(w.left) }), el('span', { textContent: `± ${mins(w)} min via straten` }), ...(tel ? [tel] : [])); }
     }
     document.querySelectorAll('.x-route').forEach(host => { if (host.dataset.state !== state) fill(host); });
   }
@@ -133,15 +135,15 @@
     if (inGuide ? state === 'aan' : state === '') return host.replaceChildren();   // op het kaartje blijft het rustig: de knop staat in de wijzer
     if (state === 'aan') return host.replaceChildren(
       el('p', {}, 'Route: OSRM van FOSSGIS, © OpenStreetMap. ', el('a', { href: 'https://www.openstreetmap.org/fixthemap', target: '_blank', rel: 'noopener', textContent: 'Fout melden' })),
-      round('Route verbergen', 'kruis', () => { clear(); A.choose(A.chosen, true); }));
-    const b = btn(LABEL[state], 'route', () => start(A.chosen)); b.disabled = state === 'bezig';
+      round('Route verbergen', 'kruis', () => { clear(); if (A.chosen) A.choose(A.chosen, true); else window.PBPlekken?.opnieuw(); }));
+    const b = btn(LABEL[state], 'route', () => start(nu())); b.disabled = state === 'bezig';
     host.replaceChildren(b);
   }
   async function start(b) {
     if (!b || state === 'bezig' || asking) return;
     asking = true; let yes; try { yes = await consent(); } finally { asking = false; }
-    if (!yes || A.chosen !== b) return;
-    const before = active; clear(); const no = job; state = 'bezig'; refresh();
+    if (!yes || !zelfde(nu(), b)) return;
+    clear(); const no = job; state = 'bezig'; refresh();
     let msg = 'De route lukt nu niet. Je ziet de rechte lijn.';
     try {
       const p = A.from || await A.locate().catch(e => { msg = e.message; throw e; });
@@ -163,11 +165,12 @@
 
   // ---------- wijzer: naar de volgende bocht in plaats van recht naar de bak ----------
   function steer(me, b) {
-    if (!active || active.bin !== b) return null;
+    if (!active || !zelfde(active.bin, b)) return null;
+    const plek = !b.id || !A.chosen;
     const w = where(me);
-    if (!w) return { to: b, say: 'Je bent van de route af. De pijl wijst recht naar de bak.' };
+    if (!w) return { to: b, say: plek ? 'Je bent van de route af. De pijl wijst recht naar de plek.' : 'Je bent van de route af. De pijl wijst recht naar de bak.' };
     const next = active.r.bends.find(x => x.p.s > w.s + 8);
-    if (!next || next.end) return next && next.p.s - w.s > 20 ? { to: next.p, left: w.left, say: 'Volg de pijl. Je bent er bijna.' } : { to: b, left: w.left, say: 'Volg de pijl. De bak is vlakbij.' };
+    if (!next || next.end) return next && next.p.s - w.s > 20 ? { to: next.p, left: w.left, say: 'Volg de pijl. Je bent er bijna.' } : { to: b, left: w.left, say: plek ? 'Volg de pijl. De plek is vlakbij.' : 'Volg de pijl. De bak is vlakbij.' };
     const name = next.name ? ': ' + next.name : '', near = next.p.s - w.s < 25;
     return { to: next.p, left: w.left, say: next.side ? (near ? `Nu ${next.side}${name}.` : `Loop tot de bocht. Dan ${next.side}${name}.`) : 'Volg de pijl. Let op het verkeer.' };
   }
@@ -176,16 +179,20 @@
     A.on('guide', b => {
       if (!b) return;
       const host = el('div', { className: 'x-route in-wijzer' }); document.querySelector('#guide .knoppen')?.before(host);
-      const usable = active && active.bin === b && where(A.me);
+      const usable = active && zelfde(active.bin, b) && where(A.me);
       if (!usable && state !== 'bezig') { if (active) clear(); if (mem.v.ok && PB.distance(A.me, b) > OFF) start(b); }
       refresh(); if (!host.childNodes.length) fill(host);
     });
   }
 
   // ---------- aansluiten op de app ----------
-  A.addCard(20, b => { const host = el('div', { className: 'x-route' }); if ((active && active.bin !== b) || (!active && state && last !== b)) clear(); last = b; fill(host); return host; });
+  const vak = b => { const host = el('div', { className: 'x-route' }); if ((active && !zelfde(active.bin, b)) || (!active && state && !zelfde(last, b))) clear(); last = b; fill(host); return host; };
+  A.addCard(20, vak);
+  window.PBRoute = { vak, ververs: refresh, get aan() { return state === 'aan'; } };
   let last = null;
   A.on('choose', refresh); A.on('place', refresh);
-  new MutationObserver(() => { if (!A.chosen && (active || state)) clear(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  A.addMore(85, () => mem.v.ok && [el('h3', { textContent: 'Looproute' }), el('ul', { className: 'lijst' }, A.action('route', 'Route via straten staat aan', 'Je plek gaat dan naar FOSSGIS. Tik om uit te zetten.', () => { mem.v.ok = false; mem.save(); cache.clear(); clear(); A.render(); A.toast('Uitgezet. We vragen het eerst opnieuw.'); }))]);
+  new MutationObserver(() => { if (!nu() && (active || state)) clear(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  const uitzetten = () => { mem.v.ok = false; mem.save(); cache.clear(); clear(); };
+  A.addMore(85, () => A.schakelrij('Route via straten', 'Je locatie gaat dan naar FOSSGIS, een routedienst', mem.v.ok, aan => aan ? consent() : uitzetten()));
+  A.on('reset', uitzetten);
 })();

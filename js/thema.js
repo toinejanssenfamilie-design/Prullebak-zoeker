@@ -1,2 +1,2 @@
-// Zet het gekozen thema voordat de pagina getekend wordt.
-try { const t = JSON.parse(localStorage.getItem('pb_v2') || '{}').theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch { /* geen opslag */ }
+// Zet het gekozen thema en 'Minder beweging' voordat de pagina getekend wordt.
+try { const o = JSON.parse(localStorage.getItem('pb_v2') || '{}'), h = document.documentElement; if (o.theme === 'light' || o.theme === 'dark') h.dataset.theme = o.theme; if (o.beweging === 'minder') h.setAttribute('data-rustig', ''); } catch { /* geen opslag */ }

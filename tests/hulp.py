@@ -129,11 +129,13 @@ class Server:
                     a = int(m[1]); z = min(int(m[2] or len(d) - 1), len(d) - 1)
                     return s.stuur(206, d[a:z + 1], soort, {'Content-Range': f'bytes {a}-{z}/{len(d)}'})
                 s.stuur(200, d, soort, {'Accept-Ranges': 'bytes'})
+            do_HEAD = do_GET   # js/x-snel.js kijkt zo of er weer internet is
             def stuur(s, code, d, soort='text/plain', extra={}):
                 try:
                     s.send_response(code); s.send_header('Content-Type', soort); s.send_header('Content-Length', str(len(d)))
                     for k, v in extra.items(): s.send_header(k, v)
-                    s.end_headers(); s.wfile.write(d)
+                    s.end_headers()
+                    if s.command != 'HEAD': s.wfile.write(d)
                 except (BrokenPipeError, ConnectionResetError): pass
         class S(http.server.ThreadingHTTPServer):
             daemon_threads = True
@@ -172,6 +174,7 @@ class Proef:
     bekend_scherm, oud = [], set()
     def __init__(self, browser, server, naam):
         self.b, self.server, self.naam, self.fouten, self.ctx, self.paginas, self.mag = browser, server, naam, [], [], [], []
+        self.mens = {'spots': [], 'votes': {}, 'vragen': [], 'fout': None}   # de nepdatabase; een proef mag hem vooraf vullen
         self.vast = []          # vastgehouden aanvragen (volgorde bepaalt de test)
         self.gemeld, self.let_op, self.gekeurd = set(), [], 0
 
@@ -196,7 +199,6 @@ class Proef:
         if opslag: c.add_init_script(f"try {{ if (!sessionStorage.getItem('__o')) {{ sessionStorage.setItem('__o', 1); for (const [k, v] of Object.entries({json.dumps(opslag)})) localStorage.setItem(k, v); }} }} catch {{}}")
         if init: c.add_init_script(init)
         p = c.new_page(); p.pb = dict(w=w, h=h, boven=0, onder=0, naam=f'{w}x{h}' + (' donker' if donker else ''))
-        self.mens = getattr(self, 'mens', None) or {'spots': [], 'votes': {}, 'vragen': [], 'fout': None}
         eigen = {'data': data, 'pdok': pdok, 'tegels': tegels}; p.nep = eigen
 
         def antwoord(r, x, vorm=lambda x: x):
@@ -219,6 +221,7 @@ class Proef:
                 if 'supabase' in d.hostname:
                     if r.request.method == 'OPTIONS': return r.fulfill(status=204, headers={**CORS, 'Access-Control-Allow-Headers': '*'})
                     if '/auth/v1/' in d.path: return self.nepinlog(r, d)
+                    if d.path == '/functions/v1/account': return self.nepaccount(r, json.loads(r.request.post_data))
                     return self.nepbank(r, d.path.rsplit('/', 1)[-1], json.loads(r.request.post_data or '{}'))
                 if d.hostname == 'api.pdok.nl':
                     p.vraag = parse_qs(d.query).get('q', [''])[0]
@@ -247,9 +250,33 @@ class Proef:
         if d.path.endswith('/authorize'): m['pkce'] = q['code_challenge'][0]; return r.fulfill(status=302, headers={'Location': q['redirect_to'][0] + ('?error=access_denied' if m.get('weiger') else '?code=abc')})
         if d.path.endswith('/token'):
             b = json.loads(r.request.post_data)
+            if q.get('grant_type') == ['password']:
+                naam = b['email'].removesuffix('@gebruiker.binloo.invalid'); n = m.get('namen', {}).get(naam)
+                if not n or n['ww'] != b['password']: return r.fulfill(status=400, json={'error_code': 'invalid_credentials'}, headers=CORS)
+                return r.fulfill(json={'access_token': 'sleutel', 'refresh_token': 'verder', 'expires_in': 3600, 'user': {'id': 'n-' + naam, 'email': b['email'], 'user_metadata': {}}}, headers=CORS)
             if 'auth_code' in b and base64.urlsafe_b64encode(hashlib.sha256(b['code_verifier'].encode()).digest()).rstrip(b'=').decode() != m['pkce']: return r.fulfill(status=400, json={}, headers=CORS)
             return r.fulfill(json={'access_token': 'sleutel', 'refresh_token': 'verder', 'expires_in': 3600, 'user': {'id': 'u1', 'email': 'test@voorbeeld.nl', 'user_metadata': {'full_name': 'Test Persoon'}}}, headers=CORS)
         return r.fulfill(status=204, headers=CORS)
+    def nepaccount(self, r, b):
+        """Doet supabase/functions/account na, zonder limieten. mens['dienst'] = False: de dienst staat nog niet aan. mens['zondercode']: de code komt niet aan."""
+        m = self.mens; namen = m.setdefault('namen', {}); m['dienstvragen'] = m.get('dienstvragen', []) + [b['actie']]
+        if not m.get('dienst', True): return r.fulfill(status=404, json={'code': 'NOT_FOUND'}, headers=CORS)
+        mis = lambda c, s=400: r.fulfill(status=s, json={'fout': c}, headers=CORS); actie, naam = b['actie'], str(b.get('naam', '')).strip().lower(); m['teller'] = m.get('teller', 0) + 1
+        code = f'AB2CD-EF3GH-JK4MN-{m["teller"]:05d}'; geef = lambda: r.fulfill(json={'naam': naam, 'code': None if m.get('zondercode') else code}, headers=CORS)
+        if actie == 'maak':
+            if naam in namen: return mis('NAAM_BEZET', 409)
+            if b['wachtwoord'] == 'wachtwoord123': return mis('WACHTWOORD_ZWAK')
+            namen[naam] = {'ww': b['wachtwoord'], 'code': code}; return geef()
+        if actie == 'herstel':
+            schoon = lambda c: re.sub('[^a-z0-9]', '', c.lower())
+            if naam not in namen or schoon(namen[naam]['code']) != schoon(b['code']): return mis('HERSTEL_FOUT')
+            namen[naam] = {'ww': b['wachtwoord'], 'code': code}; return geef()
+        if actie in ('wachtwoord', 'code'):
+            if r.request.headers.get('authorization') != 'Bearer sleutel': return mis('NIET_INGELOGD', 401)
+            naam = next(iter(namen))   # de proeven gebruiken een account tegelijk
+            if actie == 'wachtwoord': namen[naam]['ww'] = b['wachtwoord']; return r.fulfill(json={'naam': naam}, headers=CORS)
+            namen[naam]['code'] = code; return r.fulfill(json={'naam': naam, 'code': code}, headers=CORS)
+        return mis('VERZOEK_ONGELDIG')
     def nepbank(self, r, naam, a):
         """Doet de functies uit database/schema.sql na, zonder de limieten."""
         m = self.mens; m['vragen'].append((naam, a)); klaar = lambda x=None: r.fulfill(json=x, headers=CORS); mis = lambda c: r.fulfill(status=400, json={'message': c}, headers=CORS)
@@ -258,7 +285,7 @@ class Proef:
             if r.request.headers.get('authorization') != 'Bearer sleutel': return mis('NIET_INGELOGD')
             if naam == 'binloo_account': return klaar(m.get('account'))
             if naam == 'binloo_account_save': m['account'] = a['p_data']
-            if naam == 'binloo_account_delete': m['account'] = None
+            if naam == 'binloo_account_delete': m['account'] = None; m['namen'] = {}
             return klaar()
         if naam == 'binloo_area':
             if m['fout'] == 'weg': return r.abort()
@@ -279,7 +306,7 @@ class Proef:
         if p in self.paginas: return
         self.paginas.append(p)
         p.on('pageerror', lambda e: self.log('JavaScript-fout: ' + str(e)[:300]))
-        p.on('console', lambda m: self.log(f'console: {m.text[:300]}' + (f' ({m.location.get("url", "")[:90]})' if 'Failed to load' in m.text else '')) if m.type == 'error' else None)
+        p.on('console', lambda m: self.log(f'console: {m.text[:300]}' + (f' ({m.location.get("url", "")[:90]})' if 'Failed to load' in m.text else '')) if m.type == 'error' and not re.search(r'supabase\.co/(functions/v1/account|auth/v1/token\?grant_type=password)$', m.location.get('url', '')) else None)   # deze twee geven gewoon een foutcode bij een verkeerd wachtwoord
         def dia(d):
             if d.type == 'alert': self.log('alert-venster: ' + d.message[:100])
             d.dismiss()
@@ -292,7 +319,7 @@ class Proef:
             v = p.locator('dialog[open], [role=dialog]').filter(visible=True)
             if not v.count(): return
             if not self.gekeurd: self.keur(p, 'welkom')
-            k = v.first.get_by_role('button', name=re.compile(r'sluit|overslaan|begrepen|aan de slag|niet nu|later|klaar|verder|volgende|begin|oké', re.I)).filter(visible=True)
+            k = v.first.get_by_role('button', name=re.compile(r'sluit|rondkijken|overslaan|begrepen|aan de slag|niet nu|later|klaar|verder|volgende|begin|oké', re.I)).filter(visible=True)
             if not k.count(): return self.zeg(False, 'venster bij de start heeft geen knop om het te sluiten')
             k.first.click(); p.wait_for_timeout(80)
 

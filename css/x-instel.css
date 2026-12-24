@@ -1,0 +1,32 @@
+/* Instellingen: rustige rijen in groepen, met de naam links en de keuze rechts. */
+.in-groep{border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust);overflow:hidden}
+.in-rij{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 16px;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.in-rij+.in-rij{border-top:0;background:linear-gradient(var(--lijn),var(--lijn)) 16px 0/100% 1px no-repeat}
+.in-rij:active{background-color:var(--vlak)}
+.in-t{flex:1 1 auto;min-width:0}
+.in-t b{display:block;font-size:var(--t3);font-weight:400;line-height:1.3}
+.in-t small{display:block;margin-top:1px;font-size:var(--t2);line-height:1.3;color:var(--grijs)}
+/* Het echte keuzemenu ligt onzichtbaar over de hele rij: overal tikken werkt, en je telefoon toont zijn eigen menu. */
+.in-nu{flex:0 1 auto;min-width:0;color:var(--grijs);text-align:right;line-height:1.3}
+.in-keuze .i{display:flex;flex:none;position:relative;top:1px;margin-right:-4px;color:var(--grijs)}.in-keuze .i svg{width:20px;height:20px}
+.in-keuze select{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;opacity:0;font-size:max(16px,1rem);cursor:pointer;-webkit-appearance:none;appearance:none}
+.in-keuze select option{background:var(--paneel);color:var(--inkt)}
+.in-keuze:has(select:focus-visible){outline:3px solid var(--focus);outline-offset:-3px;border-radius:var(--r-knop)}
+.in-wissel{min-height:56px;gap:16px}
+.in-wissel i{position:relative;flex:none;width:51px;height:31px;border-radius:16px;background:var(--rand);transition:background .2s}
+.in-wissel i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0003;transition:transform .2s cubic-bezier(.3,.9,.4,1)}
+.in-wissel[aria-checked=true] i{background:var(--groen-aan,#0a7a50)}.in-wissel[aria-checked=true] i::after{transform:translateX(20px)}
+.in-wissel:focus-visible{outline-offset:-3px}
+/* regels zonder actie krijgen geen pijltje */
+.pijlen>li.item::after{content:none}
+.in-terug{margin-top:16px}.in-terug .item{min-height:52px}.in-terug .item b{font-weight:400;color:var(--rood)}
+.in-vak{padding:16px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust)}.in-vak p{margin:0 0 8px}.in-vak .knop{margin-top:8px}.in-vak p+.knop{margin-top:16px}
+.in-vak .in-rood{background:var(--rood);color:var(--op-rood)}
+.view>.lijst:has(+.lijst){margin-bottom:16px}
+.view>h2:first-child+.lijst{margin-top:12px}
+/* minder beweging, zelf gekozen */
+[data-rustig] *,[data-rustig] ::before,[data-rustig] ::after{animation:none!important;transition:none!important}
+[data-tekst=extra] .in-keuze{flex-wrap:wrap}[data-tekst=extra] .in-keuze .in-t{flex-basis:100%}[data-tekst=extra] .in-nu{flex:1;text-align:left}
+[data-contrast=hoog] .in-groep{outline:2px solid var(--inkt);outline-offset:-2px}[data-contrast=hoog] .in-wissel i{outline:2px solid var(--inkt)}
+@media(max-width:360px){.in-rij{padding-inline:12px}.in-rij+.in-rij{background-position:12px 0}}
+@media(forced-colors:active){.in-wissel i{border:2px solid ButtonText}.in-wissel[aria-checked=true] i{background:Highlight;forced-color-adjust:none}}

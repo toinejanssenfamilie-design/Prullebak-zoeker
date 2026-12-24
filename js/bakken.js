@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const TYPES = {
-    straat:    { name: 'Prullenbak',     plural: 'Prullenbakken', hint: 'Kleine bak langs de weg' },
+    straat:    { name: 'Prullenbak',     plural: 'Prullenbakken', hint: 'Voor klein afval op straat' },
     container: { name: 'Restafvalbak',   plural: 'Restafval',   hint: 'Grote bak voor restafval' },
     glas:      { name: 'Glasbak',        plural: 'Glas',         hint: 'Flessen en potten' },
     papier:    { name: 'Papierbak',      plural: 'Papier',       hint: 'Papier en karton' },

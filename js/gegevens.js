@@ -59,7 +59,7 @@
   async function near(p, kind, n = 12, test) {
     if (!index) return false;
     // Even wachten op nieuwe plekken van gebruikers, maar nooit lang.
-    if (root.PBMens) await Promise.race([PBMens.load(within(p, 3000)), new Promise(ok => setTimeout(ok, 1500))]);
+    if (root.PBMens) await Promise.race([PBMens.load(within(p, 3000)), new Promise(ok => setTimeout(ok, 400))]);
     const i = NR[kind], isPlace = i >= NR.wc, t = kind === 'wcvrij' ? 'wc' : kind, far = rects.filter(([k]) => index.cells[k][i]).map(([k, r]) => [k, gap(p, r)]).sort((a, b) => a[1] - b[1]);
     const good = x => !x.gone && (isPlace ? x.types.includes(t) && (kind !== 'wcvrij' || x.i.a !== 'customers') : fitsBin(x, t)) && (!test || test(x));
     let ok = true;

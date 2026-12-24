@@ -1,0 +1,42 @@
+/* Account: rij in Meer, formulieren en de accountpagina. Eigen namen beginnen met xa-. */
+.xa-rij .item .xa-letter,.xa-kop .xa-letter{border-radius:50%;background:var(--actie);color:var(--op-actie);font-weight:700;line-height:1}
+.xa>.keuze{margin-bottom:12px}
+.xa-vak{padding:16px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust)}
+.xa-form{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0}
+.xa-veld label{display:block;margin-bottom:6px;font-size:var(--t2);font-weight:600}
+.xa-invoer{display:flex;align-items:center;border:1px solid var(--rand);border-radius:var(--r-knop);background:var(--paneel)}
+.xa-invoer:focus-within{border-color:var(--actie);box-shadow:0 0 0 1px var(--actie)}
+.xa-invoer input{flex:1;min-width:0;height:50px;padding:0 14px;border:0;border-radius:inherit;outline:0;background:none;color:var(--inkt);font:inherit;font-size:max(16px,1rem);-webkit-appearance:none;appearance:none}
+.xa-invoer input:-webkit-autofill{-webkit-text-fill-color:var(--inkt);box-shadow:inset 0 0 0 99px var(--licht)}
+.xa-invoer:has([aria-invalid=true]){border-color:var(--rood);box-shadow:0 0 0 1px var(--rood)}
+.xa-codeveld{text-transform:uppercase;font-variant-numeric:tabular-nums}
+.xa-toon{display:grid;place-items:center;flex:none;width:48px;height:48px;border:0;border-radius:var(--r-knop);background:none;color:var(--grijs)}
+.xa-hulp{margin-top:6px;font-size:var(--t2);line-height:1.35;color:var(--grijs)}.xa-hulp:empty,.xa-veld:has([aria-invalid=true]) .xa-hulp{display:none}
+.xa-hulp.goed{color:var(--actie)}.xa-hulp.goed::before{content:"\2713\a0";font-weight:700}
+.xa-fout{margin-top:6px;font-size:var(--t2);line-height:1.35;font-weight:600;color:var(--rood)}.xa-form>.xa-fout,.xa-open>.xa-fout{margin:0}.xa-fout:empty{display:none}
+.xa-tekst{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 8px;border:0;border-radius:var(--r-knop);background:none;color:var(--actie);font-weight:600;font-size:var(--t2)}
+.xa-tekst .i,.xa-tekst .i svg{width:18px;height:18px}.xa-tekst:disabled{opacity:.6}
+.xa-form>.xa-tekst{margin:-8px 0 -6px}
+.xa-bezig::before{content:"";flex:none;width:18px;height:18px;border:2.5px solid;border-right-color:#0000;border-radius:50%;animation:xa-draai .8s linear infinite}.xa-bezig>.i{display:none}
+@keyframes xa-draai{to{transform:rotate(1turn)}}
+.xa-of{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:var(--grijs);font-size:var(--t2)}.xa-of::before,.xa-of::after{content:"";flex:1;height:1px;background:var(--lijn)}
+.xa-voet{margin-top:8px;text-align:center;font-size:var(--t2)}.xa-voet a{display:inline-flex;align-items:center;min-height:44px;color:var(--link)}
+.xa-bericht{margin:0 0 12px;padding:12px 16px;border-radius:var(--r-knop);background:var(--licht);color:var(--op-licht);font-size:var(--t2);font-weight:600}
+.xa h3:focus{outline:0}
+/* onzichtbare naam voor de wachtwoorden van je telefoon */
+.xa-form>.weg{padding:0;border:0}
+/* herstelcode */
+.xa-codevak{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:12px;padding:24px 16px 16px;text-align:center}.xa-codevak h3{margin:0;font-size:var(--t5)}
+.xa-codevak>p{color:var(--grijs);text-wrap:pretty}
+.xa-rondje{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--licht);color:var(--op-licht)}
+.xa .xa-code{display:grid;grid-template-columns:auto auto;justify-content:center;gap:4px 2px;width:100%;margin:4px 0;padding:16px 8px;border-radius:var(--r-knop);background:var(--vlak);color:var(--inkt);font:600 1.35rem/1.5 ui-monospace,Menlo,monospace;letter-spacing:.04em;text-align:left;-webkit-user-select:all;user-select:all}
+/* accountpagina */
+.xa-kop{display:flex;align-items:center;gap:16px;margin:8px 0 4px}.xa-kop>div{min-width:0}.xa-kop h3{margin:0;font-size:var(--t5);overflow-wrap:anywhere}.xa-kop p{color:var(--grijs);font-size:var(--t2);overflow-wrap:anywhere}
+.xa-kop .xa-letter{display:grid;place-items:center;flex:none;width:64px;height:64px;font-size:1.7rem}
+.xa-kop+.xa-bericht{margin-top:16px}
+.xa-stand{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;margin:4px 4px 0}.xa-stand p{flex:1 1 9rem;font-size:var(--t2);color:var(--grijs)}
+.xa-stand+.xa-hulp{margin:0 4px}
+.xa-open{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:4px 16px 16px}.xa-open>p:not(.xa-fout){color:var(--grijs);font-size:var(--t2)}
+.knop.xa-rood{color:var(--rood);background:var(--rood-vlak)}
+[data-contrast=hoog] :is(.xa-vak,.xa-invoer){outline:2px solid var(--inkt)}
+@media(forced-colors:active){.xa-letter{border:1px solid}}

@@ -34,7 +34,7 @@
     ['eerste', 'Eerste worp', 'Gooi 1 keer iets weg', 1, count(() => true), '<path d="M7 10h10l-1 10H8zM5.500 10h13M12 2.500v4.500M9.800 5 12 7.200 14.200 5"/>'],
     ['tien', 'Lekker bezig', 'Gooi 10 keer iets weg', 10, count(() => true), '<path d="M7 11v9H4v-9zM7 11l4-7.500a2 2 0 0 1 2 2V9h5a2 2 0 0 1 2 2.300l-1.200 7A2 2 0 0 1 16.800 20H7"/>'],
     ['vijftig', 'Vaste gast', 'Gooi 50 keer iets weg', 50, count(() => true), '<path d="M4 11.500 12 4l8 7.500M6.500 10v10h11V10M12 17.500s-2.500-1.500-2.500-3a1.300 1.300 0 0 1 2.500-.6 1.300 1.300 0 0 1 2.500.6c0 1.500-2.500 3-2.500 3z"/>'],
-    ['honderd', 'Honderd!', 'Gooi 100 keer iets weg', 100, count(() => true), '<path d="M4 8.500 6 7v10M12 7a2.500 2.500 0 0 0-2.500 2.500v5a2.500 2.500 0 0 0 5 0v-5A2.500 2.500 0 0 0 12 7zM19 7a2.500 2.500 0 0 0-2.500 2.500v5a2.500 2.500 0 0 0 5 0v-5A2.500 2.500 0 0 0 19 7z"/>'],
+    ['honderd', 'Honderd keer', 'Gooi 100 keer iets weg', 100, count(() => true), '<path d="M4 8.500 6 7v10M12 7a2.500 2.500 0 0 0-2.500 2.500v5a2.500 2.500 0 0 0 5 0v-5A2.500 2.500 0 0 0 12 7zM19 7a2.500 2.500 0 0 0-2.500 2.500v5a2.500 2.500 0 0 0 5 0v-5A2.500 2.500 0 0 0 19 7z"/>'],
     ['glas', 'Rinkelaar', 'Ga 5 keer naar een glasbak', 5, count(x => x.k === 'glas'), '<path d="M10 2.500h4M10.500 2.500v5L8 11v9.500h8V11l-2.500-3.500v-5M8 14.500h8"/>'],
     ['papier', 'Papierheld', 'Ga 5 keer naar een papierbak', 5, count(x => x.k === 'papier'), '<path d="M3 11.500 21 4l-5 16-4.500-6zM11.500 14 21 4"/>'],
     ['plastic', 'Flessenvanger', 'Ga 5 keer naar een plasticbak', 5, count(x => x.k === 'plastic'), '<path d="M10 3h4v3l2 3v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9l2-3zM8 12.500h8M8 16.500h8"/>'],
@@ -89,7 +89,7 @@
   }
   function badges() {
     const all = state(A.log);
-    return [el('p', { className: 'uitleg', textContent: `Je hebt er ${all.filter(x => x.got).length} van de ${all.length}. Er is geen haast bij.` }),
+    return [el('p', { className: 'uitleg', textContent: `Je hebt er ${all.filter(x => x.got).length} van de ${all.length}.` }),
       el('ul', { className: 'xb-badges' }, all.map(({ b, n, got }) => el('li', { className: got ? 'heb' : '' }, cap(b.id, got), el('b', { textContent: b.name }), el('small', { textContent: b.goal }), el('span', { className: 'xb-stand' }, got ? [ic('check'), 'Gehaald'] : `${n} van ${b.need}`))))];
   }
 
@@ -98,19 +98,23 @@
   const okId = s => typeof s === 'string' && /^(node|way|relation|bgt|heemstede|gemeente|mens)\/\d{1,16}$/.test(s);
   const okTime = t => Number.isInteger(t) && t > 1577836800000 && t < Date.now() + 86400000;
   const okWhere = w => Array.isArray(w) && w.length === 2 && w.every(Number.isFinite);
+  const okMee = m => Object.fromEntries(Object.keys(mee).map(k => { const n = m?.[k]; return [k, Number.isInteger(n) && n >= 0 && n <= 100000 ? n : 0]; }));   // oude kopieën hebben dit nog niet
+  const moreMee = m => Object.fromEntries(Object.keys(mee).map(k => [k, Math.max(mee[k], m[k])]));
   const savedNow = () => { const s = readMain().saved; return Array.isArray(s) ? s.filter(okId) : []; };
-  const exportText = () => JSON.stringify({ app: 'prullenbak-zoeker', versie: 1, weggegooid: A.log.map(t => [t, kindOf(t)]), bewaard: savedNow(), waar: Object.fromEntries(Object.entries(readMain().where || {}).filter(([id, w]) => okId(id) && okWhere(w))) });
+  const exportText = () => JSON.stringify({ app: 'prullenbak-zoeker', versie: 1, weggegooid: A.log.map(t => [t, kindOf(t)]), bewaard: savedNow(), waar: Object.fromEntries(Object.entries(readMain().where || {}).filter(([id, w]) => okId(id) && okWhere(w))), mee: { ...mee } });
   function readText(text) {
     if (!text.trim()) throw new Error('Plak eerst je tekst in het vak.');
     let o; try { o = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { throw new Error('Deze tekst is niet compleet. Kopieer alles en probeer het nog eens.'); }
     if (o?.app !== 'prullenbak-zoeker' || o.versie !== 1 || !Array.isArray(o.weggegooid) || !Array.isArray(o.bewaard) || o.weggegooid.length > 50000 || o.bewaard.length > 5000) throw new Error('Deze tekst komt niet uit deze app.');
-    return { log: o.weggegooid.filter(x => Array.isArray(x) && okTime(x[0])), saved: o.bewaard.filter(okId), where: Object.fromEntries(Object.entries(o.waar && typeof o.waar === 'object' ? o.waar : {}).filter(([id, w]) => okId(id) && okWhere(w)).slice(0, 5000)) };
+    return { log: o.weggegooid.filter(x => Array.isArray(x) && okTime(x[0])), saved: o.bewaard.filter(okId), where: Object.fromEntries(Object.entries(o.waar && typeof o.waar === 'object' ? o.waar : {}).filter(([id, w]) => okId(id) && okWhere(w)).slice(0, 5000)), mee: okMee(o.mee) };
   }
   // Voor je account: lezen, controleren en live terugzetten.
   window.PBKopie = {
     read: () => JSON.parse(exportText()),
-    clean(o) { try { const d = readText(JSON.stringify(o)); return { app: 'prullenbak-zoeker', versie: 1, weggegooid: d.log.map(([t, k]) => [t, known(k) ? k : null]), bewaard: d.saved, waar: d.where }; } catch { return { app: 'prullenbak-zoeker', versie: 1, weggegooid: [], bewaard: [], waar: {} }; } },
-    put(o) { for (const [t, k] of o.weggegooid) if (k) mine.v.soort[t] = k; mine.save(); A.setOwn({ log: o.weggegooid.map(x => x[0]), saved: o.bewaard, where: o.waar }); }
+    clean(o) { try { const d = readText(JSON.stringify(o)); return { app: 'prullenbak-zoeker', versie: 1, weggegooid: d.log.map(([t, k]) => [t, known(k) ? k : null]), bewaard: d.saved, waar: d.where, mee: d.mee }; } catch { return { app: 'prullenbak-zoeker', versie: 1, weggegooid: [], bewaard: [], waar: {}, mee: okMee() }; } },
+    put(o) { for (const [t, k] of o.weggegooid) if (k) mine.v.soort[t] = k; Object.assign(mee, moreMee(okMee(o.mee))); mine.save(); A.setOwn({ log: o.weggegooid.map(x => x[0]), saved: o.bewaard, where: o.waar }); },
+    get badges() { return state(A.log).filter(x => x.got).length; },
+    wipe: done => wipe(done)
   };
   // app.js houdt de telling in het geheugen. Daarom laden we na wissen of terugzetten opnieuw.
   function restart(message) {
@@ -124,15 +128,18 @@
     add.saved.forEach(id => saved.add(id));
     try {
       localStorage.setItem(MAIN, JSON.stringify({ ...main, log: [...log].sort((a, b) => a - b), saved: [...saved], where: { ...add.where, ...main.where } }));
-      localStorage.setItem('pb_x_badges', JSON.stringify({ ...mine.v, soort: kind }));
+      localStorage.setItem('pb_x_badges', JSON.stringify({ ...mine.v, soort: kind, mee: moreMee(add.mee) }));
     } catch { throw new Error('Opslaan lukt niet op dit toestel.'); }
     const a = log.size - n, b = saved.size - s;
     restart(a || b ? `Klaar. Erbij: ${times(a)} weggegooid en ${b} bewaarde ${b === 1 ? 'bak' : 'bakken'}.` : 'Alles uit deze tekst stond er al.');
   }
-  async function wipe() {
+  // Eerst uitloggen: anders blijft de sessie bij Supabase bestaan. Wat in je account staat, blijft daar.
+  async function wipe(done = () => restart('Je gegevens zijn gewist.')) {
+    await window.PBSessie?.logout();
     try { await window.PBMens?.wipe(); } catch (e) { return A.toast(e.message); }   // ook wat je in de database zette
     try { Object.keys(localStorage).filter(k => k === MAIN || k.startsWith('pb_x_')).forEach(k => localStorage.removeItem(k)); } catch { return A.toast('Wissen lukt niet op dit toestel.'); }
-    restart('Je gegevens zijn gewist.');
+    if (window.caches) for (const n of ['prullenbak-kaart', 'prullenbak-data']) await caches.delete(n).catch(() => {});   // laat zien waar je keek
+    done();
   }
   function dataPart() {
     const box = el('div', { className: 'xb-doos' });
@@ -147,13 +154,12 @@
         const t = el('textarea', { rows: 4, placeholder: 'Plak hier je tekst', 'aria-label': 'Plak hier je tekst', autocomplete: 'off', spellcheck: false }), err = el('p', { className: 'xb-fout', role: 'alert' });
         panel('Zet een kopie terug', el('p', { textContent: 'We voegen de kopie toe. Wat je al hebt, blijft staan.' }), t, err, btn('Zet terug', 'check', () => { try { err.textContent = ''; bringBack(t.value); } catch (e) { err.textContent = e.message; } }, 'hoofd'), btn('Annuleer', null, () => back(1)));
       }),
-      A.action('xb-wis', 'Wis mijn gegevens', 'Haal alles van dit toestel', () => panel('Alles wissen?', el('p', { textContent: 'Je telling, badges, bewaarde bakken en instellingen gaan weg van dit toestel. Je kunt dit niet terugdraaien. Maak eerst een kopie als je ze later nog wilt.' }), btn('Nee, bewaar alles', null, () => back(2)), btn('Ja, wis alles', 'xb-wis', wipe, 'xb-rood')))));
+      A.action('xb-wis', 'Wis mijn gegevens', 'Verwijder alles van dit toestel', () => panel('Alles wissen?', el('p', { textContent: 'Je telling, badges, bewaarde bakken en instellingen gaan weg van dit toestel. Je kunt dit niet terugdraaien. Maak eerst een kopie als je ze later nog wilt.' }), window.PBSessie?.user && el('p', { textContent: 'Je wordt ook uitgelogd. Wat in je account staat, blijft daar.' }), btn('Nee, bewaar alles', null, () => back(2)), btn('Ja, wis alles', 'xb-wis', () => wipe(), 'xb-rood')))));
     menu(); return box;
   }
   function page(v) {
-    const host = el('div'); chart(host); v.append(host);
-    if (A.log.length) v.append(el('h3', { textContent: 'Per soort bak' }), ...kinds().filter(Boolean));
-    else v.append(el('div', { className: 'leegvak xb-leeg' }, el('p', { textContent: 'Hier komt je telling. Loop naar een bak en tik daar op Weggegooid!' }), btn('Zoek een bak', 'gaan', () => A.find(), 'hoofd')));
+    if (A.log.length) { const host = el('div'); chart(host); v.append(host, el('h3', { textContent: 'Per soort bak' }), ...kinds().filter(Boolean)); }
+    else v.append(el('div', { className: 'leegvak xb-leeg' }, el('b', { textContent: 'Begin met je eerste bak' }), el('p', { textContent: 'Loop naar een bak en tik daar op Weggegooid. Dan zie je hier je telling.' }), btn('Zoek een bak', 'gaan', () => A.find(), 'hoofd')));
     v.append(el('h3', { textContent: 'Badges' }), ...badges(), el('h3', { textContent: 'Jouw gegevens' }), el('p', { className: 'uitleg', textContent: window.PBSessie?.user ? 'Dit staat op dit toestel en in je account. Per keer bewaren we de tijd en de soort bak, niet de plek.' : 'Alles staat alleen op dit toestel. Per keer bewaren we de tijd en de soort bak, niet de plek.' }), dataPart());
   }
   const open = () => { A.go('meer'); A.openPage(NAME, page); };
@@ -165,16 +171,20 @@
       el('span', { className: 't' }, el('b', { textContent: NAME }), el('small', { textContent: `${got.length} van de ${all.length} badges` }), el('span', { className: 'xb-balk', 'aria-hidden': 'true' }, bar), next && el('small', { textContent: `Volgende: ${next.b.name}` })));
   });
 
+  // Bij Instellingen: rechtstreeks naar kopie, terugzetten en wissen.
+  A.addMore(95, () => el('ul', { className: 'lijst' }, A.action('xb-kopie', 'Mijn gegevens', 'Kopie maken of wissen', () => A.openPage('Mijn gegevens', v => v.append(dataPart())))));
+
   // ---------- nieuwe badge ----------
   const party = el('div', { id: 'xb-feest', role: 'status' }); document.body.append(party);
   let timer; const stop = () => { clearTimeout(timer); party.replaceChildren(); };
   function celebrate(list) {
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, b = list[0];
+    if (A.pref('feest') === 'uit') return;   // Instellingen: Badge-meldingen
+    const still = PBKaart.rustig(), b = list[0];
     const bits = still ? [] : Array.from({ length: 12 }, (_, i) => { const s = el('i', { className: 'xb-snip' }), a = i * Math.PI / 6; s.style.setProperty('--x', Math.round(Math.cos(a) * 58) + 'px'); s.style.setProperty('--y', Math.round(Math.sin(a) * 46) + 'px'); return s; });
     party.replaceChildren(el('div', { className: 'xb-kaart' + (still ? '' : ' beweeg') }, el('span', { className: 'xb-midden', 'aria-hidden': 'true' }, bits, cap(b.id, true)),
       el('div', {}, el('small', { textContent: list.length > 1 ? `${list.length} nieuwe badges` : 'Nieuwe badge' }), el('b', { textContent: list.map(x => x.name).join(' en ') })), A.round('Sluiten', 'kruis', stop),
       btn('Bekijk je badges', null, () => { stop(); open(); const h = [...document.querySelectorAll('#view h3')].find(x => x.textContent === 'Badges'); h?.scrollIntoView(); })));
-    clearTimeout(timer); timer = setTimeout(stop, 6000);
+    clearTimeout(timer); const weg = () => { if (party.contains(document.activeElement)) timer = setTimeout(weg, 4000); else stop(); }; timer = setTimeout(weg, 10000);
   }
   A.on('choose', stop);
   A.on('thrown', b => {

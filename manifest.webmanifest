@@ -1,4 +1,5 @@
 {
+ "id": "/Prullebak-zoeker/",
  "name": "Binloo",
  "short_name": "Binloo",
  "lang": "nl",
@@ -25,15 +26,24 @@
    "purpose": "maskable"
   }
  ],
- "description": "Vind de dichtstbijzijnde prullenbak, glasbak of het dichtstbijzijnde toilet, in heel Nederland.",
+ "description": "Zie meteen de dichtstbijzijnde prullenbak of het dichtstbijzijnde toilet. In heel Nederland, zonder account.",
  "categories": [
   "utilities",
   "navigation"
  ],
+ "screenshots": [
+  {
+   "src": "icons/scherm-start.png",
+   "sizes": "780x1688",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Zoek een prullenbak of toilet dichtbij"
+  }
+ ],
  "shortcuts": [
   {
    "name": "Dichtstbijzijnde prullenbak",
-   "short_name": "Binloo",
+   "short_name": "Prullenbak",
    "url": "./?doe=zoek",
    "icons": [
     {

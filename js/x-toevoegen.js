@@ -35,14 +35,14 @@
       const knop = btn('Voeg toe', 'plus', () => voegToe(knop), 'hoofd');
       v.append(el('p', { className: 'uitleg', textContent: 'Wat ontbreekt er?' }), kies,
         el('ol', { className: 'toevoeg-stappen' }, stap('1', 'Ga er vlak naast staan', waar), stap('2', 'Tik op Voeg toe', el('small', { textContent: 'De plek waar jij staat, komt op de kaart. Iedereen kan hem zien.' }))),
-        knop, el('p', { className: 'uitleg onder', textContent: 'Eerst staat erbij dat hij nieuw is. Is iemand anders in de buurt, dan kan die hem bevestigen. Voeg alleen openbare bakken en toiletten toe, niet die van jezelf of de buren.' }),
+        el('div', { className: 'xl-vast' }, knop), el('p', { className: 'uitleg onder', textContent: 'Eerst staat erbij dat hij nieuw is. Is iemand anders in de buurt, dan kan die hem bevestigen. Voeg alleen openbare bakken en toiletten toe, niet die van jezelf of de buren.' }),
         btn('Ook melden bij OpenStreetMap', 'uit', () => { const m = A.me; if (!m) return A.toast('Zet je locatie aan. Zonder locatie kun je niets toevoegen.'); A.copy(SOORT.find(s => s[0] === soort)[2], 'Gekopieerd. Plak de tekst op de kaart.'); open(A.noteUrl(m), '_blank', 'noopener'); }));
       zegWaar(); if (!A.me) A.locate().then(zegWaar, () => {});
     });
   }
   A.on('place', zegWaar);
   // Van voor de database: plekken die alleen op dit toestel staan.
-  A.addCard(5, b => b.source !== 'eigen' ? null : el('div', {}, el('p', { className: 'let', textContent: 'Door jou toegevoegd. Alleen jij ziet deze bak.' }), btn('Haal weg', 'kruis', () => { PBLijst.remove(b.id); A.home(); })));
+  A.addCard(5, b => b.source !== 'eigen' ? null : el('div', {}, el('p', { className: 'let', textContent: 'Door jou toegevoegd. Alleen jij ziet deze bak.' }), btn('Verwijder', 'kruis', () => { PBLijst.remove(b.id); A.home(); })));
   document.getElementById('bottom').append(el('button', { type: 'button', id: 'bak-erbij', 'aria-label': 'Bak of toilet toevoegen', onclick: pagina }, ic('plus'), el('span', { className: 'als-bak', textContent: 'Bak' }), el('span', { className: 'als-wc', textContent: 'Toilet' })));
   A.addBin = pagina;
 })();

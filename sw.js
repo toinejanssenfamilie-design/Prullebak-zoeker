@@ -95,14 +95,16 @@ async function navigatie(e, pad) {
   try { return await fetch(e.request); } catch { return Response.redirect(registration.scope); }
 }
 // De vloeiende kaart (OpenFreeMap): stukken die je al zag bewaren we, zodat de kaart ook zonder internet werkt. Hooguit MAX stukken.
-const MAX = 500; let erbij = 0;
+// Een stuk dat je weer bekijkt gaat achteraan in de rij, zodat je eigen buurt het langst blijft.
+const MAX = 500;
+const ruimOp = async c => { const l = await c.keys(); for (const k of l.slice(0, Math.max(0, l.length - MAX))) await c.delete(k); };
 async function kaartstuk(req) {
   const c = await caches.open(KAART).catch(() => null), vast = /\.pbf$|\/sprites\//.test(new URL(req.url).pathname);
-  const oud = await c?.match(req.url); if (oud && vast) return oud;
+  const oud = await c?.match(req.url); if (oud && vast) { if (Math.random() < .2) c.put(req.url, oud.clone()).catch(() => {}); return oud; }
   try {
     const r = await fetch(req);
-    if (r.ok && c) c.put(req.url, r.clone()).then(async () => { if (++erbij % 40) return; const l = await c.keys(); for (const k of l.slice(0, Math.max(0, l.length - MAX))) await c.delete(k); }).catch(() => {});
-    return r;
+    if (r.ok && c) c.put(req.url, r.clone()).then(() => Math.random() > .025 ? null : ruimOp(c)).catch(() => {});
+    return r.ok || !oud ? r : oud;
   } catch (e) { if (oud) return oud; throw e; }
 }
 self.addEventListener('fetch', e => {

@@ -2,9 +2,10 @@
 (function () {
   'use strict';
   const A = window.PBApp; if (!A) return;
-  const $ = id => document.getElementById(id), { el, btn } = A;
+  const $ = id => document.getElementById(id), { el } = A;
   const stage = $('stage'), bottom = $('bottom'), card = $('card'), view = $('view'), guide = $('guide');
-  const rustig = matchMedia('(prefers-reduced-motion: reduce)');
+  let plekKaart = el('div');   // het kaartje van een toilet; x-plekken.js maakt het straks
+  const rustig = { get matches() { return PBKaart.rustig(); } };   // telefoon of eigen instelling
   const kaartje = () => card.querySelector('.kaartje');
   const melding = () => { const k = kaartje(); return k && A.chosen && !k.querySelector('.meet') ? k : null; };   // het scherm "Wat klopt er niet?"
   const pagina = () => view.hidden ? null : view.querySelector(':scope > .terug');
@@ -40,17 +41,8 @@
     const p = A.from; richting = stap;
     A.choose(n, true); A.show(p ? [p, n] : [n], 17); return true;
   }
-  A.on('choose', b => {
-    if (!richting && b !== getoond?.bak) rij = [];
-    if (!rij.includes(b)) { rij = A.nearest(A.from || b, A.filter, 12).map(x => x.b); if (!rij.includes(b)) rij.unshift(b); }
-    if (A.tab === 'kaart' && vorigeTab !== 'kaart') vandaan = vorigeTab;
-    const vier = card.querySelector('.vier'), i = rij.indexOf(b); if (!vier) return;
-    // De knop Volgende verhuist naar een eigen rij, naast Vorige.
-    vier.querySelector('path[d^="M5 12h14M13"]')?.closest('.knop').remove();
-    const v = btn('Vorige', 'terug', () => ga(-1)), n = btn('Volgende', 'volgende', () => ga(1)); n.append(n.firstChild);
-    v.disabled = i === 0; n.disabled = i === rij.length - 1;
-    vier.before(el('div', { className: 'x-blader' }, v, el('span', { textContent: `${i + 1} van ${rij.length}` }), n));
-  });
+  A.blader = ga;   // de knoppen Vorige en Volgende op het kaartje
+  A.on('choose', () => { rij = A.order; if (A.tab === 'kaart' && vorigeTab !== 'kaart') vandaan = vorigeTab; });
 
   // ---------- kaartje beweegt ----------
   const zwevers = [$('status'), $('locate')]; let hoogtes = [];
@@ -68,10 +60,30 @@
       }
       if (blader) veer(k, 'x', richting * (innerWidth + 20) + l.x, 0, l.v);
       else if (!k) { if (oud?.k) veer(card, 'y', 90, 0); } else if (!oud?.k) veer(k, 'y', k.offsetHeight, 0); else if (nu.bak !== oud.bak || nu.melding !== oud.melding) veer(k, 'y', 26, 0);
-      const h = meetZwevers();
-      zwevers.forEach((z, i) => { z.style.transform = ''; if (h[i] != null && hoogtes[i] != null && (h[i] !== hoogtes[i] || l.y)) veer(z, 'y', hoogtes[i] + l.y - h[i], 0, l.y ? l.v : 0); });
+      volgZwevers(l);
     }
     hoogtes = meetZwevers(); getoond = nu; richting = 0; loslaten = null;
+  }
+  // De losse knoppen schuiven mee als het kaartje hoger of lager wordt.
+  function volgZwevers(l) {
+    const h = meetZwevers();
+    zwevers.forEach((z, i) => { z.style.transform = ''; if (h[i] != null && hoogtes[i] != null && (h[i] !== hoogtes[i] || l.y)) veer(z, 'y', hoogtes[i] + l.y - h[i], 0, l.y ? l.v : 0); });
+  }
+  // Het kaartje van een toilet beweegt net zo. Vorige en Volgende zitten daar in x-plekken.js; wij kijken welke knop het was.
+  let plekRicht = 0, plekKlok, plekWas = null;
+  const plekTik = e => { const b = e.target.closest('[data-blader]'); if (!b) return; plekRicht = +b.dataset.blader; clearTimeout(plekKlok); plekKlok = setTimeout(() => { plekRicht = 0; }, 2500); };
+  function plekVeranderd(weg) {
+    const oud = weg.find(n => n.matches('.kaartje')), k = plekKaart.querySelector('.kaartje'), l = loslaten || { x: 0, y: 0, v: 0 }, id = k && window.PBPlekken?.gekozen?.id, zelfde = k && id === plekWas;
+    if (A.tab === 'kaart' && guide.hidden && !zelfde) {
+      const blader = plekRicht && k && oud;
+      if (oud && (!k || blader)) {
+        oud.classList.add('x-weg'); oud.classList.remove('x-sleep'); oud.style.bottom = Math.max(12, bottom.clientHeight - plekKaart.offsetTop - plekKaart.offsetHeight) + 'px'; bottom.append(oud);
+        if (blader) spook(oud, 'x', l.x, -plekRicht * (innerWidth + 20), l.v); else spook(oud, 'y', l.y, oud.offsetHeight + 40, l.v);
+      }
+      if (blader) veer(k, 'x', plekRicht * (innerWidth + 20) + l.x, 0, l.v); else if (k) veer(k, 'y', oud ? 26 : k.offsetHeight, 0);
+      volgZwevers(l);
+    }
+    hoogtes = meetZwevers(); plekWas = id || null; loslaten = null; if (k) plekRicht = 0;
   }
 
   // ---------- schermen bewegen ----------
@@ -122,7 +134,7 @@
     const dx = t.clientX - s.x0, dy = t.clientY - s.y0, ax = Math.abs(dx), ay = Math.abs(dy);
     if (!s.as) {
       if (Math.max(ax, ay) < 7) return;
-      if (Math.max(ax, ay) < 16 && Math.max(ax, ay) < 1.3 * Math.min(ax, ay)) { if (e.cancelable && s.soort === 'kaartje' && s.doel.scrollHeight <= s.doel.clientHeight + 1) e.preventDefault(); return; }   // schuin: nog even wachten
+      if (Math.max(ax, ay) < 16 && Math.max(ax, ay) < 1.3 * Math.min(ax, ay)) { if (e.cancelable && s.soort !== 'blad' && s.doel.scrollHeight <= s.doel.clientHeight + 1) e.preventDefault(); return; }   // schuin: nog even wachten
       s.as = ax > ay ? 'x' : 'y';
       const rolt = s.doel.scrollHeight > s.doel.clientHeight + 1;
       if (!e.cancelable || (s.soort === 'blad' ? s.as === 'y' || dx < 0 : s.as === 'y' && rolt && (dy < 0 || s.doel.scrollTop > 0))) return los();   // gewoon scrollen
@@ -135,10 +147,12 @@
     let n = s.basis + (s.as === 'x' ? t.clientX - s.x0 : t.clientY - s.y0);
     s.punten.push([e.timeStamp, n]); while (s.punten.length > 2 && e.timeStamp - s.punten[0][0] > 90) s.punten.shift();
     if (s.soort === 'blad') n = Math.max(0, n);
-    else if (s.as === 'y') { if (n < 0) n = elastiek(n) / 3; } else { const i = rij.indexOf(A.chosen); if (melding() || !rij[i + (n < 0 ? 1 : -1)]) n = elastiek(n); }
+    else if (s.as === 'y') { if (n < 0) n = elastiek(n) / 3; } else if (!kan(s, n < 0 ? 1 : -1)) n = elastiek(n);
     s.n = n; s.doel.style.transform = schuif(s.as, n);
-    if (s.soort === 'kaartje' && s.as === 'y') zwevers.forEach(z => { z.style.transform = schuif('y', n); });
+    if (s.soort !== 'blad' && s.as === 'y') zwevers.forEach(z => { z.style.transform = schuif('y', n); });
   }
+  const plekKnop = stap => plekKaart.querySelector(`[data-blader="${stap}"]`);
+  const kan = (s, stap) => s.soort === 'plek' ? !!plekKnop(stap) && !plekKnop(stap).disabled : !melding() && !!rij[rij.indexOf(A.chosen) + stap];
   function los() {
     const s = sleep; if (!s) return null; sleep = null;
     s.op.removeEventListener('touchmove', beweeg); s.op.removeEventListener('touchend', eind); s.op.removeEventListener('touchcancel', stop);
@@ -155,14 +169,15 @@
     if (door) {
       loslaten = { x: s.as === 'x' ? s.n : 0, y: s.as === 'y' ? s.n : 0, v };
       if (s.soort === 'blad') return A.closePage();
-      if (s.as === 'y' && s.n > 0) return melding() ? sluitMelding() : A.home();
-      if (s.as === 'x' && !melding() && ga(-kant)) return;
+      if (s.soort === 'plek') { if (s.as === 'y' && s.n > 0) return plek_()?.click(); if (s.as === 'x' && kan(s, -kant)) { s.doel.style.transform = ''; return plekKnop(-kant).click(); } }
+      else if (s.as === 'y' && s.n > 0) return melding() ? sluitMelding() : A.home();
+      else if (s.as === 'x' && !melding() && ga(-kant)) return;
       loslaten = null;
     }
     // Terugveren naar zijn plek.
     s.doel.style.transform = ''; const anim = veer(s.doel, s.as, s.n, 0, v);
     if (s.soort === 'blad') { if (anim) anim.onfinish = anim.oncancel = () => { if (!sleep) doek.classList.remove('aan'); }; else doek.classList.remove('aan'); }
-    if (s.soort === 'kaartje' && s.as === 'y') zwevers.forEach(z => { z.style.transform = ''; veer(z, 'y', s.n, 0, v); });
+    if (s.soort !== 'blad' && s.as === 'y') zwevers.forEach(z => { z.style.transform = ''; veer(z, 'y', s.n, 0, v); });
   }
   card.addEventListener('touchstart', e => { const k = kaartje(); if (k) begin(e, 'kaartje', k); }, { passive: true });
   view.addEventListener('touchstart', e => { if (sleep || (pagina() && e.touches[0].clientX - stage.getBoundingClientRect().left <= RAND)) begin(e, 'blad', view); }, { passive: true });
@@ -172,13 +187,14 @@
   // Elke open laag heeft een eigen stap in de geschiedenis. Terug sluit steeds de bovenste laag.
   let pos = 0, klaar = false, wacht = 0, straks = 0, merk = 0, vandaan = '', vorigeTab = A.tab;
   const sluitMelding = () => card.querySelector('.kop .rond')?.click();
-  const plek_ = () => document.body.classList.contains('plek-gekozen') && document.querySelector('#plek-kaart .kop .rond');
+  const plek_ = () => document.body.classList.contains('plek-gekozen') && [...document.querySelectorAll('#plek-kaart .kop .rond')].pop();   // de laatste ronde knop is Sluiten
+  A.on('naast', () => { if (document.querySelector('#plek-kaart .meet')) plek_()?.click(); });   // tik naast het toilet: kaartje dicht
   function lagen() {
     const l = [];
     if (A.chosen) { if (vandaan) l.push('lijst'); l.push('bak'); if (melding()) l.push('melding'); }
     if (plek_()) l.push('plek');
     if (A.tab !== 'kaart') l.push('tab');
-    if (pagina()) l.push('pagina');
+    if (pagina()) for (let i = Math.max(1, A.depth || 0); i; i--) l.push('pagina');   // elke pagina op een pagina is een eigen stap
     if (!guide.hidden) l.push('wijzer');
     return l;
   }
@@ -233,10 +249,15 @@
     const raakt = d => l.some(m => m.target === d);
     if (raakt(view)) schermVeranderd(weggehaald(l, view));
     if (raakt(card)) kaartVeranderd(weggehaald(l, card));
+    if (raakt(plekKaart)) plekVeranderd(weggehaald(l, plekKaart));
     if (raakt(guide) && !guide.hidden) veer(guide, 'y', guide.clientHeight, 0, 0, .96);
     bijwerken();
   });
   kijker.observe(card, { childList: true });
+  addEventListener('DOMContentLoaded', () => {
+    plekKaart = $('plek-kaart') || plekKaart; plekKaart.addEventListener('click', plekTik, true); kijker.observe(plekKaart, { childList: true });
+    plekKaart.addEventListener('touchstart', e => { const k = plekKaart.querySelector('.kaartje'); if (k) begin(e, 'plek', k); }, { passive: true });
+  });
   kijker.observe(view, { childList: true, attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(bijwerken).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   kijker.observe(guide, { attributes: true, attributeFilter: ['hidden'] });

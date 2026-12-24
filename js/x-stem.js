@@ -9,17 +9,17 @@
     if (m >= 950) { const km = (m / 1000).toFixed(1).replace('.', ',').replace(',0', ''); return `${km} kilometer`; }
     return `${Math.max(5, m >= 100 ? Math.round(m / 10) * 10 : Math.round(m / 5) * 5)} meter`;
   }
-  // draai: graden tussen waar je heen kijkt en waar de bak staat. null = geen kompas.
-  function kant(draai, wind) {
-    if (draai == null) return `De bak is in het ${wind}.`;
+  // draai: graden tussen waar je heen kijkt en waar je naartoe gaat. null = geen kompas.
+  function kant(draai, wind, wat = 'De bak') {
+    if (draai == null) return `${wat} is in het ${wind}.`;
     const r = ((draai % 360) + 540) % 360 - 180, a = Math.abs(r), z = r < 0 ? 'links' : 'rechts';
-    return a <= 25 ? 'De bak is recht voor je.' : a <= 70 ? `De bak is schuin ${z} voor je.` : a <= 115 ? `De bak is ${z} van je.` : a <= 155 ? `De bak is schuin ${z} achter je.` : 'De bak is achter je.';
+    return `${wat} is ${a <= 25 ? 'recht voor je' : a <= 70 ? `schuin ${z} voor je` : a <= 115 ? `${z} van je` : a <= 155 ? `schuin ${z} achter je` : 'achter je'}.`;
   }
   const ER = 'Je bent er. Kijk om je heen.';
-  // s = { d: meters, acc: meters, er: bool, draai, wind }. Geeft { tekst, nu } of null (stil).
+  // s = { d: meters, acc: meters, er: bool, draai, wind, wat }. Geeft { tekst, nu } of null (stil).
   function planner() {
     let laatst = null, laagst = 0, laatstD = 0, grens = 40, klaar = false;
-    const zin = s => `Nog ${afstand(s.d)}. ${kant(s.draai, s.wind)}`;
+    const zin = s => `Nog ${afstand(s.d)}. ${kant(s.draai, s.wind, s.wat)}`;
     const onthoud = (s, t) => { laatst = t; laatstD = laagst = s.d; };
     return {
       // Nu iets zeggen omdat iemand erom vraagt (knop aan, of de vorige keer bleef het stil).
@@ -65,14 +65,22 @@
     for (const s of document.styleSheets) if (!klaarMet.has(s) && !/\/vendor\//.test(s.href || '')) { try { maten(s.cssRules); klaarMet.add(s); } catch { /* nog niet geladen */ } }
   }
   const meer = matchMedia('(prefers-contrast: more)');
+  const FACTOR = { groot: 1.15, extra: 1.32 };
+  // Groot en Extra groot rekenen vanaf de lettergrootte van je telefoon, zodat je keuze de letters nooit kleiner maakt.
+  // Boven 32 pixels groeien we niet verder: dan past er te weinig op het scherm.
   function weergave() {
-    const d = document.documentElement.dataset;
-    if (v.tekst === 'gewoon') delete d.tekst; else d.tekst = v.tekst;
+    const h = document.documentElement, d = h.dataset;
+    h.style.fontSize = ''; delete d.tekst;
+    if (v.tekst !== 'gewoon') {
+      const basis = parseFloat(getComputedStyle(h).fontSize) || 17;
+      d.tekst = v.tekst; h.style.fontSize = Math.max(basis, Math.min(32, basis * FACTOR[v.tekst])).toFixed(2) + 'px';
+    }
     if (v.contrast === 'hoog' || (v.contrast === 'auto' && meer.matches)) d.contrast = 'hoog'; else delete d.contrast;
     root.dispatchEvent(new Event('resize'));
   }
   letters(); weergave(); addEventListener('load', letters);
   meer.addEventListener?.('change', weergave);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && v.tekst !== 'gewoon') weergave(); });   // misschien koos je intussen andere letters op je telefoon
 
   const A = root.PBApp;
   if (!A) return;
@@ -127,14 +135,14 @@
   let plan = null, doel = null, klok = 0, begin = 0;
   const open = () => A.guiding && !guide.hidden, actief = () => v.stem && open() && !document.hidden;
   function stand() {
-    const me = A.me, b = A.chosen; if (!me || !b) return null;
+    const me = A.me, b = A.target; if (!me || !b) return null;
     const naar = PB.bearing(me, b);
-    return { d: PB.distance(me, b), acc: me.acc || 0, er: guide.classList.contains('er'), draai: A.heading ? naar - A.heading.deg : null, wind: PB.wind(naar), oud: Date.now() - me.at > 30000 };
+    return { d: PB.distance(me, b), acc: me.acc || 0, er: guide.classList.contains('er'), draai: A.heading ? naar - A.heading.deg : null, wind: PB.wind(naar), wat: b.id === A.chosen?.id ? 'De bak' : 'De plek', oud: Date.now() - me.at > 30000 };
   }
   function tel() {
     if (!actief() || blok) return;
     const s = stand(); if (!s || s.oud) return;
-    if (doel !== A.chosen) { doel = A.chosen; plan = planner(); begin = Date.now(); }
+    if (doel !== A.target) { doel = A.target; plan = planner(); begin = Date.now(); }
     if (!s.er && s.draai == null && Date.now() - begin < 2000) return;   // geef het kompas even tijd
     if ((bezig || start) && !s.er) return;                              // nooit zinnen opsparen
     const z = plan.stap(s, Date.now()); if (!z) return;
@@ -142,7 +150,7 @@
   }
   function vertel(voor = '') {
     const s = stand(); if (!s) return;
-    if (doel !== A.chosen || !plan) { doel = A.chosen; plan = planner(); begin = Date.now(); }
+    if (doel !== A.target || !plan) { doel = A.target; plan = planner(); begin = Date.now(); }
     zeg(voor + (s.oud ? '' : plan.vraag(s, Date.now())));
   }
   function zet(aan) {
@@ -182,19 +190,15 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); ontgrendeld = false; } });
   addEventListener('pagehide', stop);
 
-  // ---------- instellingen in Meer ----------
-  const keuze = (naam, nu, opties, doe, cls = '') => [el('h3', { textContent: naam }), el('div', { className: `keuze ${cls}${opties.length === 2 ? ' twee' : ''}`, role: 'group', 'aria-label': naam },
-    opties.map(([w, t]) => el('button', { type: 'button', 'aria-pressed': String(nu === w), textContent: t, onclick: () => {
-      doe(w); const view = document.getElementById('view'), y = view.scrollTop; A.render(); view.scrollTop = y;
-      [...view.querySelectorAll('.keuze')].find(k => k.getAttribute('aria-label') === naam)?.children[opties.findIndex(o => o[0] === w)]?.focus({ preventScroll: true });
-    } })))];
-  A.addMore(80, () => [
-    ...(kan ? [...keuze('Stem in de route', v.stem, [[false, 'Uit'], [true, 'Aan']], w => { if (w === v.stem) return; if (zet(w) && w) zeg('De stem staat aan.'); }, 'stemkeuze'),
-      el('p', { className: 'uitleg stemuitleg', textContent: 'Zegt hoe ver de bak is en aan welke kant. Hoor je niets? Zet het geluid harder en de stille stand uit.' })]
-      : [el('h3', { textContent: 'Stem in de route' }), el('p', { className: 'uitleg stemuitleg', textContent: 'Deze browser kan niet voorlezen.' })])
-  ]);
+  // ---------- rijen bij Instellingen ----------
+  A.addMore(80, () => {
+    if (!kan) return null;   // deze browser kan niet voorlezen
+    const r = A.schakelrij('Gesproken route', 'Zegt hoe ver het is en welke kant op', v.stem, w => { if (!zet(w)) return false; if (w) { zeg('De stem staat aan.'); toast('Hoor je niets? Zet het geluid harder en de stille modus uit.'); } });
+    r.classList.add('stemkeuze'); return r;
+  });
   A.addMore(87, () => [
-    ...keuze('Grootte van de letters', v.tekst, [['gewoon', 'Gewoon'], ['groot', 'Groot'], ['extra', 'Extra groot']], w => { v.tekst = w; bewaar(); weergave(); }),
-    ...keuze('Contrast', v.contrast, [['auto', 'Automatisch'], ['gewoon', 'Gewoon'], ['hoog', 'Hoog']], w => { v.contrast = w; bewaar(); weergave(); })
+    A.keuzerij('Lettergrootte', v.tekst, [['gewoon', 'Normaal'], ['groot', 'Groot'], ['extra', 'Extra groot']], w => { v.tekst = w; bewaar(); weergave(); }),
+    A.keuzerij('Contrast', v.contrast, [['auto', 'Automatisch'], ['gewoon', 'Normaal'], ['hoog', 'Hoog']], w => { v.contrast = w; bewaar(); weergave(); })
   ]);
+  A.on('reset', () => { v.tekst = 'gewoon'; v.contrast = 'auto'; zet(false); weergave(); });
 })(globalThis);

@@ -1,5 +1,7 @@
-.check{display:flex;align-items:center;gap:8px;margin-top:10px;padding:6px 6px 6px 12px;border-radius:14px;background:var(--vlak);font-size:.882rem}
-.check[hidden]{display:none}.check .check-t{flex:1;min-width:0;padding:6px 0}
-.check .knop{width:auto;flex:none;min-height:44px;min-width:52px;padding:6px 14px;border-radius:12px;background:var(--paneel);color:var(--actie);font-size:.941rem}
-.checks[hidden]{display:none}.checks .check+.check{margin-top:6px}.check.let-op{background:var(--geel);color:var(--op-geel);font-weight:600}
+/* vraag of melding onder in het kaartje */
+.checks[hidden]{display:none}
+.check{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 12px;border-radius:var(--r-knop);background:var(--vlak);font-size:var(--t2)}
+.check .check-t{flex:1;min-width:0;padding:4px 0}
+.check .knop{width:auto;flex:none;min-height:44px;min-width:52px;padding:6px 14px;border-radius:10px;background:var(--paneel);color:var(--actie);font-size:var(--t2)}
+.checks .check+.check{margin-top:8px}.check.let-op{background:var(--wacht-vlak);color:var(--inkt);font-weight:600}
 .checks:has(.knop)+.bron{display:none}

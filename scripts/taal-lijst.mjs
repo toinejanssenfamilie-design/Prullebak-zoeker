@@ -47,7 +47,8 @@ function strings(src) {
   }
   code(null); return out;
 }
-const NOT = ['te weinig bakken: '];   // staat alleen in het logboek van de workflow
+const NOT = ['te weinig bakken: ', 'MapLibre laden lukt niet', 'Bearer ', 'Content-Type', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa',   // logboek en code, nooit op het scherm
+  'Open in ', 'De plek is ', 'De bak', 'De plek', '${…} is in het ${…}.'];   // begin van een zin die in zijn geheel wel Engels heeft; en de stem, die alleen Nederlands spreekt
 const CODE = /(className|classList\.\w+\(|querySelector(All)?\(|closest\(|matches\(|(add|remove)EventListener\(|[gs]etAttribute\(|\$\(|\bic\(|addIcon\(|\bdata\(|\bon\(|emit\(|getItem\(|setItem\(|console\.\w+\(|import|from|cssText|getElementById\(|createElement\(|startsWith\(|includes\(|append\(L\.|case|\bcss\()\s*[:=+]*\s*(\w+\s*\+\s*)?$/;
 const SHOWN = /(textContent|placeholder|title|alt|'aria-label'|toast\(|btn\(|link\(|round\(|openPage\()\s*[:=]?\s*$/;
 function judge({ parts, before }) {   // 2 = zeker tekst, 1 = misschien, 0 = code

@@ -36,7 +36,7 @@
     cache = new Map();
   }
   const fill = {
-    n: s => s.replace(',', '.'),   // 1,2 km -> 1.2 km; een tweede keer verandert er niets meer
+    n: s => /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, ',') : /^\d{1,3}(,\d{3})+$/.test(s) ? s : s.replace(',', '.'),   // 1,2 km -> 1.2 km en 1.403 -> 1,403; een tweede keer verandert er niets meer
     d: s => s.replace(/[a-z]+/gi, m => MONTHS[m.toLowerCase()] || DAYS[m.toLowerCase()]),
     h: s => s.replace(/\p{L}+/gu, m => Object.hasOwn(HOURS, m) ? HOURS[m] : m),
     t: s => lookup(s),
@@ -132,9 +132,7 @@
   }
   doc.addEventListener('DOMContentLoaded', () => {
     const A = root.PBApp; if (!A) return;
-    A.addMore(90, () => [
-      A.el('h3', { id: 'taal', translate: false, textContent: 'Taal / Language' }),
-      A.el('div', { className: 'keuze twee', role: 'group', 'aria-label': 'Taal / Language', translate: false }, [['nl', 'Nederlands'], ['en', 'English']].map(([code, name]) => A.el('button', { type: 'button', lang: code, 'aria-pressed': String(code === lang), textContent: name, onclick: () => pick(code) })))]);
+    A.addMore(90, () => { const r = A.keuzerij('Taal / Language', lang, [['nl', 'Nederlands'], ['en', 'English']], pick); r.id = 'taal'; r.translate = false; return r; });
     if (read(() => sessionStorage.getItem(BACK))) { read(() => sessionStorage.removeItem(BACK)); if (A.openSettings) A.openSettings(); else A.go('meer'); addEventListener('load', () => doc.getElementById('taal')?.scrollIntoView({ block: 'center' })); }
   });
 })(globalThis);

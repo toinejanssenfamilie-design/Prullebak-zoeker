@@ -1,0 +1,53 @@
+/* Kaartje van een bak of toilet, het scherm Melden en de wijzer. Laden na x-stijl.css. Hoort bij card() en de wijzer in js/app.js. */
+.kaartje>.kop{align-items:flex-start}.kaartje>.kop>div{align-self:center}
+.kaartje>.kop img{width:44px;height:44px}
+.kaartje>.kop .rond+.rond{margin-left:-4px}
+.kaartje .meet{align-items:baseline;gap:4px 8px;margin:12px 0}
+.kk-tel{margin-left:auto;font-size:var(--t2);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* een grote knop, met de kaarten-app er klein naast */
+.kk-gaan{display:grid;grid-template-columns:1fr 54px;gap:8px}
+.kk-gaan .kk-kaarten{min-height:54px;padding:0;border-radius:14px}
+/* rij met kleine knoppen */
+.kk-rij{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px -8px -4px}
+.kk-rij .knop{flex-direction:column;gap:2px;min-height:52px;padding:4px 0;background:none;color:var(--op-licht);font-size:var(--t1);hyphens:none}
+.kk-rij .knop:disabled{opacity:.38}
+.kk-rij .knop:active{background:var(--vlak)}
+.kk-rij .i,.kk-rij .i svg{width:22px;height:22px}
+.kaartje>.kk-rij+*:not(:empty){margin-top:12px}
+/* wat we van een toilet weten */
+#plek-kaart .plek-weet{gap:6px 16px;margin:0 0 12px;max-height:7.5em;overflow:auto;font-size:var(--t2)}
+.plek-weet li.nee,.plek-weet li.nee .i{color:var(--grijs)}
+/* Melden */
+.kk-meld{margin-top:12px}.kk-meld p{color:var(--grijs);font-size:var(--t2)}
+.kk-keus{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:8px}
+.kk-keuzes{list-style:none;margin:12px -16px -8px;padding:0;border-top:1px solid var(--lijn)}
+.kk-keuzes>li+li{border-top:1px solid var(--lijn)}
+.kk-keuzes .item{padding-block:10px}.kk-keuzes .item .bol{color:var(--op-licht)}
+/* geen toiletten in beeld */
+#kk-leeg{grid-row:3;grid-column:1;justify-self:start;align-self:center;padding:8px 14px;border-radius:999px;background:var(--paneel);box-shadow:var(--zacht);font-size:var(--t2)}
+/* wijzer */
+#guide .boven{gap:8px}#guide .boven h2{flex:1;min-width:0;text-align:left;font-size:var(--t4)}
+#guide .zeg{max-width:22em;margin-inline:auto;font-size:var(--t4);line-height:1.35;color:#ffffffe0}
+#guide .knoppen{gap:8px}#guide .rij{gap:8px;margin-top:0}
+#guide .rij .knop{min-height:48px}
+/* aangekomen: de pijl wordt een vinkje */
+#guide.er .ver{font-size:clamp(2rem,11.5vw,3rem);letter-spacing:-.02em}
+#guide.er .zeg{color:#fff}
+#guide.er .pijl svg{display:none}
+#guide.er .pijl{animation:kk-er .5s cubic-bezier(.3,1.5,.5,1)}
+#guide.er .pijl::after{content:"";width:21%;aspect-ratio:1/2;border:solid var(--op-geel);border-width:0 clamp(9px,2.6vw,14px) clamp(9px,2.6vw,14px) 0;border-radius:3px;transform:translateY(-12%) rotate(45deg);animation:kk-vink .4s .12s backwards ease-out}
+#guide.er .pijl::before{content:"";inset:0;border-radius:50%;background:none;-webkit-mask:none;mask:none;box-shadow:0 0 0 3px var(--geel);animation:kk-golf 1.1s .1s 2 ease-out both}
+#guide.er .x-route{display:none}
+#guide.er .rij{grid-template-columns:1fr}#guide.er .rij a{display:none}
+@keyframes kk-er{from{transform:scale(.82)}}
+@keyframes kk-vink{from{opacity:0;transform:translateY(-12%) rotate(45deg) scale(.5)}}
+@keyframes kk-golf{from{opacity:.8;transform:none}to{opacity:0;transform:scale(1.32)}}
+@media(prefers-reduced-motion:reduce){#guide.er .pijl,#guide.er .pijl::after{animation:none}#guide.er .pijl::before{content:none}}
+/* klein, liggend en grote letters */
+@media(max-width:340px){.kk-rij{gap:0}.kk-rij .knop{letter-spacing:-.02em}.kaartje>.kop img{width:40px;height:40px}}
+@media(max-height:620px){.kaartje .meet{margin:8px 0}.kk-rij{margin-top:4px}.kk-rij .knop{min-height:48px}.kk-keuzes{margin-inline:-12px}}
+@media(max-height:460px) and (orientation:landscape){.kk-gaan .hoofd,.kk-gaan .kk-kaarten{min-height:48px}.kk-rij .knop{min-height:46px}}
+[data-tekst] .kk-rij{grid-template-columns:1fr 1fr;gap:4px;margin-inline:0}[data-tekst] .kk-rij .knop{flex-direction:row;gap:8px;min-height:48px;background:var(--licht)}
+[data-tekst=extra] .kk-keus{grid-auto-flow:row}
+[data-contrast=hoog] .kk-rij .knop{color:var(--inkt)}
+@media(max-width:360px){#guide .stemknop{width:44px;padding:0;justify-content:center}#guide .stemknop span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.kaartje .meet span{font-size:var(--t2)}}

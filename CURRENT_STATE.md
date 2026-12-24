@@ -1,4 +1,4 @@
-# Stand van zaken (23 december 2026)
+# Stand van zaken (24 december 2026)
 Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.github.io/Prullebak-zoeker/
 - Kern: `js/app.js`. Kaart: `js/kaart.js` (MapLibre met OpenFreeMap; Leaflet met OpenStreetMap als reserve). Uitbreidingen: `js/x-*.js`, afspraken in `UITBREIDEN.md`.
 - Onderdelen: rondje, route via straten, andere plekken, melden, badges, stem en letters, Engels, welkom, vegen, bronnen, snelknop en offline.
@@ -49,3 +49,12 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - Bronnen: ArcGIS Online met alle 342 gemeentenamen en het Nationaal Georegister doorzocht. Geen openbare lijst gevonden voor onder andere Nijmegen, Groningen, Maastricht, Enschede en Apeldoorn.
 - Snelheid gemeten met echte gegevens van Amsterdam en Rotterdam (ruim 7.500 bakken): lezen 6 ms, dichtstbijzijnde onder 1 ms.
 - Toiletten: standaard alleen 'Voor iedereen'. 'Ook voor klanten' is een eigen keuze, met een lichter rondje (`plek-wc-klant.svg`). Winkels met alleen `toilets:wheelchair` tellen niet als toilet: daar kun je meestal niet naar de wc. Bewaarde lijst heet nu `osm3`.
+
+## Grote opknapbeurt (24 december 2026, middag)
+- Uiterlijk: `tokens.css` (kleuren, letters in rem, hoeken) is de basis; per onderdeel een `css/x-*.css`. Toiletten en bakken delen hetzelfde kaartje (`PBApp.kaartdelen`), ook 'Loop hierheen' werkt voor toiletten.
+- Instellingen in groepen (Kaart, Zoeken, Onderweg, Weergave, Gegevens en app), met o.a. loopsnelheid, eerste soort bak, soort toilet, volle overslaan, minder beweging en terugzetten.
+- Accounts met naam en wachtwoord, zonder e-mail: `js/x-account.js`, `js/sessie.js`, Edge Function `supabase/functions/account` (verify_jwt uit, controleert zelf) en migratie `binloo_accounts_met_naam`. Beide staan sinds 24 december 2026 live. Functies die alleen de server mag gebruiken heten `dienst_account_*`, nooit `binloo_*`. Wachtwoord kwijt: alleen met de herstelcode.
+- Google-login staat klaar maar is uitgesteld; de knop verschijnt vanzelf als Google in Supabase aan staat.
+- Kaart: valt hij terug op de reservekaart, dan probeert hij later weer de vloeiende (`_opnieuw` in `kaart.js`). Scripts laden met `defer`.
+- Proeven: `python3 tests/run.py` (69), `node database/test.mjs` (63), `node scripts/test-bakken.mjs`. Accounts zijn daar getest met een nagemaakte server.
+- Open: testen op een echte iPhone. Tijdelijke takken `kaart-proef`, `kaart-fotos` en `bronnen-proef` op GitHub mogen weg.
