@@ -487,6 +487,12 @@ def opent_dichtbij(t):
 
 
 @proef
+def toilet_voor_klanten(t):
+    p = t.open(); wacht_plek(t, p); p.evaluate("localStorage.setItem('pb_x_plekken', JSON.stringify({ soort: 'wc', wc: 'alles', aan: true }))"); p.reload(); p.evaluate('PBApp.ready'); t.wacht(p, "document.body.classList.contains('wc-aan')", 'geen toiletten'); t.gelijk(p.locator('#wc-soort').inner_text().strip(), 'Alle', 'oude keuze wordt voor iedereen')
+    p.locator('#wc-soort button').click(); p.locator('#view .plek-keuze button', has_text='Ook voor klanten').click(); t.gelijk(p.locator('#wc-soort').inner_text().strip(), 'Klanten', 'keuze'); p.reload(); p.evaluate('PBApp.ready'); t.wacht(p, "document.querySelector('#wc-soort')?.innerText.trim() === 'Klanten'", 'keuze blijft niet bewaard'); t.keur(p, 'ook voor klanten')
+
+
+@proef
 def account(t):
     p = t.open(); wacht_plek(t, p); tab(p, 'Meer'); t.zeg(not p.locator('#view').get_by_role('button', name='Inloggen').count(), 'inlogknop zichtbaar terwijl Google uit staat')
     t.mens['google'] = True; t.mens['account'] = {'app': 'prullenbak-zoeker', 'versie': 1, 'weggegooid': [[1700000000000, 'glas']], 'bewaard': ['node/2'], 'waar': {}}

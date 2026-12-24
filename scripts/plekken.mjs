@@ -18,7 +18,7 @@ export function fromOsm(e) {
   const vending = t.amenity === 'vending_machine' && (t.vending || '').split(';').some(v => v.trim() === 'bottle_return');
   const deposit = vending || t.amenity === 'recycling' && /^(reverse_vending_machine|deposit_return_point|deposit_refund)$/.test(kind || '');
   // Een wc in een gebouw (bibliotheek, tankstation, station): alleen als de tags zeggen dat hij er is.
-  const ta = t['toilets:access'] || '', inside = t.amenity !== 'toilets' && (t.toilets === 'yes' || t.toilets !== 'no' && /^(yes|limited|no)$/.test(t['toilets:wheelchair'] || '')) && t.building !== 'toilets' && !/^(private|no|employees|staff)$/.test(ta) && !NOT_PUBLIC.test(t.amenity || t.office || '') && (t.name || t.amenity || t.shop || t.tourism || t.leisure);
+  const ta = t['toilets:access'] || '', inside = t.amenity !== 'toilets' && (t.toilets === 'yes' || t.toilets !== 'no' && !t.shop && /^(yes|limited)$/.test(t['toilets:wheelchair'] || '')) && t.building !== 'toilets' && !/^(private|no|employees|staff)$/.test(ta) && !NOT_PUBLIC.test(t.amenity || t.office || '') && (t.name || t.amenity || t.shop || t.tourism || t.leisure);
   const guests = /^customers$/.test(ta || t.access || '') || inside && !/^(yes|public|permissive)$/.test(ta) && (GUESTS.test(t.amenity || t.tourism || t.leisure || '') || !!t.shop);
   if (t.amenity === 'toilets' || t.building === 'toilets' && !t.amenity || inside) types.push('wc');
   if (t.amenity === 'drinking_water' && t.drinking_water !== 'no' || /^water_(tap|point)$/.test(t.man_made || '') && t.drinking_water === 'yes') types.push('water');

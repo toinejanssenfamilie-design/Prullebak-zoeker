@@ -91,7 +91,7 @@
   // kaart.js kiest zelf: vloeiend (MapLibre) of gewoon (Leaflet). map werkt in beide gevallen als een Leaflet-kaart.
   const begin = store.view.length === 3 && store.view.every(Number.isFinite) && area.contains(store.view.slice(0, 2)) ? [...store.view] : [52.2, 5.3, 7];
   if (store.opent !== 'laatst' && begin[2] >= 11 && begin[2] < 15) begin[2] = 15;   // zo zie je losse bakken en geen rondjes met een aantal
-  const map = PBKaart.maak('map', { namen: store.namen, center: begin.slice(0, 2), zoom: begin[2], minZoom: 7, maxZoom: 19, maxBounds: area.pad(.4), icons: Object.fromEntries([...TYPE_IDS, 'hond', 'plek-wc', 'plek-water', 'plek-textiel', 'plek-batterij', 'plek-milieustraat', 'plek-statiegeld'].map(t => [t, `icons/${t}.svg`])) });
+  const map = PBKaart.maak('map', { namen: store.namen, center: begin.slice(0, 2), zoom: begin[2], minZoom: 7, maxZoom: 19, maxBounds: area.pad(.4), icons: Object.fromEntries([...TYPE_IDS, 'hond', 'plek-wc', 'plek-wc-klant', 'plek-water', 'plek-textiel', 'plek-batterij', 'plek-milieustraat', 'plek-statiegeld'].map(t => [t, `icons/${t}.svg`])) });
   $('zoom').append(round('Inzoomen', 'plus', () => map.setZoom(map.getZoom() + 1)), round('Uitzoomen', 'min', () => map.setZoom(map.getZoom() - 1)));
   const layer = L.layerGroup().addTo(map);
   let meMark, meRing, spotMark, line, chosenMark, NONE = [], drawn = { name: '', lists: NONE }, shown = new Map(), glideNo = 0;

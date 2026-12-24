@@ -112,7 +112,7 @@ await ok('gemeenten: Haarlem bakken, containers en wat niet mee mag', () => {
 await ok('gemeenten: elke lijst heeft een eigen naam en https-adres', () => { assert.equal(new Set(GEMEENTEN.map(g => g.id)).size, GEMEENTEN.length); for (const g of GEMEENTEN) { assert.match(g.arcgis || g.geojson, /^https:/); assert.ok(g.wie && g.n); } });
 await ok('gemeenten: toilet dat al op de kaart staat komt niet dubbel', async () => {
   const { merge: samen, fromOsm } = await import('./plekken.mjs'), a = [52.4, 4.6, 'wc', 'node/1', {}], b = id => [52.4001, 4.6, 'wc', id, { n: 'Urinoir', f: 'no' }]; assert.deepEqual(samen([a, b('gemeente/5')]).map(r => r[3]), ['node/1']);
-  assert.equal(fromOsm({ type: 'node', id: 1, lat: 52, lon: 5, tags: { amenity: 'library', 'toilets:wheelchair': 'yes' } })[4].v, 1); assert.equal(fromOsm({ type: 'node', id: 1, lat: 52, lon: 5, tags: { amenity: 'cafe', 'toilets:wheelchair': 'no' } })[4].a, 'customers'); assert.equal(fromOsm({ type: 'way', id: 1, lat: 52, lon: 5, tags: { building: 'toilets' } })[2], 'wc');
+  assert.equal(fromOsm({ type: 'node', id: 1, lat: 52, lon: 5, tags: { amenity: 'library', 'toilets:wheelchair': 'yes' } })[4].v, 1); assert.equal(fromOsm({ type: 'node', id: 1, lat: 52, lon: 5, tags: { amenity: 'cafe', 'toilets:wheelchair': 'yes' } })[4].a, 'customers'); assert.equal(fromOsm({ type: 'node', id: 1, lat: 52, lon: 5, tags: { amenity: 'cafe', 'toilets:wheelchair': 'no' } }), null); assert.equal(fromOsm({ type: 'node', id: 1, lat: 52, lon: 5, tags: { shop: 'shoes', name: 'X', 'toilets:wheelchair': 'yes' } }), null); assert.equal(fromOsm({ type: 'way', id: 1, lat: 52, lon: 5, tags: { building: 'toilets' } })[2], 'wc');
 });
 
 // ---------- de hele bouw, met nagemaakte servers ----------

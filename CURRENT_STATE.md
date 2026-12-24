@@ -48,3 +48,4 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - Vier badges voor toevoegen, nakijken en melden (`binloo-mee`, geteld in `pb_x_badges.mee`, alleen op het toestel, niet in de kopie of het account).
 - Bronnen: ArcGIS Online met alle 342 gemeentenamen en het Nationaal Georegister doorzocht. Geen openbare lijst gevonden voor onder andere Nijmegen, Groningen, Maastricht, Enschede en Apeldoorn.
 - Snelheid gemeten met echte gegevens van Amsterdam en Rotterdam (ruim 7.500 bakken): lezen 6 ms, dichtstbijzijnde onder 1 ms.
+- Toiletten: standaard alleen 'Voor iedereen'. 'Ook voor klanten' is een eigen keuze, met een lichter rondje (`plek-wc-klant.svg`). Winkels met alleen `toilets:wheelchair` tellen niet als toilet: daar kun je meestal niet naar de wc. Bewaarde lijst heet nu `osm3`.

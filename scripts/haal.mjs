@@ -59,7 +59,7 @@ export function split(bins, places) {
 
 export async function build({ dir = 'werk', osm, now = new Date(), min = { osm: 20000, bgt: 20000, heemstede: 100, wc: 1 }, wait = 5000, gemeenten = GEMEENTEN } = {}) {
   const opt = { headers, wait, tries: 5 }, o = { dir, now }; await mkdir(dir, { recursive: true });
-  const main = await source('osm2', min.osm, osm, o) || await source('osm', min.osm, osm, o);   // de tweede is de lijst van voor 24 december 2026
+  const main = await source('osm3', min.osm, osm, o) || await source('osm2', min.osm, osm, o);   // de tweede is de lijst van voor een verandering in plekken.mjs
   if (!main) throw new Error('Geen OpenStreetMap-lijst. We stoppen, dan blijft de live site zoals hij is.');
   const heem = await source('heemstede', min.heemstede, async () => ({ rows: toRows(await getHeemstede(opt)) }), o);
   const bgt = await source('bgt', min.bgt, async () => ({ rows: toRows(await getBgt(opt, now)) }), o);
