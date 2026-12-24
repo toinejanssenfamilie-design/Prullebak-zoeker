@@ -116,6 +116,7 @@
   }
 
   // ---------- Meer ----------
+  if (window.PBIphone) return;   // in de iPhone-app regelt de App Store updates, en een snelknop is daar niet nodig
   A.addMore(95, () => {
     const kop = el('b', { textContent: 'Zonder internet' }), sub = el('small', { textContent: 'Even kijken…' });
     versie().then(x => { sub.textContent = x ? 'Werkt ook offline, behalve de kaart' : 'Nog niet klaar. Open de app nog eens met internet.'; });

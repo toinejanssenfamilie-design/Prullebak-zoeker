@@ -1,13 +1,15 @@
 // Edge Function `account`. Deploy met verify_jwt = false: wie een account maakt heeft nog geen sleutel.
 // Acties: maak, herstel, wachtwoord, code. Log hier nooit de inhoud van een verzoek.
-const APP = 'https://toinejanssenfamilie-design.github.io', DOMEIN = '@gebruiker.binloo.invalid', BASE = Deno.env.get('SUPABASE_URL')!;
+const APPS = ['https://toinejanssenfamilie-design.github.io', 'capacitor://localhost'], DOMEIN = '@gebruiker.binloo.invalid', BASE = Deno.env.get('SUPABASE_URL')!;
 const uit = (naam: string) => { try { return Object.values(JSON.parse(Deno.env.get(naam) || '{}'))[0] as string; } catch { return ''; } };
 const SLEUTEL = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || uit('SUPABASE_SECRET_KEYS');
-const KOP = { 'Access-Control-Allow-Origin': APP, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+const KOP = { 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
 const STATUS: Record<string, number> = { TE_VAAK: 429, NAAM_BEZET: 409, NIET_INGELOGD: 401, OPNIEUW_INLOGGEN: 403, STUK: 500 };
 class Fout extends Error {}
 const mis = (code: string): never => { throw new Fout(code); };
-const stuur = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { ...KOP, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+// De website of de iPhone-app. Een ander adres krijgt het adres van de website terug, dus dan weigert de browser.
+const kop = (req: Request) => ({ ...KOP, 'Access-Control-Allow-Origin': APPS.find(a => a === req.headers.get('origin')) || APPS[0] });
+const stuur = (req: Request, d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { ...kop(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 // Sleutel van de dienst. Een oude sleutel (JWT) moet ook in Authorization, een nieuwe (sb_secret_) juist niet.
 const dienst = (pad: string, method: string, body?: unknown) => fetch(BASE + pad, { method, headers: { apikey: SLEUTEL, 'Content-Type': 'application/json', ...(SLEUTEL.startsWith('eyJ') && { Authorization: 'Bearer ' + SLEUTEL }) }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(10000) });
@@ -83,16 +85,16 @@ async function nieuw(id: string, uitloggen: boolean) {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: KOP });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: kop(req) });
   try {
-    const van = req.headers.get('origin'); if (req.method !== 'POST' || (van && van !== APP) || !req.headers.get('content-type')?.startsWith('application/json') || Number(req.headers.get('content-length')) > 2000) mis('VERZOEK_ONGELDIG');
+    const van = req.headers.get('origin'); if (req.method !== 'POST' || (van && !APPS.includes(van)) || !req.headers.get('content-type')?.startsWith('application/json') || Number(req.headers.get('content-length')) > 2000) mis('VERZOEK_ONGELDIG');
     const tekst = await req.text(); if (tekst.length > 2000) mis('VERZOEK_ONGELDIG');
     let b: any = null; try { b = JSON.parse(tekst); } catch { /* hieronder */ }
     if (!b || typeof b !== 'object' || typeof b.actie !== 'string' || !Object.hasOwn(ACTIES, b.actie)) mis('VERZOEK_ONGELDIG');
     const ip = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',')[0] || '';
-    return stuur(await ACTIES[b.actie](b, ip, req));
+    return stuur(req, await ACTIES[b.actie](b, ip, req));
   } catch (e) {
     const code = e instanceof Fout ? e.message : 'STUK'; if (!(e instanceof Fout)) console.error('fout', (e as Error)?.name);
-    return stuur({ fout: code }, STATUS[code] || 400);
+    return stuur(req, { fout: code }, STATUS[code] || 400);
   }
 });

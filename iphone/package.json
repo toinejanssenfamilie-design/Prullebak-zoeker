@@ -1,0 +1,19 @@
+{
+  "name": "binloo-iphone",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Binloo als iPhone-app. Uitleg: LEESMIJ.md",
+  "engines": { "node": ">=24" },
+  "scripts": { "klaar": "node maak.mjs && cap sync ios" },
+  "dependencies": {
+    "@capacitor-community/keep-awake": "9.0.0",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/geolocation": "9.0.1",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.2.1",
+    "@capacitor/share": "9.0.3",
+    "@capacitor/splash-screen": "9.0.3",
+    "@capacitor/status-bar": "9.0.3"
+  }
+}

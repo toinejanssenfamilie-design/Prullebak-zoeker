@@ -1,0 +1,8 @@
+{
+  "appId": "nl.binloo.proef",
+  "appName": "Binloo",
+  "webDir": "www",
+  "backgroundColor": "#0b4f3c",
+  "ios": { "contentInset": "never", "allowsLinkPreview": false },
+  "plugins": { "SplashScreen": { "launchShowDuration": 3000, "launchAutoHide": true, "launchFadeOutDuration": 200, "showSpinner": false } }
+}
