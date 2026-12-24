@@ -263,7 +263,7 @@ begin
   delete from private.reports where device = d;
   delete from private.votes where device = d; delete from private.confirms where device = d;
   delete from private.spots where device = d and not approved; update private.spots set device = null where device = d;
-  delete from private.log where device = d; delete from private.accounts where user_id = auth.uid();
+  delete from private.log where device = d; delete from private.accounts where user_id = auth.uid(); delete from private.spelers where user_id = auth.uid();
 end $$;
 
 -- ============ accounts met naam en wachtwoord ============ (na het deel "accounts", vóór "rechten")
@@ -374,6 +374,99 @@ do $$ declare f regprocedure; begin
     execute format('revoke execute on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
+end $$;
+
+-- ============ spel: Verover je stad ============
+-- Alleen voor wie is ingelogd en zelf meedoet. De database geeft nooit terug wanneer iemand ergens was.
+-- Een bak vervalt na 60 dagen: dan is hij weer van niemand, en blijft er geen oud spoor van je staan.
+create table if not exists private.spelers (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  naam       text not null check (naam ~ '^[A-Za-z0-9][A-Za-z0-9_-]{1,14}[A-Za-z0-9]$'),
+  kleur      smallint not null check (kleur between 0 and 7),
+  created_at timestamptz not null default now()
+);
+create unique index if not exists spelers_naam on private.spelers (lower(naam));
+create table if not exists private.veroverd (
+  target  text primary key check (target ~ '^(node|way|relation|bgt|heemstede|gemeente|mens)/[0-9]{1,16}$'),
+  user_id uuid not null references private.spelers(user_id) on delete cascade,
+  lat     double precision not null,
+  lon     double precision not null,
+  at      timestamptz not null default now()
+);
+create index if not exists veroverd_plek on private.veroverd (lat, lon);
+create index if not exists veroverd_speler on private.veroverd (user_id, at);
+alter table private.spelers enable row level security; alter table private.veroverd enable row level security;
+revoke all on private.spelers, private.veroverd from public, anon, authenticated;
+
+-- Wie ben ik in het spel? null als je niet meedoet.
+create or replace function public.binloo_spel_ik() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.user_id();
+begin
+  return (select jsonb_build_object('naam', s.naam, 'kleur', s.kleur, 'aantal', (select count(*) from private.veroverd v where v.user_id = u and v.at > now() - interval '60 days')) from private.spelers s where s.user_id = u);
+end $$;
+
+-- Meedoen, of je spelnaam en kleur wijzigen.
+create or replace function public.binloo_spel_mee(p_naam text, p_kleur int) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.user_id(); n text := pg_catalog.btrim(p_naam);
+  kaal text := pg_catalog.translate(lower(n), '013457_-', 'oieast');
+begin
+  if n is null or n !~ '^[A-Za-z0-9][A-Za-z0-9_-]{1,14}[A-Za-z0-9]$' or n !~ '[A-Za-z]' or p_kleur is null or p_kleur not between 0 and 7 then raise exception 'SPELNAAM_ONGELDIG'; end if;
+  if kaal ~ '(binloo|beheer|admin|moderator|kanker|tering|tyfus|hoer|neuk|flikker|mongool|nigg|neger|nazi|hitler|fuck|cunt|bitch|porn|rape|pedo)' then raise exception 'SPELNAAM_NIET_GOED'; end if;
+  perform private.limit_action(private.device(null), 'spelnaam', 10, 60, 5000);
+  begin
+    insert into private.spelers (user_id, naam, kleur) values (u, n, p_kleur) on conflict (user_id) do update set naam = excluded.naam, kleur = excluded.kleur;
+  exception when unique_violation then raise exception 'SPELNAAM_BEZET'; end;
+  return public.binloo_spel_ik();
+end $$;
+
+-- Stoppen: je naam en al je bakken gaan meteen weg.
+create or replace function public.binloo_spel_stop() returns void
+language plpgsql security definer set search_path = '' as $$
+begin delete from private.spelers where user_id = private.user_id(); end $$;
+
+-- Een bak veroveren. Je moet erbij staan, en je kunt niet sneller reizen dan een trein.
+create or replace function public.binloo_spel_pak(p_target text, p_lat double precision, p_lon double precision, p_user_lat double precision, p_user_lon double precision, p_accuracy double precision) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.user_id(); o private.veroverd; l private.veroverd; van text;
+begin
+  if not exists (select 1 from private.spelers where user_id = u) then raise exception 'SPEEL_NIET_MEE'; end if;
+  if p_target is null or p_target !~ '^(node|way|relation|bgt|heemstede|gemeente|mens)/[0-9]{1,16}$' then raise exception 'STEM_ONGELDIG'; end if;
+  perform private.check_gps(p_lat, p_lon, 0, 1); perform private.check_gps(p_user_lat, p_user_lon, p_accuracy, 50);
+  if private.meters(p_lat, p_lon, p_user_lat, p_user_lon) > 50 then raise exception 'TE_VER'; end if;
+  perform private.limit_action(private.device(null), 'spel', 40, 300, 50000);
+  delete from private.veroverd where at < now() - interval '60 days';
+  select * into l from private.veroverd where user_id = u order by at desc limit 1;
+  if found and private.meters(l.lat, l.lon, p_lat, p_lon) > 1000 + 45 * extract(epoch from now() - l.at) then raise exception 'TE_SNEL'; end if;
+  select * into o from private.veroverd where target = p_target for update;
+  if found then
+    if private.meters(o.lat, o.lon, p_lat, p_lon) > 100 then raise exception 'STEM_ONGELDIG'; end if;   -- een bak verhuist niet
+    if o.user_id <> u then select naam into van from private.spelers where user_id = o.user_id; end if;
+  end if;
+  insert into private.veroverd (target, user_id, lat, lon) values (p_target, u, p_lat, p_lon) on conflict (target) do update set user_id = excluded.user_id, at = now();
+  return jsonb_build_object('nieuw', o.user_id is distinct from u, 'van', van, 'aantal', (select count(*) from private.veroverd where user_id = u));
+end $$;
+
+-- Van wie zijn de bakken in dit gebied? Geen tijden.
+create or replace function public.binloo_spel_kaart(min_lat double precision, min_lon double precision, max_lat double precision, max_lon double precision) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if min_lat is null or min_lon is null or max_lat is null or max_lon is null or not (max_lat - min_lat between 0 and 0.2) or not (max_lon - min_lon between 0 and 0.3) then raise exception 'GEBIED_TE_GROOT'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('t', v.target, 'lat', v.lat, 'lon', v.lon, 'n', s.naam, 'k', s.kleur, 'mine', coalesce(v.user_id = auth.uid(), false))) from (
+    select * from private.veroverd where lat between min_lat and max_lat and lon between min_lon and max_lon and at > now() - interval '60 days' order by target limit 2000) v join private.spelers s using (user_id)), '[]'::jsonb);
+end $$;
+
+-- Ranglijst binnen 5 km van een punt, of van heel Nederland zonder punt.
+create or replace function public.binloo_spel_top(p_lat double precision default null, p_lon double precision default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if (p_lat is null) <> (p_lon is null) then raise exception 'PLEK_ONGELDIG'; end if;
+  if p_lat is not null then perform private.check_gps(p_lat, p_lon, 0, 1); end if;
+  return (with n as (select v.user_id, count(*) as c from private.veroverd v where v.at > now() - interval '60 days'
+        and (p_lat is null or v.lat between p_lat - 0.046 and p_lat + 0.046 and v.lon between p_lon - 0.075 and p_lon + 0.075 and private.meters(v.lat, v.lon, p_lat, p_lon) <= 5000) group by v.user_id),
+      r as (select rank() over (order by n.c desc) as plek, n.c, s.naam, s.kleur, coalesce(n.user_id = auth.uid(), false) as mine from n join private.spelers s using (user_id))
+    select jsonb_build_object('spelers', (select count(*) from r), 'lijst', coalesce((select jsonb_agg(jsonb_build_object('plek', x.plek, 'aantal', x.c, 'naam', x.naam, 'kleur', x.kleur, 'mine', x.mine)) from (select * from r where plek <= 20 or mine order by plek, lower(naam) limit 40) x), '[]'::jsonb)));
 end $$;
 
 -- ============ rechten ============ alles dicht, daarna alleen de functies voor de app open

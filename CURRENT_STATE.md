@@ -65,3 +65,11 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - De accountserver laat naast de website ook `capacitor://localhost` toe. Naam van de app nu bewust `nl.binloo.proef` (gratis Apple-account, 7 dagen geldig).
 - De tijdelijke tak `iphone-proef` bouwt de app op een Mac van GitHub en klikt erdoorheen.
 - 24 december 2026, 18:30: gebouwd met Xcode (iOS 27.3) en op de echte iPhone van Toine gezet met een gratis Apple-account. Volgens Toine werkt alles.
+
+## Spel "Verover je stad" (25 december 2026)
+- `js/x-spel.js`, `css/x-spel.css`, database: deel "spel" in `database/schema.sql` (migratie `binloo_spel`, staat live). Tabellen `private.spelers` en `private.veroverd`, functies `binloo_spel_*`.
+- Gratis, alleen met account. Bak pakken: binnen 50 meter, hooguit 40 per uur, niet sneller dan een trein, vervalt na 60 dagen. Ranglijst: binnen 5 km of heel Nederland. Tijden gaan nooit naar buiten.
+- Vlaggen alleen voor wie meedoet, vanaf zoom 15, hooguit 90 in beeld, uit te zetten op de spelpagina.
+- `binloo-account` is de gebeurtenis bij in- en uitloggen; `PBApp.openAccount()` opent de accountpagina.
+- Plan, nog niet gebouwd: Binloo Plus, eenmalig 2,99 euro (teams, eigen vlag, versieringen). Kan alleen met een betaaldienst; en de routedienst FOSSGIS is niet voor commercieel gebruik, dus eerst een andere kiezen.
+- Google-login: de code is klaar en getest met een nagemaakte Google. Toine moet Google nog aanzetten in Google Cloud en Supabase. De iPhone-app heeft het spel nog niet.

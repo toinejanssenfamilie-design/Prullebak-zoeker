@@ -1,0 +1,14 @@
+/* Verover je stad: de pagina, de vlaggen op de kaart en de regel in het kaartje */
+.sp-vlag{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:4px 11px 11px 4px;border:1.5px solid #fff;background:var(--sp);color:#fff;font:700 .706rem/1 var(--letter);box-shadow:0 1px 4px #0006}
+.sp-kaart .sp-vlag{vertical-align:-5px}
+.sp-stand{display:flex;align-items:center;gap:16px;margin-bottom:16px;padding:16px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust)}
+.sp-stand .sp-vlag{width:56px;height:56px;font-size:var(--t5);border-radius:10px 28px 28px 10px}
+.sp-stand div{min-width:0}.sp-stand b,.sp-stand div span{display:block}.sp-stand b{font-size:var(--t5);overflow-wrap:anywhere}.sp-stand div span{color:var(--grijs)}
+.sp-regels{list-style:none;counter-reset:sp;margin:0 0 16px;padding:16px;display:grid;gap:16px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust)}
+.sp-regels li{counter-increment:sp;display:flex;align-items:center;gap:12px}.sp-regels li::before{content:counter(sp);flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--licht);color:var(--op-licht);font-weight:600}
+.sp-klein{margin:8px 0 16px;font-size:var(--t2);color:var(--grijs)}.sp-label{margin:16px 0 8px;font-weight:600}
+.sp-let{margin:16px 0;padding:12px;border-radius:var(--r-knop);background:var(--wacht-vlak);font-size:var(--t2)}
+.sp-kleuren{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sp-kleuren button{display:grid;place-items:center;height:48px;padding:0;border:0;border-radius:var(--r-knop);background:var(--sp);color:#fff}.sp-kleuren .i{opacity:0}.sp-kleuren [aria-pressed=true]{box-shadow:0 0 0 2px var(--paneel),0 0 0 4px var(--inkt)}.sp-kleuren [aria-pressed=true] .i{opacity:1}
+.sp-lijst{margin-top:12px}.sp-top{padding-left:0}.sp-top .item{gap:12px}.sp-top .t{min-width:0;overflow-wrap:anywhere}.sp-top .ik{background:var(--licht);color:var(--op-licht)}.sp-top .ik .m{color:inherit}.sp-plek{min-width:1.6em;text-align:center;font-weight:700}
+.sp .in-groep{margin-bottom:16px}.sp-stop{margin-top:16px;padding:16px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust);display:grid;gap:8px}.sp-stop p{margin:0}

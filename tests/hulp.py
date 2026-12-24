@@ -281,6 +281,23 @@ class Proef:
         """Doet de functies uit database/schema.sql na, zonder de limieten."""
         m = self.mens; m['vragen'].append((naam, a)); klaar = lambda x=None: r.fulfill(json=x, headers=CORS); mis = lambda c: r.fulfill(status=400, json={'message': c}, headers=CORS)
         if m['fout'] and naam != 'binloo_area': return mis(m['fout'])
+        if naam.startswith('binloo_spel'):
+            sp = m.setdefault('spel', {'ik': None, 'bakken': {}}); in_nl = r.request.headers.get('authorization') == 'Bearer sleutel'
+            if not in_nl and naam not in ('binloo_spel_kaart', 'binloo_spel_top'): return mis('NIET_INGELOGD')
+            tel = lambda: sum(b['n'] == sp['ik']['naam'] for b in sp['bakken'].values()); ik = lambda: sp['ik'] and sp['ik'] | {'aantal': tel()}
+            if naam == 'binloo_spel_mee':
+                if a['p_naam'].lower() == 'bezet': return mis('SPELNAAM_BEZET')
+                sp['ik'] = {'naam': a['p_naam'], 'kleur': a['p_kleur']}
+            if naam in ('binloo_spel_mee', 'binloo_spel_ik'): return klaar(ik())
+            if naam == 'binloo_spel_stop': sp['bakken'] = {t: b for t, b in sp['bakken'].items() if b['n'] != sp['ik']['naam']}; sp['ik'] = None; return klaar()
+            if naam == 'binloo_spel_pak':
+                oud = sp['bakken'].get(a['p_target']); ander = oud and oud['n'] != sp['ik']['naam']
+                sp['bakken'][a['p_target']] = {'t': a['p_target'], 'lat': a['p_lat'], 'lon': a['p_lon'], 'n': sp['ik']['naam'], 'k': sp['ik']['kleur']}
+                return klaar({'nieuw': not oud or bool(ander), 'van': oud['n'] if ander else None, 'aantal': tel()})
+            mijn = lambda n: bool(in_nl and sp['ik'] and sp['ik']['naam'] == n)
+            if naam == 'binloo_spel_kaart': return klaar([b | {'mine': mijn(b['n'])} for b in sp['bakken'].values()])
+            namen = sorted({b['n'] for b in sp['bakken'].values()}, key=lambda n: -sum(b['n'] == n for b in sp['bakken'].values()))
+            return klaar({'spelers': len(namen), 'lijst': [{'plek': i + 1, 'naam': n, 'kleur': next(b['k'] for b in sp['bakken'].values() if b['n'] == n), 'aantal': sum(b['n'] == n for b in sp['bakken'].values()), 'mine': mijn(n)} for i, n in enumerate(namen)]})
         if naam.startswith('binloo_account'):
             if r.request.headers.get('authorization') != 'Bearer sleutel': return mis('NIET_INGELOGD')
             if naam == 'binloo_account': return klaar(m.get('account'))

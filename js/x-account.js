@@ -43,7 +43,7 @@
       });
   }
   // Net ingelogd: wat je hier al had toegevoegd, hoort nu bij je account.
-  async function erIn() { ik = S.user?.id || null; if (!ik) return; stand = 'bezig'; rijBij(); await PBMens.link().catch(() => {}); PBMens.fresh(); await bij(); }
+  async function erIn() { ik = S.user?.id || null; if (!ik) return; stand = 'bezig'; rijBij(); await PBMens.link().catch(() => {}); PBMens.fresh(); dispatchEvent(new Event('binloo-account')); await bij(); }
   function wanneer() {
     const op = basis().op; if (!op) return 'Alles is bijgewerkt.'; if (Date.now() - op < 60000) return 'Zojuist bijgewerkt.';
     const d = new Date(op), tijd = d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
@@ -104,6 +104,7 @@
   let scherm = 'in', open = '', naam = '', bericht = '', code = null, codeKop = '', host = null, status = null, tellers = null;   // scherm: in, maak of vergeten
   const pagina = () => A.openPage('Account', v => { host = el('div', { className: 'xa' }); v.append(host); vul(); if (S.user && !code && Date.now() - stil > 60000) bij(); });
   const heen = () => { if (!bericht) { open = ''; if (scherm === 'vergeten') scherm = 'in'; } pagina(); };   // vanuit de rij: begin netjes bovenaan
+  A.openAccount = heen;
   function vul(naarBoven) {
     if (!host?.isConnected) return; status = tellers = null; host.replaceChildren();
     if (code) toonCode(); else if (S.user) binnen(); else buiten();
@@ -193,7 +194,7 @@
   function doeknop(tekst, icoon, doe, cls) {
     const b = btn(tekst, icoon, async () => { const alle = b.parentElement.querySelectorAll('button'), zet = aan => { alle.forEach(x => { x.disabled = aan; }); b.classList.toggle('xa-bezig', aan); }; zet(true); try { await doe(); } finally { zet(false); } }, cls); return b;
   }
-  function eruit(tekst) { ik = code = null; stand = bericht = open = naam = ''; scherm = 'in'; PBMens.fresh(); if (kan() || !gevraagd) vul(true); else A.closePage(); rijBij(); A.toast(tekst); }
+  function eruit(tekst) { ik = code = null; stand = bericht = open = naam = ''; scherm = 'in'; PBMens.fresh(); dispatchEvent(new Event('binloo-account')); if (kan() || !gevraagd) vul(true); else A.closePage(); rijBij(); A.toast(tekst); }
   function loguit() {
     const mis = el('p', { className: 'xa-fout', role: 'alert' });
     return [el('p', { textContent: 'Wil je dit toestel ook leegmaken? Doe dat als het niet je eigen telefoon is. Je bewaarde bakken, telling, badges en instellingen gaan dan weg van dit toestel. In je account blijft alles staan, behalve je instellingen.' }), mis,

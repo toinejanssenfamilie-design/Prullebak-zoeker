@@ -37,6 +37,7 @@ IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605
 SCHERMEN = {'klein': dict(w=320, h=568), 'laag_donker': dict(w=390, h=660, donker=True), 'gewoon': dict(w=390, h=760), 'liggend': dict(w=760, h=360), 'iphone_rand': dict(w=390, h=844, rand=(47, 34), ua=IPHONE)}
 
 PROEVEN = []
+import os; FOTO = Path(os.environ['PB_FOTO']) if os.environ.get('PB_FOTO') else None   # map voor eigen foto's
 def proef(f=None, *, bekend=None, naam=None):
     def zet(f): PROEVEN.append((naam or f.__name__, f, bekend)); return f
     return zet(f) if f else zet
@@ -621,6 +622,24 @@ def account_verstuur(v, naam=None, ww=None, code=None):
 def account_maak(t, p, naam='sanne', ww='fiets paars 77'):
     v = account_open(t, p); v.get_by_role('button', name='Account maken').click(); account_verstuur(v, naam, ww); return v
 
+@proef
+def spel(t):
+    """Verover je stad: inloggen met Google, meedoen, een bak afpakken, ranglijst, vlaggen uit en stoppen."""
+    lat, lon = BAKKEN[0][0], BAKKEN[0][1]; t.mens['google'] = True; t.mens['spel'] = {'ik': None, 'bakken': {i: {'t': i, 'lat': a, 'lon': b, 'n': n, 'k': k} for i, a, b, n, k in [('node/1', lat, lon, 'Bram_9', 1), ('node/2', BAKKEN[1][0], BAKKEN[1][1], 'Bram_9', 1), ('node/3', BAKKEN[2][0], BAKKEN[2][1], 'Lotte', 3)]}}
+    p = t.open(geo=(lat, lon)); wacht_plek(t, p); v = p.locator('#view'); vlag = "document.querySelectorAll('#map .sp-vlag').length"; foto = lambda n: p.screenshot(path=str(FOTO / f'spel-{n}.png')) if FOTO else None
+    open_ = lambda: (tab(p, 'Meer'), knop(p, '^Verover je stad', v).click())
+    open_(); t.lees(p, 'Van wie zijn de meeste bakken'); t.keur(p, 'spel zonder account'); foto('uit'); t.gelijk(p.evaluate(vlag), 0, 'vlaggen zonder mee te doen'); knop(p, '^Log in om mee', v).click(); t.wacht(p, "[...document.querySelectorAll('button')].some(b => b.textContent === 'Ga verder met Google')", 'geen Google-knop'); v.get_by_role('button', name='Ga verder met Google').click(); t.lees(p, 'Je bent ingelogd'); wacht_plek(t, p)
+    open_(); v.get_by_label('Je spelnaam').wait_for(); t.keur(p, 'meedoen'); foto('mee'); doe = lambda n: (v.get_by_label('Je spelnaam').fill(n), knop(p, '^Doe mee', v).click()); doe('a b'); t.lees(p, 'zonder spaties'); t.mag += ['status of 400']; doe('bezet'); t.lees(p, 'al bezet'); t.keur(p, 'meedoen, fout'); v.get_by_role('button', name='Blauw').click(); doe('Toontje'); t.lees(p, 'Je hebt 0 bakken'); t.lees(p, 'Bram_9'); t.gelijk(t.mens['spel']['ik'], {'naam': 'Toontje', 'kleur': 1}, 'speler'); foto('ranglijst'); t.keur(p, 'spel')
+    knop(p, '^Bekijk de kaart', v).click(); t.wacht(p, vlag + ' === 3', 'vlaggen op de kaart'); p.wait_for_timeout(600); foto('kaart')
+    knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p); k = kaartje(p); t.lees(p, 'Bram_9'); t.keur(p, 'kaartje met eigenaar'); foto('kaartje'); knop(p, '^Pak hem af', k).click(); t.lees(p, 'Afgepakt van Bram_9! Je hebt nu 1 bak.'); t.lees(p, 'Deze bak is van jou'); t.gelijk(t.mens['spel']['bakken']['node/1']['n'], 'Toontje', 'eigenaar')
+    vraag = next(a for n, a in t.mens['vragen'] if n == 'binloo_spel_pak'); t.gelijk(sorted(vraag), ['p_accuracy', 'p_lat', 'p_lon', 'p_target', 'p_user_lat', 'p_user_lon'], 'wat we sturen')
+    knop(p, 'start', k).click(); p.locator('#guide').get_by_role('button', name=re.compile('^Weggegooid')).click(); t.lees(p, 'Deze bak blijft van jou'); t.gelijk(p.evaluate('PBApp.log.length'), 1, 'telling telt gewoon door'); p.wait_for_timeout(700)
+    p.reload(); wacht_plek(t, p); open_(); t.lees(p, 'Je hebt 1 bak'); v.get_by_role('button', name='Heel Nederland').click(); t.wacht(p, "document.querySelectorAll('.sp-top .ik').length === 1", 'ik in de ranglijst'); v.get_by_role('switch', name=re.compile('^Vlaggen')).click(); tab(p, 'Kaart'); p.wait_for_timeout(500); t.gelijk(p.evaluate(vlag), 0, 'vlaggen uit')
+    open_(); knop(p, '^Stoppen met het spel', v).click(); t.keur(p, 'spel stoppen'); knop(p, '^Ja, stop', v).click(); v.get_by_label('Je spelnaam').wait_for(); t.gelijk(t.mens['spel']['ik'], None, 'gestopt'); t.zeg(all(b['n'] != 'Toontje' for b in t.mens['spel']['bakken'].values()), 'bakken blijven staan')
+@proef
+def spel_klein_donker(t):
+    t.mens['google'] = True; t.mens['spel'] = {'ik': {'naam': 'Toontje_de_Grote', 'kleur': 7}, 'bakken': {}}; p = t.open(w=320, h=568, donker=True); wacht_plek(t, p); v = account_open(t, p, '^Inloggen'); v.get_by_role('button', name='Ga verder met Google').click(); t.lees(p, 'Je bent ingelogd'); tab(p, 'Meer'); knop(p, '^Verover je stad', v).click(); t.lees(p, 'nog niemand een bak'); t.keur(p, 'spel donker'); knop(p, '^Naam of kleur', v).click(); t.keur(p, 'naam wijzigen')
+    if FOTO: p.screenshot(path=str(FOTO / 'spel-donker.png'))
 @proef
 def account_niet_beschikbaar(t):
     """Dienst nog niet aan en geen Google: nergens een rij. Gaat de dienst aan, dan komt de rij vanzelf en blijft hij ook zonder internet."""
