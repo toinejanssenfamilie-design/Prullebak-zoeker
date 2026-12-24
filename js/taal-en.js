@@ -8,6 +8,21 @@
 // Tekst buiten de pagina (spraak, tekening)? Gebruik PBTaal.t('...') en PBTaal.lang.
 PBTaal.start({
   teksten: {
+    // Plus kopen
+    'Plus is nog niet te koop.': 'Plus is not for sale yet.',
+    'Je hebt al Plus.': 'You already have Plus.',
+    'Zet eerst het vinkje aan.': 'Tick the box first.',
+    'Ik wil Plus meteen gebruiken. Ik weet dat ik de koop dan niet meer binnen 14 dagen kan annuleren.': 'I want to use Plus right away. I know I can then no longer cancel the purchase within 14 days.',
+    'Je betaalt veilig via Mollie, bijvoorbeeld met iDEAL.': 'You pay safely through Mollie, for example with iDEAL.',
+    'Even kijken of je betaling binnen is…': 'Checking whether your payment has arrived…',
+    'De testbetaling is gelukt. Er is geen geld betaald.': 'The test payment worked. No money was paid.',
+    'Je betaling is gelukt. Plus staat aan!': 'Your payment worked. Plus is on!',
+    'Er is niet betaald. Je kunt het nog eens proberen.': 'No payment was made. You can try again.',
+    'Je betaling is nog niet binnen. Kijk hier over een paar minuten nog eens.': 'Your payment has not arrived yet. Look here again in a few minutes.',
+    'Doe een testbetaling': 'Make a test payment',
+    'Koop Plus': 'Buy Plus',
+    'Log in om te kopen': 'Sign in to buy',
+    'Koop je Plus, dan betaal je bij Mollie, een Nederlandse betaaldienst. Mollie krijgt je betaalgegevens, wij niet. Wij bewaren het nummer van de betaling, of hij is gelukt en wanneer. Verwijder je je account, dan bewaren we de betaling zonder jouw account erbij.': 'If you buy Plus, you pay at Mollie, a Dutch payment service. Mollie receives your payment details, we do not. We keep the payment number, whether it worked and when. If you delete your account, we keep the payment without your account.',
     'Binloo Plus': 'Binloo Plus',
     // Plus, Breng me terug en teams
     'eenmalig': 'one-time',

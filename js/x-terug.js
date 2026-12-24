@@ -49,7 +49,7 @@
 
   // ---------- pagina's ----------
   const hoofd = () => A.openPage(NAAM, v => {
-    if (!P.heeft()) return verkoop(v);
+    P.kijk(); if (!P.heeft()) return verkoop(v);
     const box = el('div', { className: 'tr' }); v.append(box);
     if (!plekken.length) return box.append(el('div', { className: 'tr-leeg' }, speld('fiets', ' groot'), el('h3', { textContent: 'Waar laat je je fiets?' }), el('p', { textContent: 'Onthoud de plek. Straks wijst de pijl je de weg terug.' }), btn('Onthoud deze plek', 'plus', nieuw, 'hoofd')), stappen());
     box.append(...plekken.map(p => el('article', { className: 'tr-kaart' }, el('button', { type: 'button', className: 'tr-top', onclick: () => detail(p) }, p.f ? el('img', { src: p.f, alt: '' }) : speld(p.s), el('span', { className: 't' }, el('b', { textContent: S[p.s][1] }), el('small', { textContent: wanneer(p.t) }), p.n && el('small', { translate: false, className: 'tr-n', textContent: p.n })), el('span', { className: 'tr-ver', textContent: ver(p) })), btn(NAAM, 'tr-terug', () => loop(p, S[p.s][1]), 'hoofd'))));
@@ -75,13 +75,13 @@
   async function zet(s, stand, tegels) {
     const alle = [...tegels.children]; if (alle[0].disabled) return; alle.forEach(b => { b.disabled = true; }); stand.textContent = 'Je plek zoeken. Blijf even staan.';
     let m; try { m = await meet(); } catch (e) { if (stand.isConnected) { stand.textContent = e.message; alle.forEach(b => { b.disabled = false; }); } return; }
-    if (!stand.isConnected) return;   // weggegaan: dan bewaren we niets
+    if (!stand.isConnected || !P.heeft()) return;   // weggegaan, of geen Plus meer: dan bewaren we niets
     const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), s, lat: +m.lat.toFixed(6), lon: +m.lon.toFixed(6), acc: Math.round(m.acc), t: Date.now(), n: '', f: '' };
     plekken.unshift(p); if (!bewaar()) { plekken.shift(); kaart(); stand.textContent = 'Bewaren lukt niet op dit toestel.'; alle.forEach(b => { b.disabled = false; }); return; }
     navigator.vibrate?.(60); A.closePage(); detail(p, true);
   }
   function detail(p, net) {
-    if (!plekken.includes(p)) return; let weg = false;
+    if (!plekken.includes(p) || !P.heeft()) return; let weg = false;
     A.openPage(S[p.s][1], v => {
       const box = el('div', { className: 'tr' }); v.append(box);
       const fotoVak = el('div', { className: 'tr-foto' }), notitie = el('textarea', { id: 'tr-notitie', rows: 2, maxLength: 200, placeholder: 'Bijvoorbeeld: rek 4, naast de boom' }); notitie.value = p.n;
@@ -120,8 +120,8 @@
   addEventListener('hashchange', uitLink); Promise.resolve(A.ready).catch(() => {}).then(() => setTimeout(uitLink));
 
   // ---------- Meer ----------
-  A.addMore(15.4, () => el('button', { type: 'button', className: 'tr-held', onclick: hoofd }, speld(P.heeft() && plekken[0]?.s || 'fiets'), el('span', { className: 't' }, el('b', {}, el('span', { textContent: NAAM }), ' ', P.heeft() ? '' : P.label()), el('small', { textContent: P.heeft() && plekken.length ? plekken.length === 1 ? 'Je hebt 1 plek bewaard' : `Je hebt ${plekken.length} plekken bewaard` : 'Vind je fiets, auto of tent terug' }))));
+  A.addMore(15.4, () => el('button', { type: 'button', className: 'tr-held', onclick: hoofd }, speld(P.heeft() && plekken[0]?.s || 'fiets'), el('span', { className: 't' }, el('b', {}, el('span', { textContent: NAAM }), ' ', P.label()), el('small', { textContent: P.heeft() && plekken.length ? plekken.length === 1 ? 'Je hebt 1 plek bewaard' : `Je hebt ${plekken.length} plekken bewaard` : 'Vind je fiets, auto of tent terug' }))));
   P.erbij({ icoon: 'tr-terug', titel: NAAM, uitleg: 'Vind je fiets, auto of tent terug', open: hoofd });
-  addEventListener('binloo-plus', kaart); addEventListener('binloo-account', () => setTimeout(kaart)); kaart();
+  addEventListener('binloo-plus', () => { kaart(); if (!P.heeft()) { if (richt) klaar(false); if (document.querySelector('.view .tr:not(:has(.tr-plus))') && !gast) hoofd(); } }); addEventListener('binloo-account', () => setTimeout(kaart)); kaart();
   window.PBTerug = { open: hoofd };
 })();

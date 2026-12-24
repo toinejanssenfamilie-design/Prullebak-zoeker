@@ -583,6 +583,46 @@ begin
     select coalesce((select jsonb_agg(jsonb_build_object('plek', x.plek, 'aantal', x.c, 'naam', x.naam, 'mine', x.mine)) from (select * from r where plek <= 20 or mine order by plek, lower(naam) limit 40) x), '[]'::jsonb));
 end $$;
 
+-- ============ betalen ============ alleen de Edge Function `betaal` (service_role) gebruikt dit. Mollie doet het betalen; wij zien nooit een rekeningnummer.
+create table if not exists private.betalingen (
+  id      text primary key check (id ~ '^tr_[A-Za-z0-9]{4,40}$'),
+  user_id uuid references auth.users(id) on delete set null,   -- de betaling zelf blijft staan voor de administratie
+  stand   text not null default 'open' check (stand in ('open', 'betaald', 'mislukt', 'terug', 'anders')),
+  test    boolean not null,
+  at      timestamptz not null default now()
+);
+create index if not exists betalingen_wie on private.betalingen (user_id, at);
+alter table private.betalingen enable row level security; revoke all on private.betalingen from public, anon, authenticated;
+create or replace function public.dienst_betaal_mag(p_id uuid, p_test boolean) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare b text := (select bron from private.plus where user_id = p_id);
+begin
+  if p_test then if b is distinct from 'gratis' then return 'NIET_TE_KOOP'; end if; elsif b is not null then return 'HEEFT_AL'; end if;
+  if (select count(*) from private.betalingen where user_id = p_id and at > now() - interval '1 hour') >= 10 then return 'TE_VAAK'; end if;
+  return 'OK';
+end $$;
+create or replace function public.dienst_betaal_nieuw(p_id uuid, p_betaling text, p_test boolean) returns void
+language sql security definer set search_path = '' as $$ insert into private.betalingen (id, user_id, test) values (p_betaling, p_id, p_test) $$;
+create or replace function public.dienst_betaal_bekend(p_betaling text) returns boolean
+language sql stable security definer set search_path = '' as $$ select exists (select 1 from private.betalingen where id = p_betaling) $$;
+create or replace function public.dienst_betaal_laatste(p_id uuid) returns text
+language sql stable security definer set search_path = '' as $$ select id from private.betalingen where user_id = p_id and at > now() - interval '1 day' order by at desc limit 1 $$;
+create or replace function public.dienst_betaal_zet(p_id text, p_stand text, p_test boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare b private.betalingen;
+begin
+  update private.betalingen set stand = p_stand where id = p_id and test = p_test returning * into b;
+  if b.id is null or b.test or b.user_id is null then return; end if;   -- een test geeft nooit Plus
+  if p_stand = 'betaald' then insert into private.plus (user_id, bron) values (b.user_id, 'gekocht') on conflict (user_id) do nothing;
+  elsif p_stand = 'terug' and not exists (select 1 from private.betalingen where user_id = b.user_id and stand = 'betaald' and not test) then delete from private.plus where user_id = b.user_id and bron = 'gekocht'; end if;
+end $$;
+do $$ declare f regprocedure; begin
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'dienst\_%' loop
+    execute format('revoke execute on function %s from public, anon, authenticated', f);
+    execute format('grant execute on function %s to service_role', f);
+  end loop;
+end $$;
+
 -- ============ rechten ============ alles dicht, daarna alleen de functies voor de app open
 revoke execute on all functions in schema private from public, anon, authenticated;
 do $$ declare f regprocedure; begin

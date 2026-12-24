@@ -8,7 +8,7 @@
 .tr-speld{position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;border:2.5px solid #fff;border-radius:50% 50% 50% 6px;background:#1d1a05;color:#ffd23f;box-shadow:0 2px 6px #0006}.tr-speld .i,.tr-speld svg{width:24px;height:24px}
 #map .tr-speld{transform:rotate(-45deg);transform-origin:50% 50%}#map .tr-speld .i{transform:rotate(45deg)}.tr-speld.gast{background:#1b63b8;color:#fff}
 .tr-speld.groot{width:80px;height:80px;border-radius:50%;border:0;box-shadow:none}.tr-speld.groot .i,.tr-speld.groot svg{width:46px;height:46px}
-.tr-held{display:flex;align-items:center;gap:16px;width:100%;min-height:80px;margin:16px 0;padding:16px;border:0;border-radius:var(--r);background:var(--paneel);color:var(--inkt);box-shadow:var(--rust);text-align:left}
+.tr-held{display:flex;align-items:center;gap:16px;width:100%;min-height:80px;margin-block:16px;padding:16px;border:0;border-radius:var(--r);background:var(--paneel);color:var(--inkt);box-shadow:var(--rust);text-align:left}
 .tr-held .t,.tr-top .t{flex:1;min-width:0}.tr-held b,.tr-held small,.tr-top b,.tr-top small{display:block}.tr-held b{font-size:var(--t4)}.tr-held small,.tr-top small{margin-top:2px;font-size:var(--t2);color:var(--grijs)}
 .tr-held .tr-speld,.tr-stand .tr-speld,.tr-top .tr-speld{width:52px;height:52px;border-radius:14px;border:0;box-shadow:none}.tr-held .tr-speld :is(.i,svg),.tr-stand .tr-speld :is(.i,svg),.tr-top .tr-speld :is(.i,svg){width:30px;height:30px}
 .tr-kaart{display:grid;gap:12px;padding:16px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust)}
@@ -27,3 +27,5 @@
 .tr-info{width:100%;max-width:560px;display:grid;justify-items:center;gap:8px}.tr-info img{max-width:100%;max-height:13vh;border-radius:14px}.tr-info p{margin:0;overflow-wrap:anywhere}#guide.er .tr-info img{max-height:30vh}
 @media(max-height:800px){#guide:not(.er) .tr-info img{display:none}}
 .tr-balk .rij{grid-template-columns:1fr 1.5fr}.sp-stand>.bol{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:14px;background:var(--licht);color:var(--op-licht)}
+.pl-akkoord{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:12px;border-radius:var(--r-knop);background:var(--paneel);font-size:var(--t2);text-align:left}.pl-akkoord input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--actie)}
+.pl-melding{margin:0 0 16px;padding:12px;border-radius:var(--r-knop);background:var(--licht);color:var(--op-licht);text-align:center;font-weight:600}

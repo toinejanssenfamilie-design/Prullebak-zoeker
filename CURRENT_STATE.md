@@ -79,3 +79,9 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - `js/x-terug.js`, Breng me terug (alleen Plus): plek onthouden met foto en notitie, hooguit 10, alleen op het toestel (`pb_x_terug`), speld en knop `#terug-pil` op de kaart, preciezer zetten met een kruis, delen via `#samen=lat,lon,soort` (ontvangen kan zonder Plus). De controle zit in de app zelf, dus handige mensen kunnen hem omzeilen.
 - In het spel: eigen vlag (`teken` 0-8, `stijl` 0-4, Plus) en teams (maken met Plus, meedoen met een code voor iedereen, hooguit 10). De server controleert Plus.
 - Idee dat Toine niet koos: de Gouden Bak.
+
+## Betalen (25 december 2026, klaar maar NIET live)
+- Toine heeft geen KvK-nummer. Mollie eist dat. Daarom is er niets uitgerold: migratie `binloo_betalen` (deel "betalen" in `database/schema.sql`) en Edge Function `supabase/functions/betaal` staan alleen in de repo, getest met een nagemaakte Mollie (`node supabase/functions/betaal/test.mjs`).
+- De app vraagt bij de Plus-pagina of verkopen kan. Bestaat de functie niet, dan blijft de knop 'Binnenkort te koop'.
+- Voor de verkoop met Mollie nodig: KvK, functie en migratie uitrollen (verify_jwt uit), geheimen MOLLIE_KEY en VERKOOP=aan (door Toine zelf in Supabase), privacytekst over betalen, voorwaarden met naam en contactgegevens, en een andere routedienst dan FOSSGIS.
+- Slot op Plus: de server beslist. Bij elke start en bij Breng me terug kijkt de app opnieuw.

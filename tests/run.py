@@ -674,6 +674,22 @@ def terug_klein(t):
     t.mens['plus'] = True; p, v = met_google(t, w=320, h=568, donker=True); tab(p, 'Kaart'); t.keur(p, 'kaart klein'); p.locator('#terug-pil').click(); t.keur(p, 'soort klein'); v.get_by_role('button', name='Afspreekpunt').click(); t.lees(p, 'Onthouden!'); t.keur(p, 'detail klein'); knop(p, '^Weghalen', v).click(); t.keur(p, 'weghalen'); knop(p, '^Zet hem', v).click(); t.keur(p, 'richten klein'); p.get_by_role('button', name='Annuleer').click(); maak_foto(t, p, 't-klein')
     p.evaluate("PBSessie.forget(); dispatchEvent(new Event('binloo-account'))"); tab(p, 'Kaart'); t.wacht(p, "!document.querySelector('#map .tr-speld') && document.getElementById('terug-pil').hidden", 'plekken zichtbaar na uitloggen')
 @proef
+def meer_breed(t):
+    """Op een computer staat alles in Meer en op de Plus-pagina's netjes onder elkaar."""
+    t.mens['plus'] = True; p, v = met_google(t, w=1200, h=780, donker=True); recht = """() => { const v = document.querySelector('#view'), m = v.clientWidth / 2; return [...v.children].filter(e => e.offsetWidth && !e.matches('h2')).map(e => { const r = e.getBoundingClientRect(); return [e.className, Math.round(r.left + r.width / 2 - m - v.getBoundingClientRect().left)]; }).filter(x => Math.abs(x[1]) > 2); }"""
+    tab(p, 'Meer'); t.gelijk(p.evaluate(recht), [], 'scheef in Meer'); maak_foto(t, p, 'b-meer')
+    for n in ('^Breng me terug', '^Binloo Plus', '^Verover je stad'): tab(p, 'Meer'); knop(p, n, v).click(); p.wait_for_timeout(200); t.gelijk(p.evaluate(recht), [], 'scheef bij ' + n); t.keur(p, 'breed ' + n)
+@proef
+def plus_kopen(t):
+    t.mens['winkel'] = {'koop': True, 'test': False}; p = t.open(); wacht_plek(t, p); v = p.locator('#view'); naar = lambda: (tab(p, 'Meer'), knop(p, '^Binloo Plus', v).click()); naar(); v.get_by_role('button', name='Log in om te kopen').wait_for(); t.mens['google'] = True; p.reload(); wacht_plek(t, p); account_open(t, p, '^Inloggen'); v.get_by_role('button', name='Ga verder met Google').click(); t.lees(p, 'Je bent ingelogd'); wacht_plek(t, p); naar(); k = v.get_by_role('button', name='Koop Plus'); k.click(); t.lees(p, 'Zet eerst het vinkje aan'); t.zeg(all(b['actie'] == 'stand' for b in t.mens['kassa']), 'koopt zonder akkoord'); t.keur(p, 'kopen'); maak_foto(t, p, 'p-kopen')
+    v.locator('#pl-akkoord').check(); t.mens['kassalink'] = 'https://nep.nl/mollie.com/'; k.click(); t.lees(p, 'Dat lukt nu niet'); t.mens['kassalink'] = 'https://www.mollie.com/checkout/x'; terug = p.url.split('?')[0].split('#')[0] + '?betaald=1'; p.route('https://www.mollie.com/**', lambda r: r.fulfill(status=302, headers={'Location': terug})); t.mens['betaald'] = 'mislukt'; k.click(); t.lees(p, 'Er is niet betaald'); t.zeg('betaald' not in p.url and not p.evaluate('PBPlus.heeft()'), 'Plus zonder betalen')
+    t.mens['betaald'] = 'betaald'; v.locator('#pl-akkoord').check(); v.get_by_role('button', name='Koop Plus').click(); t.lees(p, 'Je betaling is gelukt'); t.wacht(p, 'PBPlus.heeft()', 'Plus niet aan na betalen'); t.keur(p, 'gekocht'); maak_foto(t, p, 'p-gekocht')
+@proef
+def plus_op_slot(t):
+    """Zelf de stand op het toestel aanpassen helpt niet, en zonder Plus verdwijnt alles."""
+    p, v = met_google(t); p.evaluate("localStorage.setItem('pb_x_plus', JSON.stringify({ id: PBSessie.user.id, aan: true }))"); p.reload(); wacht_plek(t, p); t.wacht(p, "!PBPlus.heeft()", 'nagemaakte Plus blijft'); t.zeg(p.locator('#terug-pil').is_hidden(), 'knop zonder Plus')
+    t.mens['plus'] = True; p.reload(); t.wacht(p, 'PBPlus.heeft()', 'Plus komt niet'); wacht_plek(t, p); tab(p, 'Meer'); knop(p, '^Breng me terug', v).click(); t.lees(p, 'Waar laat je je fiets'); t.mens['plus'] = False; tab(p, 'Meer'); knop(p, '^Breng me terug', v).click(); t.lees(p, 'Deze functie hoort bij Binloo Plus')
+@proef
 def account_niet_beschikbaar(t):
     """Dienst nog niet aan en geen Google: nergens een rij. Gaat de dienst aan, dan komt de rij vanzelf en blijft hij ook zonder internet."""
     t.mens['dienst'] = False; p = t.open(); wacht_plek(t, p); tab(p, 'Meer'); t.wacht(p, 'PBSessie.naamBestaat().then(() => true)', 'geen antwoord'); p.wait_for_timeout(300)
