@@ -3,7 +3,8 @@ on: { push: { branches: [iphone-proef] } }
 permissions: { contents: read }
 jobs:
   app:
-    runs-on: macos-26
+    runs-on: ${{ matrix.os }}
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-latest, macos-26-intel] } }
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -28,4 +29,4 @@ jobs:
           grep -aE "PROEF|rror" uit/log*.txt | cut -c1-600 | head -60
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: uit, path: uit }
+        with: { name: "uit-${{ matrix.os }}", path: uit }
