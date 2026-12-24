@@ -1,0 +1,31 @@
+name: iPhone
+on: { push: { branches: [iphone-proef] } }
+permissions: { contents: read }
+jobs:
+  app:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: cd iphone && npm ci --no-audit --no-fund && npm run klaar
+      - run: |
+          cp proef.js iphone/ios/App/App/public/proef.js
+          sed -i '' 's#</body>#<script defer src="proef.js"></script></body>#' iphone/ios/App/App/public/index.html; grep -c proef.js iphone/ios/App/App/public/index.html
+          xcodebuild -version; cd iphone/ios/App; ls
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > /tmp/x.log 2>&1 || { grep -E "error|FAILED" /tmp/x.log | head -40; tail -30 /tmp/x.log; exit 1; }
+          grep -E "warning:.*App/App|BUILD" /tmp/x.log | head
+      - run: |
+          mkdir uit; xcrun simctl list devices available | grep iPhone | head -20
+          D=$(xcrun simctl list devices available | grep -E "iPhone (17|18) \(" | tail -1 | grep -oE "[0-9A-F-]{36}"); [ -n "$D" ] || D=$(xcrun simctl list devices available | grep iPhone | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D
+          A=/tmp/dd/Build/Products/Debug-iphonesimulator/App.app; B=nl.binloo.proef
+          xcrun simctl install $D $A; xcrun simctl location $D set 52.3922,4.6300
+          (xcrun simctl launch --console-pty $D $B -AppleLanguages "(nl)" > uit/log.txt 2>&1 &) ; for i in 1 2 4 8; do sleep $i; xcrun simctl io $D screenshot --type jpeg uit/a$i.jpg; done; sleep 14; xcrun simctl io $D screenshot --type jpeg uit/a_vraag.jpg
+          xcrun simctl terminate $D $B; xcrun simctl privacy $D grant location $B; sleep 2
+          (xcrun simctl launch --console-pty $D $B -AppleLanguages "(nl)" > uit/log2.txt 2>&1 &) ; for i in $(seq -w 1 26); do sleep 3; xcrun simctl io $D screenshot --type jpeg uit/b$i.jpg; done
+          grep -aE "PROEF|rror" uit/log*.txt | cut -c1-600 | head -60
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: uit, path: uit }
