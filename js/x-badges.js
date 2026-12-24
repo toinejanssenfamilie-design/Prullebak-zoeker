@@ -6,6 +6,8 @@
   const { el, ic, btn, tile, addIcon } = A, NAME = 'Jouw resultaten', MAIN = 'pb_v2', NOTE = 'pb_x_badges_melding';
   const mine = A.data('badges', { soort: {} });
   if (!mine.v.soort || typeof mine.v.soort !== 'object' || Array.isArray(mine.v.soort)) mine.v.soort = {};
+  // Hoe vaak je de kaart beter maakte. Alleen een aantal, op dit toestel.
+  const mee = mine.v.mee = Object.fromEntries(['erbij', 'check', 'meld'].map(k => [k, Number.isInteger(mine.v.mee?.[k]) ? mine.v.mee[k] : 0]));
   const KINDS = { ...Object.fromEntries(PB.TYPE_IDS.map(t => [t, PB.TYPES[t].name])), hond: 'Hondenpoepbak' };
   const known = k => typeof k === 'string' && Object.hasOwn(KINDS, k);
   const kindOf = t => { const k = mine.v.soort[t]; return known(k) ? k : null; };
@@ -40,7 +42,11 @@
     ['ochtend', 'Vroege vogel', 'Gooi iets weg tussen 5 en 9 uur', 1, count(x => x.h >= 5 && x.h < 9), '<path d="M3 18.500h18M6.500 18.500a5.500 5.500 0 0 1 11 0M12 5v4M4.500 10l2.500 2M19.500 10 17 12"/>'],
     ['weekend', 'Weekendwandelaar', 'Gooi iets weg in het weekend', 1, count(x => x.w === 0 || x.w === 6), '<path d="M4 16.500V8.500c2 2 4 1.500 5.500 0 1 3 3.500 4 8 4.700 1.700.3 2.500 1.500 2.500 3.300zM4 19.500h16"/>'],
     ['seizoen', 'Vier seizoenen', 'Gooi iets weg in elk seizoen', 4, uniq(x => Math.floor((x.m + 1) % 12 / 3)), '<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 14M5 20.500 13 12"/>'],
-    ['veel', 'Bakkenkenner', 'Gooi 250 keer iets weg', 250, count(() => true), '<path d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/>']
+    ['veel', 'Bakkenkenner', 'Gooi 250 keer iets weg', 250, count(() => true), '<path d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/>'],
+    ['maker', 'Kaartmaker', 'Voeg 1 bak of toilet toe', 1, () => mee.erbij, '<path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21zM12 6.500v6M9 9.500h6"/>'],
+    ['bouwer', 'Kaartbouwer', 'Voeg 10 bakken of toiletten toe', 10, () => mee.erbij, '<path d="M4 20V10l8-6 8 6v10M4 20h16M12 10v6M9 13h6"/>'],
+    ['speurder', 'Speurder', 'Kijk 10 keer of een bak er nog staat', 10, () => mee.check, '<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500M8 10.500l2 2 3-3.500"/>'],
+    ['melder', 'Buurtheld', 'Meld 3 keer een volle of kapotte bak', 3, () => mee.meld, '<path d="M12 3l7 3v5.500c0 4.500-3 7.700-7 9.500-4-1.800-7-5-7-9.500V6zM12 8v5M12 16v.1"/>']
   ].map(([id, name, goal, need, step, icon]) => { addIcon('xb-' + id, icon); return { id, name, goal, need, step }; });
   const rows = log => log.map(t => { const d = new Date(t); return { k: kindOf(t), h: d.getHours(), w: d.getDay(), m: d.getMonth() }; });
   const state = log => { const r = rows(log); return BADGES.map(b => { const n = Math.min(b.need, b.step(r)); return { b, n, got: n >= b.need }; }); };
@@ -179,6 +185,11 @@
     if (known(k)) { mine.v.soort[t] = k; mine.save(); }
     const fresh = state(log).filter(x => x.got && !before.has(x.b.id)).map(x => x.b);
     if (fresh.length) celebrate(fresh);
+  });
+
+  addEventListener('binloo-mee', e => {
+    if (!Object.hasOwn(mee, e.detail)) return; const have = () => state(A.log).filter(x => x.got).map(x => x.b), before = new Set(have().map(b => b.id));
+    mee[e.detail]++; mine.save(); const fresh = have().filter(b => !before.has(b.id)); if (fresh.length) setTimeout(celebrate, 1500, fresh);   // na de melding 'bedankt'
   });
 
   // Na wissen of terugzetten: terug naar deze pagina, met een melding.

@@ -464,6 +464,29 @@ def vol_of_kapot(t):
 
 
 @proef
+def vol_overslaan(t):
+    p = t.open(); t.mens['meld'] = {'node/1': {'ander': 'vol'}}; p.reload(); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); t.wacht(p, "PBApp.chosen && PBApp.chosen.id !== 'node/1'", 'volle bak is toch de dichtstbijzijnde'); t.lees(p, 'is vol. Dit is de volgende')
+    t.zeg(p.evaluate("PBApp.liever([{ b: { meld: { vol: 1 } }, d: 10 }, { b: {}, d: 900 }])[0].d === 10"), 'een goede bak die veel verder is, gaat voor')
+
+
+@proef
+def deel_met_qr(t):
+    p = t.open(); wacht_plek(t, p); tab(p, 'Meer'); knop(p, '^Deel deze app', p.locator('#view')).click(); t.lees(p, 'Laat iemand deze code scannen'); t.wacht(p, "document.querySelector('.qr img').naturalWidth > 0", 'QR-code laadt niet'); t.keur(p, 'deel binloo')
+
+
+@proef
+def mee_badges(t):
+    bij = (BAKKEN[0][0], BAKKEN[0][1]); p = t.open(geo=bij); wacht_plek(t, p); p.evaluate("['meld','meld'].forEach(k => dispatchEvent(new CustomEvent('binloo-mee', { detail: k })))"); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p); kaartje(p).get_by_role('button', name='Kapot', exact=True).click()
+    t.lees(p, 'Buurtheld'); p.reload(); wacht_plek(t, p); t.gelijk(p.evaluate("JSON.parse(localStorage.getItem('pb_x_badges')).mee.meld"), 3, 'meldingen bewaard')
+
+
+@proef
+def opent_dichtbij(t):
+    p = t.open(geo=None); p.evaluate("localStorage.setItem('pb_v2', JSON.stringify({ ...JSON.parse(localStorage.getItem('pb_v2') || '{}'), view: [52.38, 4.63, 12.3] }))"); p.reload(); p.evaluate('PBApp.ready'); t.wacht(p, 'PBApp.map.getZoom() >= 15', 'opent te ver uitgezoomd')
+    p.evaluate("(() => { const o = JSON.parse(localStorage.getItem('pb_v2')); o.opent = 'laatst'; o.view = [52.38, 4.63, 12]; localStorage.setItem('pb_v2', JSON.stringify(o)); })()"); p.reload(); p.evaluate('PBApp.ready'); t.zeg(p.evaluate('PBApp.map.getZoom()') < 13, 'laatste plek wordt niet precies teruggezet')
+
+
+@proef
 def account(t):
     p = t.open(); wacht_plek(t, p); tab(p, 'Meer'); t.zeg(not p.locator('#view').get_by_role('button', name='Inloggen').count(), 'inlogknop zichtbaar terwijl Google uit staat')
     t.mens['google'] = True; t.mens['account'] = {'app': 'prullenbak-zoeker', 'versie': 1, 'weggegooid': [[1700000000000, 'glas']], 'bewaard': ['node/2'], 'waar': {}}

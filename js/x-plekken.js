@@ -19,10 +19,12 @@
   const FILTER = {
     alles:    { naam: 'Alle toiletten', past: () => true },
     gratis:   { naam: 'Gratis',         past: p => p.i.f === 'no' },
-    rolstoel: { naam: 'Rolstoel',       past: p => p.i.w === 'yes' },
-    altijd:   { naam: 'Altijd open',    past: p => /^24\/7$/.test(p.i.h || '') }
+    rolstoel: { naam: 'Rolstoel',         past: p => p.i.w === 'yes' },
+    nu:       { naam: 'Nu open', kort: 'Open',      past: p => PBOpen(p.i.h) === true },
+    altijd:   { naam: 'Altijd open', kort: '24/7',    past: p => /^24\/7$/.test(p.i.h || '') }
   };
   if (!Object.hasOwn(FILTER, mem.v.wc)) mem.v.wc = 'alles';
+  const wcNaam = () => mem.v.wc === 'nu' ? 'nu' + Math.floor(Date.now() / 6e5) : mem.v.wc;   // 'nu open' elke tien minuten opnieuw bekijken
   const soort = () => mem.v.soort, S = () => SOORT[soort()];
   const beeld = t => el('img', { src: `icons/plek-${t}.svg`, alt: '' });
 
@@ -48,6 +50,7 @@
   const ROL = { yes: 'Rolstoel kan', limited: 'Rolstoel kan beperkt', no: 'Rolstoel kan niet' };
   function weetjes(p) {
     const i = p.i, uit = [];
+    const open = PBOpen(i.h); if (open !== null && !/^24\/7$/.test(i.h)) uit.push([open ? 'check' : 'kruis', open ? 'Nu open' : 'Nu dicht']);
     if (typeof i.h === 'string') uit.push(['klok', tijden(i.h)]);
     if (prijs(i)) uit.push(['euro', prijs(i)]);
     if (soort() === 'batterij') uit.push(['check', i.b && i.e ? 'Batterijen en elektronica' : i.b ? 'Batterijen' : 'Elektronica']);
@@ -93,7 +96,7 @@
     doos.replaceChildren(...uit);
   }
   function rij(p, d, punt) {
-    const aan = open === p.id, extra = weetjes(p).filter(w => w[0] === 'euro' || w[1] === 'Altijd open').map(w => w[1]);
+    const aan = open === p.id, extra = weetjes(p).filter(w => w[0] === 'euro' || /^(Altijd open|Nu open|Nu dicht)$/.test(w[1])).map(w => w[1]);
     return el('li', {}, el('button', { type: 'button', className: 'item', 'data-plek': p.id, 'aria-expanded': String(aan), onclick: () => { open = aan ? '' : p.id; vul(); [...doos.querySelectorAll('[data-plek]')].find(b => b.dataset.plek === p.id)?.focus({ preventScroll: true }); } },
       beeld(soort()), el('span', { className: 't' }, el('b', { textContent: naam(p) }), el('small', { textContent: [A.walk(d).replace(' lopen', ''), 'naar het ' + PB.wind(PB.bearing(punt, p)), ...(aan ? [] : extra)].join(', ') })), el('span', { className: 'm', textContent: PB.formatDistance(d) })),
       aan && el('div', { className: 'open' }, weetLijst(p), el('div', { className: 'rij' }, route(p), btn('Op de kaart', 'kaart', () => { opKaart(soort(), p); }))));
@@ -113,10 +116,10 @@
     mem.v.aan = wc; mem.save();
     if (y) A.go('dichtbij'); (y ? $('view') : $('kiesrij')).querySelector('.schakel [aria-pressed=true]')?.focus({ preventScroll: true });
   }
-  const plaatsSchakel = () => { $('kiesrij').querySelector('.schakel')?.remove(); $('kiesrij').prepend(schakel()); wcSoort.replaceChildren(el('button', { type: 'button', className: 'chip kies', title: 'Kies een soort toilet', onclick: kiesWc }, el('span', { textContent: mem.v.wc === 'alles' ? 'Alle' : FILTER[mem.v.wc].naam }), ic('omlaag'))); };
+  const plaatsSchakel = () => { $('kiesrij').querySelector('.schakel')?.remove(); $('kiesrij').prepend(schakel()); wcSoort.replaceChildren(el('button', { type: 'button', className: 'chip kies', title: 'Kies een soort toilet', onclick: kiesWc }, el('span', { textContent: mem.v.wc === 'alles' ? 'Alle' : FILTER[mem.v.wc].kort || FILTER[mem.v.wc].naam }), ic('omlaag'))); };
   function kiesWc() {
     A.openPage('Welk toilet zoek je?', v => v.append(el('div', { className: 'plek-keuze', role: 'group', 'aria-label': 'Kies een soort toilet' }, Object.entries(FILTER).map(([f, x]) => el('button', { type: 'button', 'aria-pressed': String(mem.v.wc === f), onclick: () => { mem.v.wc = f; mem.save(); opKaart('wc', null, true); } }, beeld('wc'), el('span', { textContent: x.naam })))),
-      el('p', { className: 'uitleg', textContent: 'We weten niet van elk toilet of het gratis is, altijd open is of een rolstoel past. Die toiletten vallen dan weg.' })));
+      el('p', { className: 'uitleg', textContent: 'We weten niet van elk toilet of het gratis is, wanneer het open is of dat een rolstoel past. Die toiletten vallen dan weg.' })));
   }
   const wcSoort = el('div', { id: 'wc-soort' }); $('kiesrij').append(wcSoort);
   $('top').append(balk); $('bottom').append(kaartje);
@@ -159,7 +162,7 @@
       const punt = A.from || await A.locate();
       if (!A.inArea(punt)) return A.toast('Je bent buiten Nederland.');
       const t = soort(), ok = await laad(t, punt, 12); if (!actief || t !== soort()) return;
-      const l = dichtbij(punt, t, 1); if (l.length) { toon(l[0].p); beweeg(l[0].p); } else A.toast(ok ? 'Niets gevonden.' : 'De lijst laden lukt nu niet.');
+      const l = A.liever(dichtbij(punt, t, 8), x => x.p); if (l.length) { toon(l[0].p); beweeg(l[0].p); } else A.toast(ok ? t === 'wc' && mem.v.wc !== 'alles' ? 'Geen toilet van deze soort gevonden. Kies bovenin alle toiletten.' : 'Niets gevonden.' : 'De lijst laden lukt nu niet.');
     } catch (e) { A.toast(e.message); } finally { bezig = false; if (b?.isConnected) b.textContent = oud; }
   }
   function afstand(p) {
@@ -189,7 +192,7 @@
     if (!actief) return;
     const meld = (n, leeg) => { const s = balk.querySelector('small'), t = n ? `${n} in beeld` : leeg; if (s && s.textContent !== t) s.textContent = t; };
     if (map.gl) {   // vloeiende kaart: alleen de gekozen plek is een los plaatje
-      const t = soort(), f = t === 'wc' ? mem.v.wc : '';
+      const t = soort(), f = t === 'wc' ? wcNaam() : '';
       const n = A.only({ kind: t, name: `plek ${t} ${f}`, test: p => past(p, t), looks: () => ['plek-' + t], color: S().kleur, pick: p => toon(p), hide: gekozen?.id });
       if (los !== (gekozen || laag)) { laag.clear(); los = gekozen || laag; if (gekozen) { const g = gekozen; punt(g.lat, g.lon, el('div', { className: 'plek-punt gekozen' }, beeld(t)), 46, naam(g), () => toon(g), true); } }
       return meld(n, A.far() ? 'Niets in beeld.' : 'Niets in beeld. Zoom uit.');
@@ -235,10 +238,11 @@
     return rij.firstChild && [kop, rij]; });
   // Bij Dichtbij, als de schakelaar op toiletten staat.
   function lijst(p) {
-    const l = dichtbij(p, 'wc', 12); if (!l.length) return [el('div', { className: 'leegvak', textContent: 'Geen toilet van deze soort gevonden.' })];
-    return [el('ul', { className: 'lijst' }, l.map(({ p: x, d }) => el('li', {}, el('button', { type: 'button', className: 'item', onclick: () => opKaart('wc', x) }, beeld('wc'), el('span', { className: 't' }, el('b', { textContent: x.i.n || SOORT.wc.een }), el('small', { textContent: [A.walk(d), prijs(x.i), tijdKort(x.i)].filter(Boolean).join(', ') })), el('span', { className: 'm', textContent: PB.formatDistance(d) }))))), el('p', { className: 'uitleg', textContent: 'Toiletten alleen voor klanten staan wel op de kaart, maar niet in deze lijst.' })];
+    const l = dichtbij(p, 'wc', 12), alle = () => btn('Toon alle toiletten', 'volgende', () => { mem.v.wc = 'alles'; mem.save(); plaatsSchakel(); A.render(); }, 'hoofd'), filter = mem.v.wc !== 'alles';
+    if (!l.length) return [el('div', { className: 'leegvak' }, el('p', { textContent: 'Geen toilet van deze soort gevonden.' }), filter && alle())];
+    return [filter && el('p', { className: 'uitleg', textContent: `Je ziet alleen: ${FILTER[mem.v.wc].naam}` }), filter && alle(), el('ul', { className: 'lijst' }, l.map(({ p: x, d }) => el('li', {}, el('button', { type: 'button', className: 'item', onclick: () => opKaart('wc', x) }, beeld('wc'), el('span', { className: 't' }, el('b', { textContent: x.i.n || SOORT.wc.een }), el('small', { textContent: [A.walk(d), prijs(x.i), tijdKort(x.i)].filter(Boolean).join(', ') })), el('span', { className: 'm', textContent: PB.formatDistance(d) }))))), el('p', { className: 'uitleg', textContent: 'Toiletten alleen voor klanten staan wel op de kaart, maar niet in deze lijst.' })];
   }
-  const tijdKort = i => /^24\/7$/.test(i.h || '') ? 'Altijd open' : '';
+  const tijdKort = i => /^24\/7$/.test(i.h || '') ? 'Altijd open' : { true: 'Nu open', false: 'Nu dicht' }[PBOpen(i.h)] || '';
   // PBPlekken.open('batterij') opent de pagina met die soort gekozen.
   window.PBPlekken = { stop, toon: p => opKaart('wc', p), open: pagina, schakel, lijst, tegels, toiletten: zoek => { opKaart('wc', null, true); if (zoek) dichtste(); }, soorten: Object.keys(SOORT) };
 })();

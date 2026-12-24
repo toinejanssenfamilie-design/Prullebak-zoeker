@@ -52,6 +52,13 @@ export const GEMEENTEN = [
   { id: 'debilt', wie: 'De Bilt', n: 320, arcgis: ago('services-eu1', 'nMYVZUDlxR25NwF3', 'spelen_en_afvalbak'), kies: p => /afvalbak|prullenbak/i.test(p.type_objec || '') ? straat() : null },
   { id: 'rheden', wie: 'Rheden', n: 360, arcgis: ago('services3', 'zi6uvGhzrY8amIBi', 'mor_afvalbak_gbi'), kies: straat },
   { id: 'oosterhout', wie: 'Oosterhout', n: 130, arcgis: ago('services-eu1', 'S3k8SbMHSgeZoWdF', 'Hondenpoep_afvalbakken'), kies: () => HOND },
+  { id: 'amsterdam-apart', wie: 'Amsterdam', n: 4000, geojson: 'https://api.data.amsterdam.nl/v1/huishoudelijkafval/container?_format=geojson&_pageSize=50000', kies: p => {
+    if (String(p.status ?? 1) !== '1' || p.datumBeeindiging) return null; const f = p.fractieOmschrijving || ''; if (/textiel/i.test(f)) return { plek: 'textiel' };
+    const c = container(f); return c && !c.dicht ? c : null;   // restafval is daar voor bewoners en staat al genoeg op de kaart
+  } },
+  { id: 'huizen-wc', wie: 'Huizen', n: 16, arcgis: ago('services-eu1', 'VIvzN69YXjbXJsgR', 'Opengestelde_toiletten_WFL1'), kies: p => wc({ n: txt(p.Naam_toilet), f: /kosteloos|gratis/i.test(p.Aanvullende_informatie || '') ? 'no' : undefined, w: ja(p.Invalidentoilet_aanwezig), v: 1 }) },
+  { id: 'rheden-hond', wie: 'Rheden', n: 85, arcgis: ago('services3', 'zi6uvGhzrY8amIBi', 'mor_poepafvalbak'), kies: () => HOND },
+  { id: 'wshd', wie: 'Waterschap Hollandse Delta', n: 130, arcgis: ago('services1', 'kuOZuNSbAumsw8wc', 'WSHD_Straatmeubilair_(extern)', 1), kies: p => p.TYPE === 'afvalbak' && p.STATUSOBJECT === 'gerealiseerd' ? straat() : null },
   { id: 'zuidholland', wie: 'Provincie Zuid-Holland', n: 530, arcgis: 'https://geoservices.zuid-holland.nl/arcgis/rest/services/Verkeer/Verkeer_weg_beheer/MapServer/18', kies: straat }
 ];
 

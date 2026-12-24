@@ -5,7 +5,7 @@
 'use strict';
 const LIJST = {};
 const VERSIE = '';
-const VOOR = 'prullenbak-', NAAM = VOOR + 'app-' + VERSIE, DATA = VOOR + 'data';
+const VOOR = 'prullenbak-', NAAM = VOOR + 'app-' + VERSIE, DATA = VOOR + 'data', KAART = VOOR + 'kaart';
 const WEEK = 8 * 864e5;
 const adres = pad => new URL(pad, registration.scope).href;
 const klopt = async (buf, hash) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(b => b.toString(16).padStart(2, '0')).join('') === hash;
@@ -32,7 +32,7 @@ async function haalBestand(pad, nieuw, oude) {
   throw new Error(pad + ': ' + fout.message);
 }
 async function zetKlaar() {
-  const nieuw = await caches.open(NAAM), namen = (await caches.keys()).filter(n => n.startsWith(VOOR) && n !== NAAM && n !== DATA);
+  const nieuw = await caches.open(NAAM), namen = (await caches.keys()).filter(n => n.startsWith(VOOR) && n !== NAAM && n !== DATA && n !== KAART);
   const oude = await Promise.all(namen.map(n => caches.open(n))), rij = Object.keys(LIJST);
   // Eén fout bestand en de hele versie gaat niet door. De oude blijft dan gewoon werken.
   await Promise.all(Array.from({ length: 6 }, async () => { while (rij.length) await haalBestand(rij.shift(), nieuw, oude); }));
@@ -47,7 +47,7 @@ async function zetKlaar() {
 }
 self.addEventListener('install', e => { if (VERSIE) e.waitUntil(zetKlaar()); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  if (VERSIE) for (const n of await caches.keys()) if (n.startsWith(VOOR) && n !== NAAM && n !== DATA) await caches.delete(n);
+  if (VERSIE) for (const n of await caches.keys()) if (n.startsWith(VOOR) && n !== NAAM && n !== DATA && n !== KAART) await caches.delete(n);
   await self.clients.claim();
 })()));
 self.addEventListener('message', e => {
@@ -94,10 +94,22 @@ async function navigatie(e, pad) {
   if (doel) return bewaard(doel);
   try { return await fetch(e.request); } catch { return Response.redirect(registration.scope); }
 }
+// De vloeiende kaart (OpenFreeMap): stukken die je al zag bewaren we, zodat de kaart ook zonder internet werkt. Hooguit MAX stukken.
+const MAX = 500; let erbij = 0;
+async function kaartstuk(req) {
+  const c = await caches.open(KAART).catch(() => null), vast = /\.pbf$|\/sprites\//.test(new URL(req.url).pathname);
+  const oud = await c?.match(req.url); if (oud && vast) return oud;
+  try {
+    const r = await fetch(req);
+    if (r.ok && c) c.put(req.url, r.clone()).then(async () => { if (++erbij % 40) return; const l = await c.keys(); for (const k of l.slice(0, Math.max(0, l.length - MAX))) await c.delete(k); }).catch(() => {});
+    return r;
+  } catch (e) { if (oud) return oud; throw e; }
+}
 self.addEventListener('fetch', e => {
   if (!VERSIE || e.request.method !== 'GET') return;
   const u = new URL(e.request.url), kaal = u.origin + u.pathname;
-  if (!kaal.startsWith(registration.scope)) return;   // andere websites, dus ook kaartbeelden: niet aankomen
+  if (u.hostname === 'tiles.openfreemap.org') return e.respondWith(kaartstuk(e.request));
+  if (!kaal.startsWith(registration.scope)) return;   // andere websites, dus ook de gewone kaartbeelden: niet aankomen
   const pad = kaal.slice(registration.scope.length);
   if (e.request.mode === 'navigate') e.respondWith(navigatie(e, pad));
   else if (Object.hasOwn(LIJST, pad)) e.respondWith(bewaard(pad));

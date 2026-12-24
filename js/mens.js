@@ -49,13 +49,14 @@
   }
   const around = p => PBLijst.within(p, 300), gps = m => ({ p_lat: m.lat, p_lon: m.lon, p_accuracy: m.acc });
   const refresh = p => load([...new Set([PB.vakVan(p), ...around(p)])], true);
+  const did = kind => root.dispatchEvent?.(new CustomEvent('binloo-mee', { detail: kind }));   // voor de badges
   root.PBMens = {
     load,
-    async add(type, me) { const id = await call('binloo_add', { p_device: device(true), p_type: type, ...gps(me) }); await refresh(me); return 'mens/' + id; },
-    async confirm(b, me) { await call('binloo_confirm', { p_device: device(true), p_id: +b.id.split('/')[1], ...gps(me) }); await refresh(b); },
-    async vote(b, gone, me) { await call('binloo_vote', { p_device: device(true), p_target: b.id, p_gone: gone, p_lat: b.lat, p_lon: b.lon, p_user_lat: me.lat, p_user_lon: me.lon, p_accuracy: me.acc }); await refresh(b); },
+    async add(type, me) { const id = await call('binloo_add', { p_device: device(true), p_type: type, ...gps(me) }); did('erbij'); await refresh(me); return 'mens/' + id; },
+    async confirm(b, me) { await call('binloo_confirm', { p_device: device(true), p_id: +b.id.split('/')[1], ...gps(me) }); did('check'); await refresh(b); },
+    async vote(b, gone, me) { await call('binloo_vote', { p_device: device(true), p_target: b.id, p_gone: gone, p_lat: b.lat, p_lon: b.lon, p_user_lat: me.lat, p_user_lon: me.lon, p_accuracy: me.acc }); did('check'); await refresh(b); },
     // kind: vol, kapot of goed (goed haalt de meldingen weg)
-    async report(b, kind, me) { await call('binloo_report', { p_device: device(true), p_target: b.id, p_kind: kind, p_lat: b.lat, p_lon: b.lon, p_user_lat: me.lat, p_user_lon: me.lon, p_accuracy: me.acc }); await refresh(b); },
+    async report(b, kind, me) { await call('binloo_report', { p_device: device(true), p_target: b.id, p_kind: kind, p_lat: b.lat, p_lon: b.lon, p_user_lat: me.lat, p_user_lon: me.lon, p_accuracy: me.acc }); did('meld'); await refresh(b); },
     async remove(b) { await call('binloo_remove', { p_device: device(true), p_id: +b.id.split('/')[1] }); await refresh(b); },
     async wipe() { const d = device(false); if (d || S.user) await call('binloo_wipe', { p_device: d }); },
     call, async link() { const d = device(false); if (d) await call('binloo_account_link', { p_device: d }); },

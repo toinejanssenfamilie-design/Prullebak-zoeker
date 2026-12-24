@@ -122,3 +122,4 @@ h3+.leegvak{padding:18px 20px;background:none;box-shadow:none;border:2px dashed 
 [data-contrast=hoog] :is(.blok,.xb-held,.wissel i){outline:2px solid var(--inkt)}
 @media(prefers-reduced-motion:reduce){.wissel i,.wissel i::after{transition:none}}
 @media(forced-colors:active){.wissel i{border:2px solid ButtonText}.wissel[aria-checked=true] i{background:Highlight;forced-color-adjust:none}}
+.qr{display:grid;justify-items:center;gap:14px;margin:8px 0 18px;text-align:center}.qr img{width:min(240px,70vw);height:auto;border-radius:18px;background:#fff;padding:6px;box-shadow:var(--zacht)}

@@ -34,5 +34,6 @@ body:not(.wc-aan) #wc-soort{display:none}#wc-soort{display:contents}.plek-gekoze
 .schakel [aria-pressed=true]{color:var(--op-geel);background:var(--geel)}.schakel img{width:27px;height:27px}.schakel [aria-pressed=false] img{opacity:.75}
 .view .schakel{width:100%;box-shadow:none}
 #kiesrij{align-items:center}#kiesrij .chip{min-height:52px;border-radius:26px}
+.wc-aan #kiesrij .schakel button{padding:0 10px 0 7px}@media(max-width:385px){.wc-aan #kiesrij .schakel button{padding:0 7px 0 5px;gap:4px;font-size:.882rem}.wc-aan #kiesrij .schakel img{width:23px;height:23px}}@media(max-width:340px){.wc-aan #kiesrij .schakel img{display:none}}
 @media(max-width:350px){.schakel button{padding:0 9px 0 6px;gap:4px;font-size:.882rem}.schakel img{width:23px;height:23px}}
 @media(forced-colors:active){.schakel [aria-pressed=true]{outline:3px solid Highlight}}

@@ -47,7 +47,7 @@
   });
 
   // ---------- opslag op dit toestel ----------
-  const KEY = 'pb_v2', store = { saved: [], log: [], theme: 'auto', maps: '', hello: false, where: {}, view: [], begin: 'laatst', opent: 'mij', namen: 'gewoon', oud: 'aan', wakker: 'aan' };
+  const KEY = 'pb_v2', store = { saved: [], log: [], theme: 'auto', maps: '', hello: false, where: {}, view: [], begin: 'laatst', opent: 'mij', namen: 'gewoon', oud: 'aan', wakker: 'aan', gps: false };
   try { const o = JSON.parse(localStorage.getItem(KEY)); for (const k in store) if (o && typeof o[k] === typeof store[k] && Array.isArray(o[k]) === Array.isArray(store[k])) store[k] = o[k]; } catch { /* geen opslag */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* vol of uit */ } };
 
@@ -73,6 +73,14 @@
     return best.map(({ b }) => ({ b, d: PB.distance(p, b) })).sort((x, y) => x.d - y.d);
   }
 
+  // Is de dichtste gemeld als vol of kapot, en staat er vlakbij (300 meter verder) een goede? Dan gaat die voor.
+  function liever(l, get = x => x.b) {
+    const bad = x => { const m = get(x).meld; return m && (m.vol || m.kapot); }; if (!l.length || !bad(l[0])) return l;
+    const i = l.findIndex(x => !bad(x)); if (i < 0 || l[i].d - l[0].d > 300) return l;
+    toast(l[0].b && get(l[0]).meld.vol ? 'De dichtstbijzijnde is vol. Dit is de volgende.' : 'De dichtstbijzijnde is kapot. Dit is de volgende.');
+    return [l[i], ...l.filter((_, j) => j !== i)];
+  }
+
   // ---------- uitbreidingen (zie UITBREIDEN.md) ----------
   const hooks = {}, moreParts = [], cardParts = []; let page = null;
   const emit = (name, x) => (hooks[name] || []).forEach(f => { try { f(x); } catch (e) { console.error(name, e); } });
@@ -81,7 +89,8 @@
   // ---------- kaart ----------
   const area = L.latLngBounds([AREA.south, AREA.west], [AREA.north, AREA.east]);
   // kaart.js kiest zelf: vloeiend (MapLibre) of gewoon (Leaflet). map werkt in beide gevallen als een Leaflet-kaart.
-  const begin = store.view.length === 3 && store.view.every(Number.isFinite) && area.contains(store.view.slice(0, 2)) ? store.view : [52.2, 5.3, 7];
+  const begin = store.view.length === 3 && store.view.every(Number.isFinite) && area.contains(store.view.slice(0, 2)) ? [...store.view] : [52.2, 5.3, 7];
+  if (store.opent !== 'laatst' && begin[2] >= 11 && begin[2] < 15) begin[2] = 15;   // zo zie je losse bakken en geen rondjes met een aantal
   const map = PBKaart.maak('map', { namen: store.namen, center: begin.slice(0, 2), zoom: begin[2], minZoom: 7, maxZoom: 19, maxBounds: area.pad(.4), icons: Object.fromEntries([...TYPE_IDS, 'hond', 'plek-wc', 'plek-water', 'plek-textiel', 'plek-batterij', 'plek-milieustraat', 'plek-statiegeld'].map(t => [t, `icons/${t}.svg`])) });
   $('zoom').append(round('Inzoomen', 'plus', () => map.setZoom(map.getZoom() + 1)), round('Uitzoomen', 'min', () => map.setZoom(map.getZoom() - 1)));
   const layer = L.layerGroup().addTo(map);
@@ -305,20 +314,23 @@
   function locate() {
     if (me && Date.now() - me.at < 60000) return Promise.resolve(me);
     if (!navigator.geolocation) return Promise.reject(new Error('Je browser kan je locatie niet bepalen.'));
-    return new Promise((ok, no) => navigator.geolocation.getCurrentPosition(p => { place(p); watch(); ok(me); }, e => no(new Error(e.code === 1 && inApp ? 'Hier werkt je locatie niet. Open deze website in Safari.' : GEO[e.code] || GEO[2])), { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 }));
+    return new Promise((ok, no) => navigator.geolocation.getCurrentPosition(p => { place(p); watch(); ok(me); }, e => no(Object.assign(new Error(e.code === 1 && inApp ? 'Hier werkt je locatie niet. Open deze website in Safari.' : GEO[e.code] || GEO[2]), { code: e.code })), { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 }));
   }
   function watch() { if (watchId == null) watchId = navigator.geolocation.watchPosition(place, e => { if (guiding && (e.code === 1 || Date.now() - me.at > 15000)) toast(GEO[e.code] || GEO[2]); }, { enableHighAccuracy: true, maximumAge: 2000 }); }
   // Bespaart batterij: stopt met meten als je de website niet ziet.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } else { if (me) watch(); if (guiding) stayAwake(); }
   });
+  let buurt = 0;
   function place(p) {
     me = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
     if (heading == null || heading.gps) heading = p.coords.speed > .7 && p.coords.heading != null && !isNaN(p.coords.heading) ? { deg: p.coords.heading, gps: true } : null;
+    if (!store.gps) { store.gps = true; save(); }
     drawMe(me);
     if (chosen && !guiding) freshen();
     if (guiding) updateGuide();
     PBLijst.need(PBLijst.within(me, 1200));
+    if (!buurt) buurt = setTimeout(() => PBLijst.need(PBLijst.within(me, 3000)), 8000);   // de hele buurt klaarzetten, ook voor als je straks geen internet hebt
     emit('place', me);
   }
   // De afstand in het kaartje verandert alleen als er iets anders staat. Tijdens de route ligt de wijzer erover: dan hoeft het niet.
@@ -348,7 +360,7 @@
       if (!PBLijst.index) { await PBLijst.start(); await load(); if (!PBLijst.index) return toast(loadState); }
       const got = await PBLijst.near(p, filter, 12, notOld); if (tab !== 'kaart') return;
       if (!got && !nearest(p, filter, 1).length) return toast('Bakken laden lukt nu niet. Heb je internet?');
-      order = nearest(p, filter, 12).map(x => x.b);
+      order = liever(nearest(p, filter, 12)).map(x => x.b);
       if (!order.length) return toast('Geen bak van deze soort gevonden.');
       choose(order[0], true); show([p, order[0]]);
     } catch (e) { noPlace(e.message); }
@@ -467,8 +479,12 @@
   }
   // De gekozen soort is altijd in beeld.
   function showChip(row) { const c = row.querySelector('[aria-pressed=true]'); if (!c) return; const r = row.getBoundingClientRect(), k = c.getBoundingClientRect(); if (k.left < r.left) row.scrollLeft += k.left - r.left - 12; else if (k.right > r.right) row.scrollLeft += k.right - r.right + 12; }
-  const binItem = (b, d) => el('li', {}, el('button', { type: 'button', className: 'item', onclick: () => { choose(b); show(from() ? [from(), b] : [b], 17); } }, tile(b.types[0]), el('span', { className: 't' }, el('b', { textContent: typeName(b) }), el('small', { textContent: d == null ? 'Bekijk op de kaart' : walk(d) })), d != null && el('span', { className: 'm', textContent: PB.formatDistance(d) })));
+  const binItem = (b, d) => el('li', {}, el('button', { type: 'button', className: 'item', onclick: () => { choose(b); show(from() ? [from(), b] : [b], 17); } }, tile(b.types[0]), el('span', { className: 't' }, el('b', { textContent: typeName(b) }), el('small', { textContent: (d == null ? 'Bekijk op de kaart' : walk(d)) + (b.meld ? b.meld.vol ? ', vol gemeld' : ', kapot gemeld' : '') })), d != null && el('span', { className: 'm', textContent: PB.formatDistance(d) })));
 
+  function shareApp(v) {
+    v.append(el('div', { className: 'qr' }, el('img', { src: 'icons/qr.svg', alt: 'QR-code naar Binloo', width: 240, height: 240 }), el('p', { textContent: 'Laat iemand deze code scannen met de camera. Dan opent Binloo meteen.' })),
+      btn('Stuur de link', 'deel', () => send('Vind snel een prullenbak of toilet in de buurt:', location.origin + location.pathname), 'hoofd'));
+  }
   let nearDone = '', savedDone = false;
   function viewNear(v) {
     const p = from(), toilets = !!other, there = p && inArea(p);
@@ -536,7 +552,7 @@
       ...list('Doe mee',
         action('plus', 'Bak of toilet toevoegen', 'Mis je er een? Zet hem op de kaart', () => window.PBApp.addBin()),
         ...rows(5, 6),
-        action('deel', 'Deel deze app', 'Stuur de link naar vrienden', () => send('Vind snel een prullenbak of toilet in de buurt:', location.origin + location.pathname))),
+        action('deel', 'Deel deze app', 'Stuur de link of laat de QR-code scannen', () => openPage('Deel Binloo', shareApp))),
       ...moreRange(v, 3, 5), ...moreRange(v, 6, 15), ...moreRange(v, 16, 65), ...moreRange(v, 66, 70), ...moreRange(v, 71, 80),
       ...list('Over Binloo', ...rows(65, 66), ...rows(70, 71),
         action('slot', 'Privacy en contact', 'Wat er met je locatie gebeurt', 'privacy.html')),
@@ -600,12 +616,14 @@
   const startHash = location.hash;
   chips(); tabs(); home(); theme();
   const ready = load().then(() => { chips(); loadView(); draw(); if (startHash) { history.replaceState(null, '', startHash); return fromHash().then(() => { if (tab !== 'kaart') render(); }); } if (tab !== 'kaart') render(); });
-  // Alleen als je eerder toestemming gaf, laten we meteen zien waar je bent.
-  navigator.permissions?.query({ name: 'geolocation' }).then(s => { if (s.state === 'granted') locate().then(p => { if (store.opent !== 'laatst' && !chosen && !spot && inArea(p)) map.setView([p.lat, p.lon], 17); }, () => {}); }, () => {});
+  // Alleen als je je locatie al eens gebruikte, laten we meteen zien waar je bent. Een iPhone onthoudt je toestemming niet altijd en vraagt het dan nog eens.
+  const opJouPlek = () => locate().then(p => { if (store.opent !== 'laatst' && !chosen && !spot && inArea(p)) map.setView([p.lat, p.lon], 17); }, e => { if (e.code === 1) { store.gps = false; save(); } });
+  if (navigator.permissions?.query) navigator.permissions.query({ name: 'geolocation' }).then(s => { if (s.state === 'granted' || s.state === 'prompt' && store.gps && store.opent !== 'laatst') opJouPlek(); }, () => {});
+  else if (store.gps && store.opent !== 'laatst') opJouPlek();
   window.PBApp = {
     overview, far, only(s) { source = s; return draw(); }, instead(f) { other = f; }, count, at,
     startGuide, openSettings: () => { go('meer'); openPage('Instellingen', viewSettings); },
-    el, ic, tile, btn, link, round, toast, action, emit, css, openPage, closePage, render, go, home, choose, show, find, locate, nearest, typeName, walk, mapsUrl, binUrl, noteUrl, send, copy, inArea, ready, map, mapLayer, hideBins, hideLine,
+    el, ic, tile, btn, link, round, toast, action, emit, css, openPage, closePage, render, go, home, choose, show, find, locate, nearest, liever, typeName, walk, mapsUrl, binUrl, noteUrl, send, copy, inArea, ready, map, mapLayer, hideBins, hideLine,
     get sources() { return sources; }, get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get heading() { return heading; }, get log() { return [...store.log]; },
     steer(f) { steer = f; if (guiding) updateGuide(); },   // f(me, bak) => null | { to: {lat, lon}, left: meters, say: tekst }
     on(name, f) { (hooks[name] ||= []).push(f); },

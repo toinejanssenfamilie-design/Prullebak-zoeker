@@ -38,3 +38,13 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - Uit OpenStreetMap ook: `bin=yes` (bankje of bushalte met bak), `building=toilets` en plekken met `toilets:wheelchair` (toilet in een gebouw). Bewaarde lijst heet nu `osm2`.
 - Bewust niet gebruikt: lijsten van HogeNood (niet open), schoolprojecten en werkkaarten met oude BGT-gegevens.
 - Vol of kapot: tabel `private.reports`, functie `binloo_report` (vol, kapot, goed). Vol telt 1 dag, kapot 30 dagen, `goed` wist alle meldingen van die plek. Knoppen in `js/x-check.js`, alleen binnen 50 meter.
+
+## Nachtronde (24 december 2026)
+- Kaart opent op je eigen plek als je je locatie al eens gebruikte (`store.gps`), en nooit verder uitgezoomd dan 15 als je in de buurt keek. 'Laatste plek' blijft precies.
+- `PBApp.liever(lijst)`: is de dichtste gemeld als vol of kapot en staat er binnen 300 meter extra een goede, dan gaat die voor. Ook bij toiletten.
+- `js/open.js` (`PBOpen(tijden, nu)` → true, false of null) leest openingstijden. Toiletfilter 'Nu open', en 'Nu open/dicht' in het kaartje en bij Dichtbij.
+- `sw.js`: stukken van de OpenFreeMap-kaart die je al zag blijven bewaard (`prullenbak-kaart`, ongeveer 500). Acht seconden na je locatie zet de app ook de bakken binnen 3 km klaar.
+- Deel Binloo met `icons/qr.svg`. Verandert het adres, dan moet die code opnieuw gemaakt worden (python `qrcode`).
+- Vier badges voor toevoegen, nakijken en melden (`binloo-mee`, geteld in `pb_x_badges.mee`, alleen op het toestel, niet in de kopie of het account).
+- Bronnen: ArcGIS Online met alle 342 gemeentenamen en het Nationaal Georegister doorzocht. Geen openbare lijst gevonden voor onder andere Nijmegen, Groningen, Maastricht, Enschede en Apeldoorn.
+- Snelheid gemeten met echte gegevens van Amsterdam en Rotterdam (ruim 7.500 bakken): lezen 6 ms, dichtstbijzijnde onder 1 ms.
