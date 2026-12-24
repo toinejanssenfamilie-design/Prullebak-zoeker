@@ -64,3 +64,4 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - Bakken en toiletten komen van de live website, dus nieuwe gegevens hebben geen nieuwe app nodig. Nieuwe knoppen of schermen wel.
 - De accountserver laat naast de website ook `capacitor://localhost` toe. Naam van de app nu bewust `nl.binloo.proef` (gratis Apple-account, 7 dagen geldig).
 - De tijdelijke tak `iphone-proef` bouwt de app op een Mac van GitHub en klikt erdoorheen.
+- 24 december 2026, 18:30: gebouwd met Xcode (iOS 27.3) en op de echte iPhone van Toine gezet met een gratis Apple-account. Volgens Toine werkt alles.
