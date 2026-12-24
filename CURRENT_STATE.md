@@ -29,7 +29,7 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - `js/mens.js` praat met de database (alleen de publieke sleutel). `js/x-toevoegen.js` voegt toe, `js/x-check.js` vraagt "Staat hij er nog?".
 - Geen foto's: iemand zou elke foto moeten nakijken op gezichten en kentekens. Bevestigen door een ander doet de controle.
 - Accounts: `js/sessie.js` (Google via Supabase Auth, PKCE) en `js/x-account.js` (pagina en samenvoegen). De knop verschijnt vanzelf zodra Google aan staat in Supabase.
-- Accountdeel van `database/schema.sql` is op 23 december 2026 toegepast (migratie `binloo_accounts`). Nog te doen door Toine: Google aanzetten in Google Cloud en Supabase.
+- Accountdeel van `database/schema.sql` is op 23 december 2026 toegepast (migratie `binloo_accounts`).
 - Terugkeeradres voor Google in Google Cloud: `https://ppvwlsxonuybcopdvubd.supabase.co/auth/v1/callback`. In Supabase bij URL Configuration: de live link van de app.
 - Een gratis project kan pauzeren als bijna niemand het gebruikt; de rest van de app werkt dan gewoon door.
 
@@ -54,7 +54,7 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - Uiterlijk: `tokens.css` (kleuren, letters in rem, hoeken) is de basis; per onderdeel een `css/x-*.css`. Toiletten en bakken delen hetzelfde kaartje (`PBApp.kaartdelen`), ook 'Loop hierheen' werkt voor toiletten.
 - Instellingen in groepen (Kaart, Zoeken, Onderweg, Weergave, Gegevens en app), met o.a. loopsnelheid, eerste soort bak, soort toilet, volle overslaan, minder beweging en terugzetten.
 - Accounts met naam en wachtwoord, zonder e-mail: `js/x-account.js`, `js/sessie.js`, Edge Function `supabase/functions/account` (verify_jwt uit, controleert zelf) en migratie `binloo_accounts_met_naam`. Beide staan sinds 24 december 2026 live. Functies die alleen de server mag gebruiken heten `dienst_account_*`, nooit `binloo_*`. Wachtwoord kwijt: alleen met de herstelcode.
-- Google-login staat klaar maar is uitgesteld; de knop verschijnt vanzelf als Google in Supabase aan staat.
+- Google-login: zie onderaan, staat aan.
 - Kaart: valt hij terug op de reservekaart, dan probeert hij later weer de vloeiende (`_opnieuw` in `kaart.js`). Scripts laden met `defer`.
 - Proeven: `python3 tests/run.py` (69), `node database/test.mjs` (63), `node scripts/test-bakken.mjs`. Accounts zijn daar getest met een nagemaakte server.
 - Open: testen op een echte iPhone. Tijdelijke takken `kaart-proef`, `kaart-fotos` en `bronnen-proef` op GitHub mogen weg.
@@ -72,4 +72,4 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - Vlaggen alleen voor wie meedoet, vanaf zoom 15, hooguit 90 in beeld, uit te zetten op de spelpagina.
 - `binloo-account` is de gebeurtenis bij in- en uitloggen; `PBApp.openAccount()` opent de accountpagina.
 - Plan, nog niet gebouwd: Binloo Plus, eenmalig 2,99 euro (teams, eigen vlag, versieringen). Kan alleen met een betaaldienst; en de routedienst FOSSGIS is niet voor commercieel gebruik, dus eerst een andere kiezen.
-- Google-login: de code is klaar en getest met een nagemaakte Google. Toine moet Google nog aanzetten in Google Cloud en Supabase. De iPhone-app heeft het spel nog niet.
+- Google-login staat aan sinds 25 december 2026 (Google Cloud-project `bin-loo`, In production) en is door Toine getest op de live site. Geen logo uploaden bij Branding: dan moet Google de app eerst goedkeuren. De iPhone-app heeft het spel en Google-login nog niet.
