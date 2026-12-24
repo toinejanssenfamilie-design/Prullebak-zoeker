@@ -197,7 +197,7 @@
   function eruit(tekst) { ik = code = null; stand = bericht = open = naam = ''; scherm = 'in'; PBMens.fresh(); dispatchEvent(new Event('binloo-account')); if (kan() || !gevraagd) vul(true); else A.closePage(); rijBij(); A.toast(tekst); }
   function loguit() {
     const mis = el('p', { className: 'xa-fout', role: 'alert' });
-    return [el('p', { textContent: 'Wil je dit toestel ook leegmaken? Doe dat als het niet je eigen telefoon is. Je bewaarde bakken, telling, badges en instellingen gaan dan weg van dit toestel. In je account blijft alles staan, behalve je instellingen.' }), mis,
+    return [el('p', { textContent: 'Wil je dit toestel ook leegmaken? Doe dat als het niet je eigen telefoon is. Je bewaarde bakken, telling, badges, onthouden plekken en instellingen gaan dan weg van dit toestel. In je account blijft alles staan, behalve je onthouden plekken en instellingen.' }), mis,
       doeknop('Alleen uitloggen', 'xa-uit', async () => { ik = null; S.logout(); eruit('Je bent uitgelogd.'); }, 'hoofd'),
       doeknop('Uitloggen en leegmaken', 'xb-wis', async () => {
         mis.textContent = ''; if (!await bij()) { if (S.user) mis.textContent = 'We kunnen je account nu niet bijwerken. Daarom maken we dit toestel nog niet leeg. Probeer het later nog eens.'; return; }

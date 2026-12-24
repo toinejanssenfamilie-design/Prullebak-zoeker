@@ -403,17 +403,16 @@ create or replace function public.binloo_spel_ik() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare u uuid := private.user_id();
 begin
-  return (select jsonb_build_object('naam', s.naam, 'kleur', s.kleur, 'aantal', (select count(*) from private.veroverd v where v.user_id = u and v.at > now() - interval '60 days')) from private.spelers s where s.user_id = u);
+  return (select jsonb_build_object('naam', s.naam, 'kleur', s.kleur, 'teken', s.teken, 'stijl', s.stijl, 'team', (select t.naam from private.teams t where t.id = s.team), 'aantal', (select count(*) from private.veroverd v where v.user_id = u and v.at > now() - interval '60 days')) from private.spelers s where s.user_id = u);
 end $$;
 
 -- Meedoen, of je spelnaam en kleur wijzigen.
 create or replace function public.binloo_spel_mee(p_naam text, p_kleur int) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare u uuid := private.user_id(); n text := pg_catalog.btrim(p_naam);
-  kaal text := pg_catalog.translate(lower(n), '013457_-', 'oieast');
+declare u uuid := private.user_id(); n text;
 begin
-  if n is null or n !~ '^[A-Za-z0-9][A-Za-z0-9_-]{1,14}[A-Za-z0-9]$' or n !~ '[A-Za-z]' or p_kleur is null or p_kleur not between 0 and 7 then raise exception 'SPELNAAM_ONGELDIG'; end if;
-  if kaal ~ '(binloo|beheer|admin|moderator|kanker|tering|tyfus|hoer|neuk|flikker|mongool|nigg|neger|nazi|hitler|fuck|cunt|bitch|porn|rape|pedo)' then raise exception 'SPELNAAM_NIET_GOED'; end if;
+  if p_kleur is null or p_kleur not between 0 and 7 then raise exception 'SPELNAAM_ONGELDIG'; end if;
+  n := private.goede_naam(p_naam);
   perform private.limit_action(private.device(null), 'spelnaam', 10, 60, 5000);
   begin
     insert into private.spelers (user_id, naam, kleur) values (u, n, p_kleur) on conflict (user_id) do update set naam = excluded.naam, kleur = excluded.kleur;
@@ -453,7 +452,7 @@ create or replace function public.binloo_spel_kaart(min_lat double precision, mi
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if min_lat is null or min_lon is null or max_lat is null or max_lon is null or not (max_lat - min_lat between 0 and 0.2) or not (max_lon - min_lon between 0 and 0.3) then raise exception 'GEBIED_TE_GROOT'; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('t', v.target, 'lat', v.lat, 'lon', v.lon, 'n', s.naam, 'k', s.kleur, 'mine', coalesce(v.user_id = auth.uid(), false))) from (
+  return coalesce((select jsonb_agg(jsonb_build_object('t', v.target, 'lat', v.lat, 'lon', v.lon, 'n', s.naam, 'k', s.kleur, 'v', s.teken, 's', s.stijl, 'g', (select t.naam from private.teams t where t.id = s.team), 'mine', coalesce(v.user_id = auth.uid(), false))) from (
     select * from private.veroverd where lat between min_lat and max_lat and lon between min_lon and max_lon and at > now() - interval '60 days' order by target limit 2000) v join private.spelers s using (user_id)), '[]'::jsonb);
 end $$;
 
@@ -465,8 +464,123 @@ begin
   if p_lat is not null then perform private.check_gps(p_lat, p_lon, 0, 1); end if;
   return (with n as (select v.user_id, count(*) as c from private.veroverd v where v.at > now() - interval '60 days'
         and (p_lat is null or v.lat between p_lat - 0.046 and p_lat + 0.046 and v.lon between p_lon - 0.075 and p_lon + 0.075 and private.meters(v.lat, v.lon, p_lat, p_lon) <= 5000) group by v.user_id),
-      r as (select rank() over (order by n.c desc) as plek, n.c, s.naam, s.kleur, coalesce(n.user_id = auth.uid(), false) as mine from n join private.spelers s using (user_id))
-    select jsonb_build_object('spelers', (select count(*) from r), 'lijst', coalesce((select jsonb_agg(jsonb_build_object('plek', x.plek, 'aantal', x.c, 'naam', x.naam, 'kleur', x.kleur, 'mine', x.mine)) from (select * from r where plek <= 20 or mine order by plek, lower(naam) limit 40) x), '[]'::jsonb)));
+      r as (select rank() over (order by n.c desc) as plek, n.c, s.naam, s.kleur, s.teken, s.stijl, coalesce(n.user_id = auth.uid(), false) as mine from n join private.spelers s using (user_id))
+    select jsonb_build_object('spelers', (select count(*) from r), 'lijst', coalesce((select jsonb_agg(jsonb_build_object('plek', x.plek, 'aantal', x.c, 'naam', x.naam, 'kleur', x.kleur, 'teken', x.teken, 'stijl', x.stijl, 'mine', x.mine)) from (select * from r where plek <= 20 or mine order by plek, lower(naam) limit 40) x), '[]'::jsonb)));
+end $$;
+
+-- ============ Binloo Plus ============ eenmalig kopen, hoort bij je account
+-- Alleen de server zet hier iets in: met de hand, of later de betaaldienst. Nooit een binloo_-functie die Plus geeft.
+create table if not exists private.plus (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  bron    text not null check (bron in ('gratis', 'gekocht')),
+  sinds   timestamptz not null default now()
+);
+create table if not exists private.teams (
+  id         bigint generated always as identity primary key,
+  naam       text not null check (naam ~ '^[A-Za-z0-9][A-Za-z0-9_-]{1,14}[A-Za-z0-9]$'),
+  code       text not null unique check (code ~ '^[A-HJ-NP-Z2-9]{8}$'),
+  maker      uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists teams_naam on private.teams (lower(naam));
+create index if not exists teams_maker on private.teams (maker);
+alter table private.spelers add column if not exists teken smallint not null default 0 check (teken between 0 and 8);
+alter table private.spelers add column if not exists stijl smallint not null default 0 check (stijl between 0 and 4);
+alter table private.spelers add column if not exists team bigint references private.teams(id) on delete set null;
+create index if not exists spelers_team on private.spelers (team);
+alter table private.plus enable row level security; alter table private.teams enable row level security;
+revoke all on private.plus, private.teams from public, anon, authenticated;
+
+create or replace function public.binloo_plus() returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+begin return exists (select 1 from private.plus where user_id = private.user_id()); end $$;
+create or replace function private.eis_plus() returns uuid
+language plpgsql stable set search_path = '' as $$
+declare u uuid := private.user_id();
+begin
+  if not exists (select 1 from private.plus where user_id = u) then raise exception 'GEEN_PLUS'; end if;
+  if not exists (select 1 from private.spelers where user_id = u) then raise exception 'SPEEL_NIET_MEE'; end if;
+  return u;
+end $$;
+-- Zelfde regels voor spelnamen en teamnamen.
+create or replace function private.goede_naam(p text) returns text
+language plpgsql immutable set search_path = '' as $$
+declare n text := pg_catalog.btrim(p); kaal text := pg_catalog.translate(lower(n), '013457_-', 'oieast');
+begin
+  if n is null or n !~ '^[A-Za-z0-9][A-Za-z0-9_-]{1,14}[A-Za-z0-9]$' or n !~ '[A-Za-z]' then raise exception 'SPELNAAM_ONGELDIG'; end if;
+  if kaal ~ '(binloo|beheer|admin|moderator|kanker|tering|tyfus|hoer|neuk|flikker|mongool|nigg|neger|nazi|hitler|fuck|cunt|bitch|porn|rape|pedo)' then raise exception 'SPELNAAM_NIET_GOED'; end if;
+  return n;
+end $$;
+
+-- Je eigen vlag: een teken en een versiering.
+create or replace function public.binloo_spel_stijl(p_teken int, p_stijl int) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.eis_plus();
+begin
+  if p_teken is null or p_stijl is null or p_teken not between 0 and 8 or p_stijl not between 0 and 4 then raise exception 'STIJL_ONGELDIG'; end if;
+  update private.spelers set teken = p_teken, stijl = p_stijl where user_id = u;
+  return public.binloo_spel_ik();
+end $$;
+
+-- Teams. Maken kan met Plus, meedoen met een code kan elke speler. Hooguit 10 mensen.
+create or replace function public.binloo_team() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := private.user_id();
+begin
+  return (select jsonb_build_object('naam', t.naam, 'code', t.code, 'baas', coalesce(t.maker = u, false), 'leden', (select jsonb_agg(jsonb_build_object('naam', x.naam, 'kleur', x.kleur, 'teken', x.teken, 'stijl', x.stijl, 'aantal', x.c, 'mine', x.user_id = u) order by x.c desc, lower(x.naam))
+      from (select s.*, (select count(*) from private.veroverd v where v.user_id = s.user_id and v.at > now() - interval '60 days') as c from private.spelers s where s.team = t.id) x))
+    from private.teams t join private.spelers me on me.team = t.id where me.user_id = u);
+end $$;
+create or replace function public.binloo_team_maak(p_naam text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.eis_plus(); n text := private.goede_naam(p_naam); h bytea; c text := ''; k bigint;
+begin
+  if (select team from private.spelers where user_id = u) is not null then raise exception 'AL_IN_TEAM'; end if;
+  perform private.limit_action(private.device(null), 'team', 5, 20, 1000);
+  h := pg_catalog.sha256(pg_catalog.convert_to(gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8'));
+  for i in 0..7 loop c := c || substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', get_byte(h, i) % 32 + 1, 1); end loop;
+  begin insert into private.teams (naam, code, maker) values (n, c, u) returning id into k; exception when unique_violation then raise exception 'TEAMNAAM_BEZET'; end;
+  update private.spelers set team = k where user_id = u;
+  return public.binloo_team();
+end $$;
+create or replace function public.binloo_team_erbij(p_code text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := private.user_id(); t bigint;
+begin
+  if not exists (select 1 from private.spelers where user_id = u) then raise exception 'SPEEL_NIET_MEE'; end if;
+  if (select team from private.spelers where user_id = u) is not null then raise exception 'AL_IN_TEAM'; end if;
+  perform private.limit_action(private.device(null), 'teamcode', 10, 60, 5000);
+  select id into t from private.teams where code = upper(pg_catalog.regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g')) for update;
+  if t is null then return jsonb_build_object('fout', 'CODE_FOUT'); end if;   -- geen fout: dan zou de telling ook worden teruggedraaid
+  if (select count(*) from private.spelers where team = t) >= 10 then raise exception 'TEAM_VOL'; end if;
+  update private.spelers set team = t where user_id = u;
+  return public.binloo_team();
+end $$;
+-- Weggaan. Gaat de maker weg, dan neemt een ander het over. Is het team leeg, dan verdwijnt het.
+create or replace function private.team_opruimen() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if old.team is null or tg_op = 'UPDATE' and new.team is not distinct from old.team then return null; end if;
+  delete from private.teams t where t.id = old.team and not exists (select 1 from private.spelers s where s.team = t.id);
+  update private.teams t set maker = (select s.user_id from private.spelers s where s.team = t.id order by s.created_at limit 1)
+    where t.id = old.team and not exists (select 1 from private.spelers s where s.team = t.id and s.user_id = t.maker);
+  return null;
+end $$;
+drop trigger if exists binloo_team_leeg on private.spelers;
+create trigger binloo_team_leeg after delete or update of team on private.spelers for each row execute function private.team_opruimen();
+create or replace function public.binloo_team_uit() returns void
+language plpgsql security definer set search_path = '' as $$
+begin update private.spelers set team = null where user_id = private.user_id(); end $$;
+create or replace function public.binloo_team_top(p_lat double precision default null, p_lon double precision default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare eigen bigint := (select team from private.spelers where user_id = auth.uid());
+begin
+  if (p_lat is null) <> (p_lon is null) then raise exception 'PLEK_ONGELDIG'; end if;
+  if p_lat is not null then perform private.check_gps(p_lat, p_lon, 0, 1); end if;
+  return (with n as (select s.team, count(*) as c from private.veroverd v join private.spelers s using (user_id) where s.team is not null and v.at > now() - interval '60 days'
+        and (p_lat is null or v.lat between p_lat - 0.046 and p_lat + 0.046 and v.lon between p_lon - 0.075 and p_lon + 0.075 and private.meters(v.lat, v.lon, p_lat, p_lon) <= 5000) group by s.team),
+      r as (select rank() over (order by n.c desc) as plek, n.c, t.naam, coalesce(t.id = eigen, false) as mine from n join private.teams t on t.id = n.team)
+    select coalesce((select jsonb_agg(jsonb_build_object('plek', x.plek, 'aantal', x.c, 'naam', x.naam, 'mine', x.mine)) from (select * from r where plek <= 20 or mine order by plek, lower(naam) limit 40) x), '[]'::jsonb));
 end $$;
 
 -- ============ rechten ============ alles dicht, daarna alleen de functies voor de app open

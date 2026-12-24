@@ -71,5 +71,11 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - Gratis, alleen met account. Bak pakken: binnen 50 meter, hooguit 40 per uur, niet sneller dan een trein, vervalt na 60 dagen. Ranglijst: binnen 5 km of heel Nederland. Tijden gaan nooit naar buiten.
 - Vlaggen alleen voor wie meedoet, vanaf zoom 15, hooguit 90 in beeld, uit te zetten op de spelpagina.
 - `binloo-account` is de gebeurtenis bij in- en uitloggen; `PBApp.openAccount()` opent de accountpagina.
-- Plan, nog niet gebouwd: Binloo Plus, eenmalig 2,99 euro (teams, eigen vlag, versieringen). Kan alleen met een betaaldienst; en de routedienst FOSSGIS is niet voor commercieel gebruik, dus eerst een andere kiezen.
 - Google-login staat aan sinds 25 december 2026 (Google Cloud-project `bin-loo`, In production) en is door Toine getest op de live site. Geen logo uploaden bij Branding: dan moet Google de app eerst goedkeuren. De iPhone-app heeft het spel en Google-login nog niet.
+
+## Binloo Plus (25 december 2026)
+- `js/x-plus.js`: `PBPlus.heeft()`, `open()`, `erbij({icoon,titel,uitleg,open})`, gebeurtenis `binloo-plus`. Wie Plus heeft staat in `private.plus` (migratie `binloo_plus_en_teams`, live). Alleen de server zet daar iets in; er is met opzet geen app-functie die Plus geeft. Toine heeft Plus gratis via zijn Google-account.
+- Verkopen kan nog niet: `TE_KOOP = false`, knop zegt 'Binnenkort te koop', prijs 2,99 euro eenmalig. Nodig: betaaldienst (Mollie of Stripe, misschien KvK), een Edge Function die na betaling `private.plus` vult met bron 'gekocht', voorwaarden, en een routedienst die commercieel gebruik toestaat (FOSSGIS niet).
+- `js/x-terug.js`, Breng me terug (alleen Plus): plek onthouden met foto en notitie, hooguit 10, alleen op het toestel (`pb_x_terug`), speld en knop `#terug-pil` op de kaart, preciezer zetten met een kruis, delen via `#samen=lat,lon,soort` (ontvangen kan zonder Plus). De controle zit in de app zelf, dus handige mensen kunnen hem omzeilen.
+- In het spel: eigen vlag (`teken` 0-8, `stijl` 0-4, Plus) en teams (maken met Plus, meedoen met een code voor iedereen, hooguit 10). De server controleert Plus.
+- Idee dat Toine niet koos: de Gouden Bak.

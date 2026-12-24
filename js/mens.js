@@ -7,7 +7,7 @@
     TOESTEL_ONGELDIG: 'Er ging iets mis. Sluit de app en probeer het opnieuw.', SOORT_ONGELDIG: 'Kies eerst een soort.', PLEK_ONGELDIG: 'Dit werkt alleen in Nederland.',
     GPS_ONNAUWKEURIG: 'Je locatie is nog niet precies genoeg. Wacht even, liefst buiten, en probeer het opnieuw.', NIET_INGELOGD: 'Log opnieuw in.', TE_VAAK: 'Je hebt dit vandaag al vaak gedaan. Probeer het later nog eens.', DUBBEL: 'Deze staat er al.',
     PLEK_WEG: 'Deze plek is al weg.', EIGEN_PLEK: 'Je hebt deze zelf toegevoegd. Iemand anders moet hem bevestigen.', TE_VER: 'Je staat er te ver vanaf. Ga er dichterbij staan.', ZELFDE_NETWERK: 'Iemand met een ander internet moet deze bevestigen.', STEM_ONGELDIG: 'Dit lukt niet bij deze bak.',
-    SPELNAAM_ONGELDIG: 'Kies een naam van 3 tot 16 letters of cijfers, zonder spaties.', SPELNAAM_BEZET: 'Deze spelnaam is al bezet. Kies een andere.', SPELNAAM_NIET_GOED: 'Deze naam kan niet. Kies een andere.', SPEEL_NIET_MEE: 'Doe eerst mee met het spel, bij Meer.', TE_SNEL: 'Dat ging te snel. Probeer het straks nog eens.'
+    SPELNAAM_ONGELDIG: 'Kies een naam van 3 tot 16 letters of cijfers, zonder spaties.', SPELNAAM_BEZET: 'Deze spelnaam is al bezet. Kies een andere.', SPELNAAM_NIET_GOED: 'Deze naam kan niet. Kies een andere.', SPEEL_NIET_MEE: 'Doe eerst mee met het spel, bij Meer.', GEEN_PLUS: 'Dit hoort bij Binloo Plus.', STIJL_ONGELDIG: 'Deze vlag kan niet. Kies een andere.', AL_IN_TEAM: 'Je zit al in een team.', TEAM_VOL: 'Dit team zit vol. Er passen 10 mensen in.', TEAMNAAM_BEZET: 'Deze teamnaam is al bezet. Kies een andere.', TE_SNEL: 'Dat ging te snel. Probeer het straks nog eens.'
   };
   // Geheime code van dit toestel, zodat je je eigen plekken kunt weghalen. Pas gemaakt als je iets toevoegt of stemt.
   let memory = '';

@@ -154,7 +154,7 @@
         const t = el('textarea', { rows: 4, placeholder: 'Plak hier je tekst', 'aria-label': 'Plak hier je tekst', autocomplete: 'off', spellcheck: false }), err = el('p', { className: 'xb-fout', role: 'alert' });
         panel('Zet een kopie terug', el('p', { textContent: 'We voegen de kopie toe. Wat je al hebt, blijft staan.' }), t, err, btn('Zet terug', 'check', () => { try { err.textContent = ''; bringBack(t.value); } catch (e) { err.textContent = e.message; } }, 'hoofd'), btn('Annuleer', null, () => back(1)));
       }),
-      A.action('xb-wis', 'Wis mijn gegevens', 'Verwijder alles van dit toestel', () => panel('Alles wissen?', el('p', { textContent: 'Je telling, badges, bewaarde bakken en instellingen gaan weg van dit toestel. Je kunt dit niet terugdraaien. Maak eerst een kopie als je ze later nog wilt.' }), window.PBSessie?.user && el('p', { textContent: 'Je wordt ook uitgelogd. Wat in je account staat, blijft daar.' }), btn('Nee, bewaar alles', null, () => back(2)), btn('Ja, wis alles', 'xb-wis', () => wipe(), 'xb-rood')))));
+      A.action('xb-wis', 'Wis mijn gegevens', 'Verwijder alles van dit toestel', () => panel('Alles wissen?', el('p', { textContent: 'Je telling, badges, bewaarde bakken, onthouden plekken en instellingen gaan weg van dit toestel. Je kunt dit niet terugdraaien. Maak eerst een kopie als je ze later nog wilt. Plekken van Breng me terug zitten niet in de kopie.' }), window.PBSessie?.user && el('p', { textContent: 'Je wordt ook uitgelogd. Wat in je account staat, blijft daar.' }), btn('Nee, bewaar alles', null, () => back(2)), btn('Ja, wis alles', 'xb-wis', () => wipe(), 'xb-rood')))));
     menu(); return box;
   }
   function page(v) {

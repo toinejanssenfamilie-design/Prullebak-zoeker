@@ -281,6 +281,17 @@ class Proef:
         """Doet de functies uit database/schema.sql na, zonder de limieten."""
         m = self.mens; m['vragen'].append((naam, a)); klaar = lambda x=None: r.fulfill(json=x, headers=CORS); mis = lambda c: r.fulfill(status=400, json={'message': c}, headers=CORS)
         if m['fout'] and naam != 'binloo_area': return mis(m['fout'])
+        if naam == 'binloo_plus' or naam.startswith('binloo_team') or naam == 'binloo_spel_stijl':
+            in_nl = r.request.headers.get('authorization') == 'Bearer sleutel'; sp = m.setdefault('spel', {'ik': None, 'bakken': {}}); team = m.get('team')
+            if naam == 'binloo_team_top': return klaar([{'plek': 1, 'aantal': 4, 'naam': 'Kampioen', 'mine': False}])
+            if not in_nl: return mis('NIET_INGELOGD')
+            if naam == 'binloo_plus': return klaar(m.get('plus', False))
+            if naam in ('binloo_spel_stijl', 'binloo_team_maak') and not m.get('plus'): return mis('GEEN_PLUS')
+            if naam == 'binloo_spel_stijl': sp['ik'] |= {'teken': a['p_teken'], 'stijl': a['p_stijl']}; return klaar(sp['ik'] | {'aantal': 0})
+            if naam == 'binloo_team_uit': m['team'] = None; return klaar()
+            if naam == 'binloo_team_erbij' and a['p_code'].upper().replace('-', '') != 'ABCD2345': return klaar({'fout': 'CODE_FOUT'})
+            if naam != 'binloo_team': m['team'] = {'naam': a.get('p_naam', 'Kampioen'), 'code': 'ABCD2345', 'baas': True, 'leden': [{'naam': sp['ik']['naam'], 'kleur': 1, 'teken': 0, 'stijl': 0, 'aantal': 1, 'mine': True}]}
+            return klaar(m.get('team'))
         if naam.startswith('binloo_spel'):
             sp = m.setdefault('spel', {'ik': None, 'bakken': {}}); in_nl = r.request.headers.get('authorization') == 'Bearer sleutel'
             if not in_nl and naam not in ('binloo_spel_kaart', 'binloo_spel_top'): return mis('NIET_INGELOGD')
