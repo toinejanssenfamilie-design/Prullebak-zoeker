@@ -9,7 +9,7 @@
   let open = null, busy = false;
   // m: { pending, mine } bij een plek van een gebruiker; b.seen: { er, weg, on, mine } bij stemmen
   function fill(o) {
-    const { b, box, done } = o, m = b.mens, s = b.seen, near = isNear(b), state = [m?.pending, m?.mine, s?.er, s?.weg, s?.mine, b.meld && [b.meld.vol, b.meld.kapot, b.meld.on], near, busy].join(); if (o.state === state) return; o.state = state;
+    const { box, done } = o, b = o.b = o.b.mens && [...PBLijst.bins, ...PBLijst.places].find(x => x.id === o.b.id) || o.b, m = b.mens, s = b.seen, near = isNear(b), state = [m?.pending, m?.mine, s?.er, s?.weg, s?.mine, b.meld && [b.meld.vol, b.meld.kapot, b.meld.on], near, busy].join(); if (o.state === state) return; o.state = state;
     const act = (label, job, thanks, gone) => btn(label, null, async () => {
       if (busy) return; busy = true; box.querySelectorAll('button').forEach(x => { x.disabled = true; });
       try { await job(); A.toast(thanks); if (gone) return done(); } catch (e) { A.toast(e.message); } finally { busy = false; o.state = ''; if (box.isConnected) fill(o); }

@@ -11,21 +11,28 @@
     }
     return out;
   }
+  // Nederlandse feestdagen (PH). Pasen volgens de regel van Gauss/Butcher.
+  function feest(t) {
+    const y = t.getFullYear(), a = y % 19, b = y / 100 | 0, c = y % 100, h = (19 * a + b - (b >> 2) - ((b - ((b + 8) / 25 | 0) + 1) / 3 | 0) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * (c >> 2) - h - c % 4) % 7, m = (a + 11 * h + 22 * l) / 451 | 0, n = h + l - 7 * m + 114;
+    const na = Math.round((Date.UTC(y, t.getMonth(), t.getDate()) - Date.UTC(y, (n / 31 | 0) - 1, n % 31 + 1)) / 864e5), md = (t.getMonth() + 1) * 100 + t.getDate();
+    return [0, 1, 39, 49, 50].includes(na) || [101, 1225, 1226].includes(md) || md === (new Date(y, 3, 27).getDay() ? 427 : 426);
+  }
   function read(h) {   // -> per dag een lijst met [van, tot] in minuten, of null
-    const week = Array.from({ length: 7 }, () => []);
-    const rules = h.replace(/"[^"]*"/g, '').replace(/\s*-\s*/g, '-').replace(/(\d\d:\d\d|off|closed),\s*(?=(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)\b)/g, '$1;').replace(/,\s+/g, ',').split(';').map(s => s.trim()).filter(Boolean);
-    for (const r of rules) {
+    const week = Array.from({ length: 7 }, () => []); if (h.includes('"')) return null;   // een voorwaarde in woorden: dan weten we het niet
+    const rules = h.replace(/\s*-\s*/g, '-').replace(/(\d\d:\d\d|off|closed),\s*(?=(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)\b)/g, '$1;+').replace(/,\s+/g, ',').split(';').map(s => s.trim()).filter(Boolean);
+    for (let r of rules) {
+      const erbij = r[0] === '+'; if (erbij) r = r.slice(1);   // na een komma: komt erbij, vervangt niet
       const m = /^((?:Mo|Tu|We|Th|Fr|Sa|Su|PH|SH)(?:[-,](?:Mo|Tu|We|Th|Fr|Sa|Su|PH|SH))*)?:?\s*(24\/7|off|closed|(?:\d{1,2}:\d\d-\d{1,2}:\d\d)(?:,\d{1,2}:\d\d-\d{1,2}:\d\d)*)?$/.exec(r); if (!m || !m[1] && !m[2]) return null;
       const on = m[1] ? days(m[1]) : new Set([0, 1, 2, 3, 4, 5, 6]); if (!on) return null;
       const times = /^(off|closed)$/.test(m[2] || '') ? [] : !m[2] || m[2] === '24/7' ? [[0, 1440]] : m[2].split(',').map(t => { const [a, b] = t.split('-').map(min); return [a, b <= a ? b + 1440 : b]; });
-      for (const d of on) week[d] = times;
+      for (const d of on) week[d] = erbij ? [...week[d], ...times] : times; if (/PH/.test(m[1] || '')) week.ph = times;
     }
     return rules.length ? week : null;
   }
   root.PBOpen = (h, now = new Date()) => {
     if (typeof h !== 'string' || !h) return null; if (/^24\/7$/.test(h.trim())) return true;
-    const w = read(h); if (!w) return null;
+    const w = read(h); if (!w || feest(now) && !w.ph) return null;
     const t = now.getHours() * 60 + now.getMinutes(), d = now.getDay();
-    return w[d].some(([a, b]) => t >= a && t < b) || w[(d + 6) % 7].some(([, b]) => t + 1440 < b);
+    return (feest(now) ? w.ph : w[d]).some(([a, b]) => t >= a && t < b) || w[(d + 6) % 7].some(([, b]) => t + 1440 < b);
   };
 })(globalThis);

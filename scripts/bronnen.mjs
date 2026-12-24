@@ -126,7 +126,7 @@ export function merge(base, ...extras) {
   for (const extra of extras) {
     const fresh = [];   // bakken uit dezelfde bron zijn geen dubbele van elkaar
     for (const row of extra) {
-      const b = unpack(row), near = grid.near(b).filter(o => !o.dog && same(o, b, b.types.includes('straat') ? 15 : 25));
+      const b = unpack(row), near = grid.near(b).filter(o => o.dog === b.dog && same(o, b, b.types.includes('straat') ? 15 : 25));
       const types = b.types.filter(t => !near.some(o => o.types.includes(t)));
       if (!types.length || ids.has(b.id)) continue;
       ids.add(b.id); fresh.push({ ...b, types }); rows.push([row[0], row[1], types.join(','), ...row.slice(3)]);

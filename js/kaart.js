@@ -21,7 +21,7 @@
       this._container = document.getElementById(id);
       // Eerst een lege, lichte kaart met de bakken erop: dan werken de knoppen meteen. De mooie kaart laadt erachter en neemt het over.
       this._startLeaflet(o.center, Math.round(o.zoom), true);
-      this.mooi = this._omhoog().catch(e => { console.warn('Kaart: gewone kaart,', e?.message); this._tegels(); return false; });
+      this.mooi = this._omhoog().catch(e => { console.warn('Kaart: gewone kaart,', e?.message); this._tegels(); this._opnieuw(); return false; });
       L.Map.prototype._initControlPos.call(this);
       this.attributionControl = L.control.attribution({ position: 'topleft', prefix: false }).addTo(this);
       this.attributionControl.addAttribution(BRON); if (this._gewoon) this._tegels();
@@ -59,7 +59,8 @@
     _wissel(gl) {
       const lf = this.lf, c = lf.getCenter(), z = lf.getZoom(), lagen = [...this._top];
       for (const l of lagen) lf.removeLayer(l);
-      this.lf = null; this.gl = gl; this.engine = 'maplibre'; this._klaar = true; this._tegel = null;
+      this.lf = null; this.gl = gl; this.engine = 'maplibre'; this._klaar = true; this._tegel = null; this._gezet = false; this._verfd = ''; this._over = null; this._nummers = null;
+      if (this._gewoon) { this._gewoon = false; this.attributionControl?.removeAttribution(OSM).addAttribution(BRON); }
       gl.jumpTo({ center: lnglat(c), zoom: z - 1 });
       for (const [n, p] of Object.entries(this._panes)) { const d = document.createElement('div'); d.style.zIndex = p.style.zIndex; this._panes[n] = d; }
       for (const l of lagen) this.addLayer(l);
@@ -78,7 +79,7 @@
           canvasContextAttributes: { antialias: false, powerPreference: 'default' }, locale: { 'Map.Title': 'Kaart met bakken. Gebruik Dichtbij voor een lijst.' }
         });
       } catch (e) { console.warn('Kaart: geen WebGL', e?.message); box.remove(); return null; }
-      gl._vak = box;
+      gl._vak = box; gl.on('sourcedata', e => { if (e.sourceId === 'ofm' && e.tile?.state === 'loaded') gl._goed = true; });
       gl.on('error', e => { if (this.gl !== gl) console.warn('Kaart (laden):', e.error?.message); });   // zolang de lichte kaart er nog voor staat
       gl.touchZoomRotate.disableRotation(); gl.keyboard.disableRotation();
       gl.dragPan.disable(); gl.dragPan.enable({ linearity: .3, deceleration: 2100, maxSpeed: 1500, easing: t => 1 - (1 - t) ** 3 });
@@ -188,18 +189,18 @@
     },
     // Werkt de kaartdienst niet, dan schakelen we over op Leaflet. Zonder internet wachten we: dan helpt overschakelen niet.
     _bewaak(gl) {
-      let goed = false, fout = 0, timer;
+      let goed = !!gl._goed, fout = 0, timer;
       const online = () => navigator.onLine !== false && !document.hidden, klok = () => { clearTimeout(timer); timer = setTimeout(() => { if (!goed && this.gl === gl) { if (online()) this._terug('kaartdienst reageert niet'); else klok(); } }, 12000); };
-      klok();
+      if (!goed) klok();
       gl.on('sourcedata', e => { if (e.sourceId === 'ofm' && e.tile && e.tile.state === 'loaded') { goed = true; fout = 0; clearTimeout(timer); } });
       gl.on('error', e => {
         if (e.sourceId !== 'ofm') return console.warn('Kaart:', e.error?.message);
         if (navigator.onLine === false) return;
-        if (!e.tile || ++fout >= 8) this._terug(e.error?.message);
+        if (!e.tile ? !goed : ++fout >= 8) this._terug(e.error?.message);
       });
       addEventListener('online', () => { if (this.gl === gl) { fout = 0; if (!goed) klok(); gl.getSource('ofm')?.setUrl(TEGELS); } });
-      let kwijt;
-      gl.on('webglcontextlost', () => { const kijk = () => { if (this.gl !== gl) return; if (document.hidden) kwijt = setTimeout(kijk, 1500); else this._terug('WebGL viel weg'); }; clearTimeout(kwijt); kwijt = setTimeout(kijk, 4000); });
+      let kwijt, weg = false;
+      gl.on('webglcontextlost', () => { const kijk = () => { if (this.gl !== gl) return; if (document.hidden) { weg = true; kwijt = setTimeout(kijk, 1500); } else if (weg) { weg = false; kwijt = setTimeout(kijk, 4000); } else this._terug('WebGL viel weg'); }; clearTimeout(kwijt); kwijt = setTimeout(kijk, 4000); });
       gl.on('webglcontextrestored', () => clearTimeout(kwijt));
     },
     _terug(reden) {
@@ -214,7 +215,15 @@
       for (const [n, p] of Object.entries(this._panes)) this.createPane(n).style.zIndex = p.style.zIndex;
       for (const l of lagen) l._map = l._mapToAdd = null;
       for (const l of lagen) if (this._top.has(l)) this.lf.addLayer(l);
-      this.fire('engine'); this.fire('moveend');
+      this.fire('engine'); this.fire('moveend'); this._opnieuw();
+    },
+    // Na een storing: steeds iets later weer de mooie kaart proberen, alleen als de app in beeld is en er internet is.
+    _opnieuw(keer = 0) {
+      if (keer > 5 || /[?&]kaart=simpel/.test(location.search)) return;
+      setTimeout(() => {
+        if (this.gl) return; if (document.hidden || navigator.onLine === false) return this._opnieuw(keer);
+        this._omhoog().catch(() => this._opnieuw(keer + 1));
+      }, [3, 10, 30, 60, 120, 300][keer] * 1000);
     },
 
     // ---------- Leaflet (reserve) ----------
@@ -222,8 +231,8 @@
       this.engine = 'leaflet';
       const lf = this.lf = L.map(this._vak(), { zoomControl: false, attributionControl: false, minZoom: this.o.minZoom, maxZoom: this.o.maxZoom, maxBounds: this.o.maxBounds }).setView(c, z);
       for (const n of ['layeradd', 'layerremove']) lf.on(n, e => this.fire(n, { layer: e.layer }));
-      if (leeg) { const v = lf.getContainer(); v.addEventListener('touchstart', () => { this._vinger = true; }, { passive: true }); for (const n of ['touchend', 'touchcancel']) v.addEventListener(n, e => { if (!e.touches.length) this._vinger = false; }, { passive: true }); v.addEventListener('mousedown', () => { this._vinger = true; }); addEventListener('mouseup', () => { this._vinger = false; }); }
-      else this._tegels();
+      { const v = lf.getContainer(); v.addEventListener('touchstart', () => { this._vinger = true; }, { passive: true }); for (const n of ['touchend', 'touchcancel']) v.addEventListener(n, e => { if (!e.touches.length) this._vinger = false; }, { passive: true }); v.addEventListener('mousedown', () => { this._vinger = true; }); addEventListener('mouseup', () => { this._vinger = false; }); }
+      if (!leeg) this._tegels();
       for (const n of ['movestart', 'move', 'moveend', 'zoomstart', 'zoom', 'zoomend', 'dragstart', 'drag', 'dragend', 'resize', 'click', 'contextmenu', 'dblclick'])
         lf.on(n, e => this.fire(n, { latlng: e.latlng, containerPoint: e.containerPoint, originalEvent: e.originalEvent }));
     },

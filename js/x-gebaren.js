@@ -83,7 +83,7 @@
   function schermVeranderd(weg) {
     const oud = hier, nu = plek(), l = loslaten || { x: 0, v: 0 };
     if (oud.tab === nu.tab && oud.titel === nu.titel) return;
-    hier = nu; loslaten = null; view.style.transform = ''; view.getAnimations?.().forEach(a => a.cancel()); doek.classList.remove('aan');
+    hier = nu; loslaten = null; view.style.transform = ''; view.getAnimations?.().forEach(a => { a.onfinish = a.oncancel = null; a.cancel(); }); doek.classList.remove('aan');
     const oudeRol = rol[oud.tab + '|' + oud.titel] || 0; rol[oud.tab + '|' + oud.titel] = nu.titel ? oudeRol : 0;
     const opDoek = anim => { if (!anim) return; doek.classList.add('aan'); anim.onfinish = anim.oncancel = () => doek.classList.remove('aan'); };
     if (nu.titel && !oud.titel) {               // pagina open: van rechts
@@ -96,7 +96,7 @@
     else if (nu.dicht) doek.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out' });
     else {
       const kant = oud.dicht ? 'translate3d(0,22px,0)' : schuif('x', volg.indexOf(nu.tab) >= volg.indexOf(oud.tab) ? 30 : -30);
-      const anim = view.animate([{ opacity: 0, transform: kant }, { opacity: 1, transform: 'none' }], { duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      const anim = view.animate([{ transform: kant }, { transform: 'none' }], { duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)' }); setTimeout(() => { if (anim.playState !== 'finished' && anim.playState !== 'idle') anim.finish(); }, 450);
       if (!oud.dicht) opDoek(anim);
     }
   }
@@ -172,9 +172,11 @@
   // Elke open laag heeft een eigen stap in de geschiedenis. Terug sluit steeds de bovenste laag.
   let pos = 0, klaar = false, wacht = 0, straks = 0, merk = 0, vandaan = '', vorigeTab = A.tab;
   const sluitMelding = () => card.querySelector('.kop .rond')?.click();
+  const plek_ = () => document.body.classList.contains('plek-gekozen') && document.querySelector('#plek-kaart .kop .rond');
   function lagen() {
     const l = [];
     if (A.chosen) { if (vandaan) l.push('lijst'); l.push('bak'); if (melding()) l.push('melding'); }
+    if (plek_()) l.push('plek');
     if (A.tab !== 'kaart') l.push('tab');
     if (pagina()) l.push('pagina');
     if (!guide.hidden) l.push('wijzer');
@@ -186,13 +188,14 @@
     else if (laag === 'pagina') A.closePage();
     else if (laag === 'tab') A.go('kaart');
     else if (laag === 'melding') sluitMelding();
+    else if (laag === 'plek') plek_().click();
     else if (laag === 'bak') { A.home(); vandaan = ''; if (terugNaar) A.go(terugNaar); }
   }
   const adresHash = () => { try { return decodeURIComponent(location.hash); } catch { return location.hash; } };   // een kapotte link mag niets stoppen
   const zet = (nieuw, url) => { try { history[nieuw ? 'pushState' : 'replaceState']({ pbg: pos }, '', url || location.href); return true; } catch { return false; } };   // Safari staat maar 100 keer per halve minuut toe
   function adres() {
     const wil = A.chosen ? '#bak=' + A.chosen.id : '', is = adresHash();
-    if (is !== wil && (!is || is.startsWith('#bak='))) zet(false, location.pathname + location.search + wil);
+    if (is !== wil && (!is || is.startsWith('#bak=') || is.startsWith('#plek=') && !plek_())) zet(false, location.pathname + location.search + wil);
   }
   function bijwerken() {
     if (A.tab !== 'kaart' || !A.chosen) vandaan = '';
@@ -235,6 +238,7 @@
   });
   kijker.observe(card, { childList: true });
   kijker.observe(view, { childList: true, attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(bijwerken).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   kijker.observe(guide, { attributes: true, attributeFilter: ['hidden'] });
 
   // Kom je terug van de privacypagina of herlaad je, dan zie je weer hetzelfde scherm.

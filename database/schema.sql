@@ -74,9 +74,10 @@ $$;
 -- Het adres komt van Cloudflare, niet van de bezoeker zelf.
 create or replace function private.ip() returns bytea
 language plpgsql stable security definer set search_path = '' as $$
-declare h json := nullif(pg_catalog.current_setting('request.headers', true), '')::json;
+declare h json := nullif(pg_catalog.current_setting('request.headers', true), '')::json; a text := coalesce(h ->> 'cf-connecting-ip', h ->> 'x-forwarded-for', 'onbekend');
 begin
-  return pg_catalog.sha256(pg_catalog.convert_to((select salt from private.secret) || coalesce(h ->> 'cf-connecting-ip', h ->> 'x-forwarded-for', 'onbekend'), 'UTF8'));
+  if a ~ '^[0-9a-fA-F:]+$' and a like '%:%' then a := pg_catalog.host(pg_catalog.network(pg_catalog.set_masklen(a::pg_catalog.inet, 64))); end if;   -- IPv6: het hele thuisnetwerk telt als één
+  return pg_catalog.sha256(pg_catalog.convert_to((select salt from private.secret) || a, 'UTF8'));
 end $$;
 -- Goede plek in Nederland, en een gps-signaal dat goed genoeg is.
 create or replace function private.check_gps(p_lat double precision, p_lon double precision, p_acc double precision, p_max double precision) returns void
@@ -161,7 +162,8 @@ begin
   if p_gone is null or p_target is null or p_target !~ '^(node|way|relation|bgt|heemstede|gemeente|mens)/[0-9]{1,16}$' then raise exception 'STEM_ONGELDIG'; end if;
   perform private.check_gps(p_lat, p_lon, 0, 1); perform private.check_gps(p_user_lat, p_user_lon, p_accuracy, 50);
   if private.meters(p_lat, p_lon, p_user_lat, p_user_lon) > 50 then raise exception 'TE_VER'; end if;
-  perform private.limit_action(d, 'vote', 40, 150, 20000);
+  if p_gone and exists (select 1 from private.log where action = 'vote' and spot = pg_catalog.hashtextextended(p_target, 0) and ip = private.ip() and device <> d) then raise exception 'ZELFDE_NETWERK'; end if;
+  perform private.limit_action(d, 'vote', 40, 150, 20000, pg_catalog.hashtextextended(p_target, 0));
   insert into private.votes (target, device, gone, lat, lon) values (p_target, d, p_gone, p_lat, p_lon)
   on conflict (target, device) do update set gone = excluded.gone, lat = excluded.lat, lon = excluded.lon, created_at = now();
 end $$;
@@ -175,7 +177,8 @@ begin
   perform private.check_gps(p_lat, p_lon, 0, 1); perform private.check_gps(p_user_lat, p_user_lon, p_accuracy, 50);
   if private.meters(p_lat, p_lon, p_user_lat, p_user_lon) > 50 then raise exception 'TE_VER'; end if;
   perform private.limit_action(d, 'report', 20, 80, 10000);
-  delete from private.reports where created_at < now() - interval '30 days' or p_kind = 'goed' and target = p_target;
+  delete from private.reports where created_at < now() - interval '30 days' or p_kind = 'goed' and target = p_target and (device = d or created_at < now() - interval '3 days'
+    or (select count(*) from private.reports x where x.target = p_target and x.device <> d) < 2);
   if p_kind = 'goed' then return; end if;
   insert into private.reports (target, device, kind, lat, lon) values (p_target, d, p_kind, p_lat, p_lon)
   on conflict (target, device) do update set kind = excluded.kind, lat = excluded.lat, lon = excluded.lon, created_at = now();
@@ -261,6 +264,116 @@ begin
   delete from private.votes where device = d; delete from private.confirms where device = d;
   delete from private.spots where device = d and not approved; update private.spots set device = null where device = d;
   delete from private.log where device = d; delete from private.accounts where user_id = auth.uid();
+end $$;
+
+-- ============ accounts met naam en wachtwoord ============ (na het deel "accounts", vóór "rechten")
+-- Alleen de Edge Function `account` (service_role) mag de dienst_-functies gebruiken.
+-- Let op: noem ze NOOIT binloo_..., want de lus onderaan schema.sql zet alles met die naam open.
+create table if not exists private.namen (
+  naam    text primary key check (naam ~ '^[a-z0-9][a-z0-9_-]{1,18}[a-z0-9]$'),
+  user_id uuid not null unique references auth.users(id) on delete cascade,
+  code    bytea not null            -- sha256 van de herstelcode (100 bits toeval)
+);
+-- Een naam die nu wordt aangemaakt. Zonder reservering kan niemand een adres op ons domein krijgen.
+create table if not exists private.reservering (
+  naam text primary key, user_id uuid not null unique, code bytea not null, at timestamptz not null default now()
+);
+-- Alleen voor limieten: ip en naam met geheim zout gehasht.
+create table if not exists private.pogingen (
+  id bigint generated always as identity primary key, actie text not null, ip bytea not null, naam bytea, at timestamptz not null default now()
+);
+create index if not exists pogingen_ip on private.pogingen (ip, actie, at);
+create index if not exists pogingen_naam on private.pogingen (naam, actie, at);
+create index if not exists pogingen_at on private.pogingen (at);
+alter table private.namen enable row level security; alter table private.reservering enable row level security; alter table private.pogingen enable row level security;
+revoke all on private.namen, private.reservering, private.pogingen from public, anon, authenticated;
+
+create or replace function private.zout(p text) returns bytea language sql stable set search_path = '' as $$
+  select pg_catalog.sha256(pg_catalog.convert_to((select salt from private.secret) || p, 'UTF8'))
+$$;
+-- IPv6: een huis heeft een heel /64-blok, dus dat telt als één adres.
+create or replace function private.ip_hash(p text) returns bytea language plpgsql stable set search_path = '' as $$
+declare i inet;
+begin
+  begin i := pg_catalog.btrim(p)::inet; exception when others then return private.zout('ip:onbekend'); end;
+  if i is null then return private.zout('ip:onbekend'); end if;
+  if pg_catalog.family(i) = 6 then i := pg_catalog.network(pg_catalog.set_masklen(i, 64)); end if;
+  return private.zout('ip:' || i::text);
+end $$;
+
+-- Bewaakt auth.users. Doet niets bij adressen buiten ons domein (Google).
+create or replace function private.naam_bewaker() returns trigger language plpgsql security definer set search_path = '' as $$
+declare r private.reservering;
+begin
+  if tg_op = 'INSERT' then
+    if coalesce(new.email, '') not ilike '%@gebruiker.binloo.invalid' then return null; end if;
+    delete from private.reservering where user_id = new.id and naam || '@gebruiker.binloo.invalid' = new.email and at > now() - interval '2 minutes' returning * into r;
+    if r.naam is null then raise exception 'NAAM_NIET_GERESERVEERD'; end if;
+    insert into private.namen (naam, user_id, code) values (r.naam, r.user_id, r.code);
+    return null;
+  end if;
+  if (new.email is distinct from old.email or coalesce(new.email_change, '') is distinct from coalesce(old.email_change, ''))
+    and (coalesce(old.email, '') ilike '%@gebruiker.binloo.invalid' or coalesce(new.email, '') ilike '%@gebruiker.binloo.invalid' or coalesce(new.email_change, '') ilike '%@gebruiker.binloo.invalid')
+  then raise exception 'ADRES_VAST'; end if;
+  return null;
+end $$;
+drop trigger if exists binloo_naam_nieuw on auth.users;
+create trigger binloo_naam_nieuw after insert on auth.users for each row execute function private.naam_bewaker();
+drop trigger if exists binloo_naam_vast on auth.users;
+create trigger binloo_naam_vast after update of email, email_change on auth.users for each row execute function private.naam_bewaker();
+
+-- Deze functies geven een code terug in plaats van een fout: een fout zou ook de telling terugdraaien.
+create or replace function public.dienst_account_reserveer(p_ip text, p_naam text, p_id uuid, p_code text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare i bytea := private.ip_hash(p_ip);
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('binloo:account'));
+  delete from private.pogingen where at < now() - interval '1 day'; delete from private.reservering where at < now() - interval '2 minutes';
+  if (select count(*) from private.pogingen where actie = 'vraag' and ip = i and at > now() - interval '1 hour') >= 30
+    or (select count(*) from private.pogingen where actie = 'maak' and ip = i) >= 20
+    or (select count(*) from private.pogingen where actie = 'maak') >= 1000 then return 'TE_VAAK'; end if;
+  insert into private.pogingen (actie, ip) values ('vraag', i);
+  if exists (select 1 from private.namen where naam = p_naam) or exists (select 1 from private.reservering where naam = p_naam) then return 'NAAM_BEZET'; end if;
+  insert into private.reservering (naam, user_id, code) values (p_naam, p_id, pg_catalog.decode(p_code, 'hex'));
+  insert into private.pogingen (actie, ip) values ('maak', i);
+  return 'OK';
+end $$;
+create or replace function public.dienst_account_vrij(p_id uuid) returns void
+language sql security definer set search_path = '' as $$ delete from private.reservering where user_id = p_id $$;
+
+-- Klopt de herstelcode? Onbekende naam en foute code geven hetzelfde antwoord.
+-- Per naam tellen alleen foute codes, en een goede code werkt altijd: anders kan iemand jouw herstel blokkeren.
+create or replace function public.dienst_account_herstel(p_ip text, p_naam text, p_code text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare i bytea := private.ip_hash(p_ip); n bytea := private.zout('naam:' || p_naam); u uuid;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('binloo:account'));
+  delete from private.pogingen where at < now() - interval '1 day';
+  if (select count(*) from private.pogingen where actie = 'herstel' and ip = i and at > now() - interval '1 hour') >= 10 then return '{"fout":"TE_VAAK"}'; end if;
+  insert into private.pogingen (actie, ip) values ('herstel', i);
+  select user_id into u from private.namen where naam = p_naam and code = pg_catalog.decode(p_code, 'hex');
+  if u is not null then return jsonb_build_object('id', u); end if;
+  if (select count(*) from private.pogingen where actie = 'mis' and naam = n and at > now() - interval '1 hour') >= 20 then return '{"fout":"TE_VAAK"}'; end if;
+  insert into private.pogingen (actie, ip, naam) values ('mis', i, n);
+  return '{"fout":"HERSTEL_FOUT"}';
+end $$;
+
+-- Nieuwe herstelcode (p_code null: de oude blijft). p_uit: overal uitloggen. False als dit geen account met een naam is.
+create or replace function public.dienst_account_zet(p_id uuid, p_code text, p_uit boolean) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  update private.namen set code = coalesce(pg_catalog.decode(p_code, 'hex'), code) where user_id = p_id;
+  if not found then return false; end if;
+  if p_uit then delete from auth.sessions where user_id = p_id; end if;
+  return true;
+end $$;
+
+revoke execute on all functions in schema private from public, anon, authenticated;
+do $$ declare f regprocedure; begin
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'dienst\_%' loop
+    execute format('revoke execute on function %s from public, anon, authenticated', f);
+    execute format('grant execute on function %s to service_role', f);
+  end loop;
 end $$;
 
 -- ============ rechten ============ alles dicht, daarna alleen de functies voor de app open

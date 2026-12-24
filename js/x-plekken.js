@@ -127,7 +127,7 @@
   $('top').append(balk); $('bottom').append(kaartje);
   let actief = false, gekozen = null, volg = [];
   const naamPlek = p => `#plek=${soort()}/${A.at(p)}`;
-  const hash = p => history.replaceState(null, '', p ? naamPlek(p) : location.pathname + location.search);
+  const hash = p => history.replaceState(history.state, '', p ? naamPlek(p) : location.pathname + location.search);
 
   function opKaart(t, p, stil) {              // stil: de kaart blijft waar hij is
     kies(t); if (A.tab !== 'kaart' || !$('view').hidden) A.go('kaart'); A.home();          // zet eerst een gekozen bak weg

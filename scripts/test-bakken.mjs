@@ -95,9 +95,9 @@ await ok('vakjes: alles komt precies één keer terug en de telling klopt', () =
 });
 
 await ok('openingstijden: nu open of niet', async () => {
-  await import('../js/open.js'); const at = (s) => new Date(s), wo = '2026-12-23T', za = '2026-12-26T', zo = '2026-12-27T';
+  await import('../js/open.js'); const at = (s) => new Date(s), wo = '2026-12-23T', za = '2026-12-19T', zo = '2026-12-20T', kerst = '2026-12-25T';
   for (const [h, t, want] of [['24/7', wo + '03:00', true], ['Mo-Fr 08:00-18:00; Sa 10:00-17:00', wo + '08:00', true], ['Mo-Fr 08:00-18:00; Sa 10:00-17:00', wo + '18:00', false], ['Mo-Fr 08:00-18:00; Sa 10:00-17:00', za + '16:59', true], ['Mo-Fr 08:00-18:00, Sa 10:00-17:00', za + '09:00', false], ['Mo-Fr 08:00-18:00', zo + '12:00', false],
-    ['Fr-Mo 10:00-12:00,13:00-15:00', zo + '12:30', false], ['Fr-Mo 10:00-12:00, 13:00-15:00', zo + '14:00', true], ['Mo-Sa 20:00-02:00', zo + '01:00', true], ['Mo-Sa 20:00-02:00', zo + '21:00', false], ['08:00-22:00; We off', wo + '12:00', false], ['Mo-Su 07:00-23:00; PH off', wo + '12:00', true], ['Mo-Su', wo + '12:00', true],
+    ['Fr-Mo 10:00-12:00,13:00-15:00', zo + '12:30', false], ['Fr-Mo 10:00-12:00, 13:00-15:00', zo + '14:00', true], ['Mo-Sa 20:00-02:00', zo + '01:00', true], ['Mo-Sa 20:00-02:00', zo + '21:00', false], ['08:00-22:00; We off', wo + '12:00', false], ['Mo-Su 07:00-23:00; PH off', wo + '12:00', true], ['Mo-Su', wo + '12:00', true], ['Mo-Su 07:00-23:00; PH off', kerst + '12:00', false], ['Mo-Fr 08:00-18:00', kerst + '12:00', null], ['24/7', kerst + '12:00', true],
     ['Apr-Oct: 08:00-20:00', wo + '12:00', null], ['sunrise-sunset', wo + '12:00', null], ['Mo-Fr 08:00+', wo + '12:00', null], ['', wo + '12:00', null], ['dagelijks', wo + '12:00', null], [undefined, wo + '12:00', null]]) assert.equal(PBOpen(h, at(t)), want, h + ' ' + t);
 });
 

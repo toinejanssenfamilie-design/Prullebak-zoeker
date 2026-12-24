@@ -29,7 +29,7 @@
   function push() { const spots = [], votes = new Map(), reports = new Map(); for (const g of got.values()) { spots.push(...g.spots); for (const v of g.votes) votes.set(v.t, v); for (const m of g.reports) reports.set(m.t, m); } PBLijst.share(spots, votes, reports); }
   async function fetchBox(keys) {
     const r = keys.map(PB.vakRand), b = { min_lat: Math.min(...r.map(x => x.south)), min_lon: Math.min(...r.map(x => x.west)), max_lat: Math.max(...r.map(x => x.north)), max_lon: Math.max(...r.map(x => x.east)) };
-    const d = await call('binloo_area', { ...b, p_device: device(false) }), at = Date.now(), fresh = Object.fromEntries(keys.map(k => [k, { at, spots: [], votes: [], reports: [] }]));
+    const d = await call('binloo_area', { ...b, p_device: device(false) }), at = Date.now(), fresh = Object.fromEntries(keys.map(k => [k, { at, met: keys, spots: [], votes: [], reports: [] }]));
     for (const s of Array.isArray(d?.spots) ? d.spots.filter(okSpot) : []) fresh[PB.vakVan(s)]?.spots.push(s);
     // Stemmen hebben geen plek; we hangen ze aan het eerste vakje van deze vraag.
     fresh[keys[0]].votes = (Array.isArray(d?.votes) ? d.votes : []).filter(v => v && okId.test(v.t));
@@ -38,7 +38,7 @@
   }
   // Haalt op wat nieuw of ouder dan drie minuten is. Lukt het niet, dan werkt de rest van de app gewoon door.
   function load(keys, again) {
-    const want = keys.filter(k => again || !(Date.now() - got.get(k)?.at < FRESH)); if (!want.length) return running;
+    const want = [...new Set(keys.filter(k => again || !(Date.now() - got.get(k)?.at < FRESH)).flatMap(k => [k, ...(got.get(k)?.met || [])]))]; if (!want.length) return running;
     for (const k of want) got.set(k, { spots: [], votes: [], reports: [], ...got.get(k), at: Date.now() });   // niet dubbel vragen
     return running = running.then(async () => {
       const groups = []; for (const k of want.sort()) { const r = PB.vakRand(k), g = groups.find(g => { const a = [...g, k].map(PB.vakRand); return Math.max(...a.map(x => x.north)) - Math.min(...a.map(x => x.south)) <= .45 && Math.max(...a.map(x => x.east)) - Math.min(...a.map(x => x.west)) <= .75; }); if (g) g.push(k); else groups.push([k]); }
