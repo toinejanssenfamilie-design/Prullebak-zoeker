@@ -43,7 +43,9 @@
   // Een rij is [lat, lon, soorten, id, weetjes]. Weetjes, alleen als we het weten:
   // n naam, h openingstijden, f gratis (no) of betaald (yes), c bedrag, a toegang, v in een gebouw, w rolstoel, x voor wie (m mannen, v vrouwen, b iedereen),
   // p adres, q het dichtstbijzijnde adres (niet dat van de plek zelf), e verdieping, b beheerder, t website, d uitleg, r douche, m wanneer nagekeken,
-  // u alleen urinoirs, l verschoontafel, k meestal een toilet maar niet nagekeken (2: café of restaurant), s werkt niet het hele jaar, g plek geschat, o mogelijk verouderd, j jaar
+  // u alleen urinoirs, l verschoontafel, s werkt niet het hele jaar, g plek geschat, o mogelijk verouderd, j jaar
+  // We laten alleen toiletten zien die er zeker zijn: een bron zegt dat ze er zijn. Geen gok (k), geen geschatte plek (g) en geen verouderde (o).
+  const zeker = r => !(String(r[2]).includes('wc') && r[4] && (r[4].k || r[4].g || r[4].o));
   const DICHT = /^(customers|residents|permit)$/;
   const open = r => { const i = r[4] && typeof r[4] === 'object' ? r[4] : {}; return { lat: r[0], lon: r[1], types: r[2].split(',').filter(t => TYPE_IDS.includes(t)), id: r[3], i, restricted: DICHT.test(i.a || ''), source: bron(r[3]), old: !!i.o, year: i.j || 0 }; };
   // Gegevens van buiten kunnen kapot of vervalst zijn. Alleen goede rijen blijven over, zodat een slechte rij de app niet stopt.
@@ -51,7 +53,7 @@
     r[0] > AREA.south - .02 && r[0] < AREA.north + .02 && r[1] > AREA.west - .02 && r[1] < AREA.east + .02 &&
     typeof r[2] === 'string' && r[2].split(',').some(t => TYPE_IDS.includes(t)) &&
     typeof r[3] === 'string' && /^\w{1,12}\/\d{1,16}$/.test(r[3]);
-  const clean = (rows, max = 20000) => Array.isArray(rows) ? rows.slice(0, max).filter(okRow) : [];
+  const clean = (rows, max = 20000) => Array.isArray(rows) ? rows.slice(0, max).filter(r => okRow(r) && zeker(r)) : [];
 
-  root.PB = { TYPES, TYPE_IDS, AREA, SOURCES, TEL, vakVan, vakRand, distance, bearing, wind, formatDistance, open, clean };
+  root.PB = { TYPES, TYPE_IDS, AREA, SOURCES, TEL, vakVan, vakRand, distance, bearing, wind, formatDistance, open, clean, zeker };
 })(globalThis);

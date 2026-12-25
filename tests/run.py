@@ -491,7 +491,7 @@ def dichtste_en_volgende(t):
 def weetjes(t):
     t.mens['sterren'] = {'node/2': {'a': 4, 'b': 3}}; p = t.open(); wacht_plek(t, p); k = kaartje(p); kies = lambda i: p.evaluate("id => PBApp.choose(PBApp.bins.find(b => b.id === id))", i)
     kies('node/1'); x = k.inner_text(); t.zeg(all(w in x for w in ('Altijd open', 'Gratis', 'Rolstoel', 'Verschoontafel')), f'weetjes: {x}'); kies('node/2'); t.lees(p, '3,5 van 5 .2.'); x = k.inner_text(); t.zeg(all(w in x for w in ('Toilet Grote Markt', 'Kost € 0,70')), f'weetjes: {x}')
-    for i, w in (('node/3', 'Alleen urinoirs'), ('way/4', 'Alleen voor dames'), ('node/91', 'Alleen voor klanten'), ('node/93', 'Niet nagekeken'), ('way/92', 'In een gebouw')): kies(i); t.zeg(w in k.inner_text(), f'{i}: {w}')
+    for i, w in (('node/3', 'Alleen urinoirs'), ('way/4', 'Alleen voor dames'), ('node/91', 'Alleen voor klanten'), ('way/92', 'In een gebouw')): kies(i); t.zeg(w in k.inner_text(), f'{i}: {w}')
 
 @proef
 def kaartroute(t):
@@ -523,10 +523,10 @@ def meer_info(t):
 def filters(t):
     """Elk filter laat precies zien wat het zegt, blijft bewaard en is met een tik weg."""
     t.mens['sterren'] = {'node/1': {'a': 5}, 'node/2': {'a': 2}}; p = t.open(); wacht_plek(t, p); t.wacht(p, "PBApp.bins.some(b => b.ster)", 'geen sterren'); v = p.locator('#view'); ids = lambda: p.evaluate("PBApp.nearest(PBApp.me, 'wc', 6, true).map(x => x.b.id)")
-    t.gelijk(ids()[:4], ['node/91', 'node/93', 'node/1', 'node/2'], 'alles'); c = p.locator('#chips button')
+    t.gelijk(ids()[:4], ['node/91', 'node/1', 'node/2', 'node/3'], 'alles'); c = p.locator('#chips button')
     c.filter(has_text='Gratis').click(); t.zeg(all(x in ('node/1', 'node/3') for x in ids()), f'gratis {ids()}'); c.filter(has_text='Gratis').click(); c.filter(has_text='Schoon').click(); t.gelijk(ids(), ['node/1'], 'schoon'); c.filter(has_text='Schoon').click(); c.filter(has_text='Nu open').click(); t.gelijk(ids(), ['node/1', 'node/2'], 'nu open')
     p.reload(); wacht_plek(t, p); t.gelijk(p.locator('#chips [aria-pressed=true]').count(), 2, 'filter blijft niet bewaard'); c.first.click(); v.get_by_role('button', name='Dames').click(); schakelaar(p, 'Nu open').click(); t.keur(p, 'filter aan'); i = ids(); t.zeg('node/3' not in i and 'way/4' in p.evaluate("PBApp.nearest(PBApp.me, 'wc', 20, true).map(x => x.b.id)"), 'dames'); v.get_by_role('button', name='Heren').click(); t.zeg('way/4' not in p.evaluate("PBApp.nearest(PBApp.me, 'wc', 20, true).map(x => x.b.id)"), 'heren')
-    t.zeg('node/94' not in ids(), 'horeca staat er zomaar'); schakelaar(p, 'Alle cafés').click(); t.gelijk(p.evaluate('PBApp.bins.filter(PBApp.past).some(b => b.id === "node/94")'), True, 'horeca'); schakelaar(p, 'Toiletten voor klanten').click(); t.zeg('node/91' not in ids() and 'node/94' not in ids(), 'klanten blijven staan'); schakelaar(p, 'Met verschoontafel').click(); schakelaar(p, 'Schoon').click(); schakelaar(p, 'Geschikt voor een rolstoel').click(); knop(p, '^Laat zien', v).click(); t.gelijk(ids(), ['node/1'], 'alles tegelijk')
+    t.zeg(not p.evaluate('PBApp.bins.some(b => b.id === "node/93" || b.id === "node/94")'), 'een gegokt toilet staat op de kaart'); schakelaar(p, 'Toiletten voor klanten').click(); t.zeg('node/91' not in ids() and 'node/94' not in ids(), 'klanten blijven staan'); schakelaar(p, 'Met verschoontafel').click(); schakelaar(p, 'Schoon').click(); schakelaar(p, 'Geschikt voor een rolstoel').click(); knop(p, '^Laat zien', v).click(); t.gelijk(ids(), ['node/1'], 'alles tegelijk')
     p.evaluate("PBApp.map.setView([53.2, 5.0], 16)"); t.lees(p, 'pas je filter aan'); t.mens['sterren'] = {}; tab(p, 'Toiletten'); p.evaluate("(() => { const f = JSON.parse(localStorage.getItem('pb_v3')); f.f.voor = 'v'; localStorage.setItem('pb_v3', JSON.stringify(f)); })()"); p.reload(); wacht_plek(t, p); tab(p, 'Toiletten'); t.lees(p, 'Niets gevonden met dit filter'); t.keur(p, 'niets gevonden'); knop(p, '^Filter weghalen', v).click(); v.locator('.item').first.wait_for(); t.gelijk(p.locator('#chips [aria-pressed=true]').count(), 0, 'filter weg')
 
 @proef
@@ -553,7 +553,7 @@ def er_nog_en_kapot(t):
 
 @proef
 def lijst_en_bewaren(t):
-    p = t.open(); wacht_plek(t, p); k = kaartje(p); knop(p, 'dichtst', k).click(); wacht_bak(t, p); knop(p, 'bewaar', k).click(); t.zeg(knop(p, 'bewaard', k).count(), 'bewaren'); tab(p, 'Toiletten'); v = p.locator('#view'); t.lees(p, 'Bewaard'); m = [meters(x) for x in v.locator('ul.lijst').nth(1).locator('.mt').all_inner_texts()]; t.zeg(len(m) == 15 and m == sorted(m), f'volgorde {m}'); x = v.inner_text(); t.zeg('voor klanten' in x and 'niet nagekeken' in x and 'dames' in x and 'kost € 0,70' in x, 'regels zeggen te weinig'); t.keur(p, 'lijst')
+    p = t.open(); wacht_plek(t, p); k = kaartje(p); knop(p, 'dichtst', k).click(); wacht_bak(t, p); knop(p, 'bewaar', k).click(); t.zeg(knop(p, 'bewaard', k).count(), 'bewaren'); tab(p, 'Toiletten'); v = p.locator('#view'); t.lees(p, 'Bewaard'); m = [meters(x) for x in v.locator('ul.lijst').nth(1).locator('.mt').all_inner_texts()]; t.zeg(len(m) == 15 and m == sorted(m), f'volgorde {m}'); x = v.inner_text(); t.zeg('voor klanten' in x and 'niet nagekeken' not in x and 'dames' in x and 'kost € 0,70' in x, 'regels zeggen te weinig'); t.keur(p, 'lijst')
     p.reload(); wacht_plek(t, p); tab(p, 'Toiletten'); t.lees(p, 'Bewaard'); v.locator('.item').first.click(); wacht_bak(t, p, 'node/1'); instelling(p, 'donker'); t.gelijk(p.evaluate('document.documentElement.dataset.theme'), 'dark', 'thema'); p.reload(); p.evaluate('PBApp.ready'); t.gelijk(p.evaluate('document.documentElement.dataset.theme'), 'dark', 'thema blijft')
 
 @proef

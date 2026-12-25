@@ -8,7 +8,7 @@ export function lees(d) {
 }
 export async function straten(rows, { dir = 'werk', tijd = 5 * 60000, tegelijk = 8, headers = {} } = {}) {
   const file = dir + '/straten.json'; let kent = {}; try { kent = JSON.parse(await readFile(file, 'utf8')); } catch { /* nog niets */ }
-  const sleutel = r => r[0].toFixed(5) + ',' + r[1].toFixed(5), nodig = rows.filter(r => !r[4].p && r[4].k !== 2), eerst = nodig.filter(r => !Object.hasOwn(kent, sleutel(r))).sort((a, b) => (b[2] === 'wc') - (a[2] === 'wc')), stop = Date.now() + tijd;
+  const sleutel = r => r[0].toFixed(5) + ',' + r[1].toFixed(5), nodig = rows.filter(r => !r[4].p), eerst = nodig.filter(r => !Object.hasOwn(kent, sleutel(r))).sort((a, b) => (b[2] === 'wc') - (a[2] === 'wc')), stop = Date.now() + tijd;
   let i = 0, mis = 0, nieuw = 0;
   await Promise.all(Array.from({ length: tegelijk }, async () => {
     while (i < eerst.length && mis < 20 && Date.now() < stop) {

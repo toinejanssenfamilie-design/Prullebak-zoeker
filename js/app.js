@@ -72,7 +72,7 @@
     luier:    ['Verschoontafel', 'check', b => !!b.i.l]
   }, VOOR = { '': 'Iedereen', m: 'Heren', v: 'Dames' };
   const klanten = () => F.klanten !== false, aantalF = () => filter !== 'wc' ? 0 : Object.keys(FILTERS).filter(k => F[k]).length + (F.voor ? 1 : 0) + (klanten() ? 0 : 1);
-  const past = b => (klanten() || !b.restricted) && (F.horeca || b.i.k !== 2) && (F.voor !== 'm' || b.i.x !== 'v') && (F.voor !== 'v' || b.i.x !== 'm') && Object.keys(FILTERS).every(k => !F[k] || FILTERS[k][2](b));
+  const past = b => (klanten() || !b.restricted) && (F.voor !== 'm' || b.i.x !== 'v') && (F.voor !== 'v' || b.i.x !== 'm') && Object.keys(FILTERS).every(k => !F[k] || FILTERS[k][2](b));
   const fits = (b, f = filter) => b.types.includes(f) && (f !== 'wc' || past(b));
   const listName = () => filter === 'wc' ? 'wc' + JSON.stringify(F) + (F.nu ? Math.floor(Date.now() / 6e5) : '') : filter;   // 'nu open' elke tien minuten opnieuw bekijken
   const telSoort = () => filter === 'wc' && !klanten() ? 'wcvrij' : filter;
@@ -300,14 +300,14 @@
   }
   const cijfer = b => b.ster?.n ? b.ster.g.toFixed(1).replace('.', ',') : '', openNu = b => /^24\/7$/.test(b.i.h || '') ? 'Altijd open' : { true: 'Nu open', false: 'Nu dicht' }[PBOpen(b.i.h)] || '';
   const WIE = { m: 'Alleen voor heren', v: 'Alleen voor dames', b: 'Voor iedereen' };
-  const onder = b => !b.types.includes('wc') ? (eigenNaam(b) ? typeName(b) : TYPES.water.hint) : b.i.k === 2 ? 'Café of restaurant, toilet voor klanten' : b.i.k ? 'Hier is meestal een toilet' : b.i.a === 'customers' ? 'Alleen voor klanten' : b.i.v ? 'In een gebouw' : TYPES.wc.hint;
+  const onder = b => !b.types.includes('wc') ? (eigenNaam(b) ? typeName(b) : TYPES.water.hint) : b.i.a === 'customers' ? 'Alleen voor klanten' : b.i.v ? 'In een gebouw' : TYPES.wc.hint;
   // Op het kaartje alleen wat je moet weten voor je gaat lopen. De rest staat bij Meer info.
   const openZin = b => { const o = PBOpen(b.i.h), s = PBOpen.straks(b.i.h); return /^24\/7$/.test(b.i.h || '') ? 'Altijd open' : o === null ? '' : o ? s.tot ? `Nu open tot ${s.tot}` : 'Nu open' : s.om ? `Nu dicht, open om ${s.om}` : 'Nu dicht'; };
   function kort(b) {
     const i = b.i, uit = [], o = openZin(b); if (cijfer(b)) uit.push(['ster', `${cijfer(b)} van 5 (${b.ster.n})`]);
     if (o) uit.push([/^Nu dicht/.test(o) ? 'kruis' : 'klok', o]); if (prijs(i)) uit.push(['euro', prijs(i)]);
     if (i.x === 'm' || i.x === 'v') uit.push(['persoon', i.u && i.x === 'm' ? 'Alleen urinoirs' : WIE[i.x]]); if (i.w === 'yes') uit.push(['check', 'Rolstoel']); if (i.l) uit.push(['check', 'Verschoontafel']);
-    if (i.k) uit.push(['info', 'Niet nagekeken. Vraag even of het mag.']); return uit;
+    return uit;
   }
   const weetLijst = b => { const w = kort(b); return w.length > 0 && el('ul', { className: 'plek-weet' }, w.map(([icoon, t]) => el('li', { className: /^(ster|kruis)$/.test(icoon) ? icoon : '' }, ic(icoon), el('span', { textContent: t })))); };
   function choose(b, keep, quiet) {   // quiet: laat de focus waar hij is
@@ -334,10 +334,10 @@
     openPage(naam(b), v => {
       b = bins.find(x => x.id === b.id) || b; const i = b.i, wc = b.types.includes('wc'), week = PBOpen.week(i.h), zin = openZin(b), p = from(), vanB = k => b.van?.includes(k) ? ' (van een bezoeker)' : '';
       const rij = (icoon, titel, waarde, vast) => el('li', {}, ic(icoon), el('span', { textContent: titel }), waarde instanceof Node ? waarde : el('b', { className: waarde ? '' : 'weet-niet', textContent: waarde || 'Nog niet bekend', translate: vast ? false : null }));
-      const rol = { yes: 'Ja', limited: 'Deels', no: 'Nee' }, toegang = i.a === 'residents' ? 'Alleen voor bewoners' : i.a === 'permit' ? 'Alleen met een pas' : i.k || i.a === 'customers' ? 'Voor klanten' : i.v ? 'In een gebouw' : 'Openbaar';
+      const rol = { yes: 'Ja', limited: 'Deels', no: 'Nee' }, toegang = i.a === 'residents' ? 'Alleen voor bewoners' : i.a === 'permit' ? 'Alleen met een pas' : i.a === 'customers' ? 'Voor klanten' : i.v ? 'In een gebouw' : 'Openbaar';
       let host = ''; try { host = /^https?:/.test(i.t) ? new URL(i.t).hostname.replace(/^www\./, '') : ''; } catch { /* kapotte link */ }
       const adres = i.p && el('b', {}, i.q ? el('span', { textContent: 'Bij ' }) : '', el('span', { textContent: i.p, translate: false })), t = i.m && new Date(i.m), n = i.o ? 'Mogelijk verouderd' + (i.j ? ` (uit ${i.j})` : '') : '';
-      const let_ = [i.k ? 'Niet nagekeken. Vraag even of het mag.' : i.v ? 'Binnen in dit gebouw. Vraag even of het mag.' : '', n, i.s ? 'Werkt niet het hele jaar' : '', i.g ? 'De plek op de kaart is geschat' : ''].filter(Boolean);
+      const let_ = [i.v ? 'Binnen in dit gebouw. Vraag even of het mag.' : '', n, i.s ? 'Werkt niet het hele jaar' : '', i.g ? 'De plek op de kaart is geschat' : ''].filter(Boolean);
       v.append(...[el('p', { className: 'uitleg info-onder' }, el('span', { textContent: onder(b) }), p && el('span', { textContent: PB.formatDistance(PB.distance(p, b)) + ', ' + walk(PB.distance(p, b)) })),
         ...parts(infoParts, b).filter(Boolean),
         let_.length > 0 && el('ul', { className: 'info-let' }, let_.map(x => el('li', {}, ic('info'), el('span', { textContent: x })))),
@@ -566,13 +566,13 @@
       v.append(el('div', { className: 'plek-keuze', role: 'group', 'aria-label': 'Wat zoek je?' }, Object.keys(TYPES).map(t => el('button', { type: 'button', 'aria-pressed': String(filter === t), onclick: () => { zetSoort(t); weer(); } }, tile(t), el('span', { textContent: TYPES[t].plural })))));
       if (wc) v.append(el('h3', { textContent: 'Voor wie?' }), el('div', { className: 'keuze', role: 'group', 'aria-label': 'Voor wie?' }, Object.entries(VOOR).map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String((F.voor || '') === k), textContent: t, onclick: () => { zetF('voor', k); weer(); } }))),
         el('h3', { textContent: 'Het toilet is…' }), el('div', { className: 'in-groep' }, [['nu', 'Nu open'], ['gratis', 'Gratis'], ['schoon', 'Schoon', 'Minstens 3,5 van de 5 sterren'], ['rolstoel', 'Geschikt voor een rolstoel'], ['luier', 'Met verschoontafel']].map(([k, t, u]) => schakelrij(t, u, !!F[k], x => zetF(k, x)))),
-        el('h3', { textContent: 'Ook laten zien' }), el('div', { className: 'in-groep' }, schakelrij('Toiletten voor klanten', 'Zoals in winkels en tankstations', klanten(), x => { if (x) delete F.klanten; else { F.klanten = false; delete F.horeca; } save(); nearDone = {}; chips(); weer(); }), schakelrij('Alle cafés en restaurants', 'Daar is bijna altijd een toilet voor klanten', !!F.horeca, x => { if (x) delete F.klanten; zetF('horeca', x); weer(); })),
+        el('h3', { textContent: 'Ook laten zien' }), el('div', { className: 'in-groep' }, schakelrij('Toiletten voor klanten', 'Zoals in winkels en tankstations', klanten(), x => { if (x) delete F.klanten; else F.klanten = false; save(); nearDone = {}; chips(); weer(); })),
         el('p', { className: 'uitleg onder', textContent: 'We weten niet alles van elk toilet. Zet je een filter aan, dan zie je alleen toiletten waarvan we het zeker weten.' }));
       v.append(el('div', { className: 'xl-vast' }, btn('Laat zien', 'check', () => { go('kaart'); home(); }, 'hoofd')));
     });
   }
   const kant = p => from() && PB.wind(PB.bearing(from(), p));
-  const binSub = (b, d) => [d == null ? 'Bekijk op de kaart' : walk(d).replace(' lopen', ''), d != null && kant(b), b.meld ? 'kapot of dicht gemeld' : openNu(b).toLowerCase(), prijs(b.i).toLowerCase(), b.i.x && b.i.x !== 'b' && { m: 'heren', v: 'dames' }[b.i.x], b.restricted && (b.i.k ? 'niet nagekeken' : 'voor klanten')].filter(Boolean).join(', ');
+  const binSub = (b, d) => [d == null ? 'Bekijk op de kaart' : walk(d).replace(' lopen', ''), d != null && kant(b), b.meld ? 'kapot of dicht gemeld' : openNu(b).toLowerCase(), prijs(b.i).toLowerCase(), b.i.x && b.i.x !== 'b' && { m: 'heren', v: 'dames' }[b.i.x], b.restricted && 'voor klanten'].filter(Boolean).join(', ');
   const binItem = (b, d) => Object.assign(el('li', {}, el('button', { type: 'button', className: 'item', onclick: () => { choose(b); show(from() ? [from(), b] : [b], 17); } }, tile(b.types.includes('wc') ? b.restricted ? 'wc-klant' : 'wc' : 'water'), el('span', { className: 't' }, el('b', { textContent: naam(b), translate: eigenNaam(b) ? false : null }), el('small', { textContent: binSub(b, d) })), el('span', { className: 'm' }, d != null && el('span', { className: 'mt', textContent: PB.formatDistance(d) }), cijfer(b) && el('small', { className: 'mster' }, ic('ster'), cijfer(b))))), { bak: b });
   // Grijze regels zolang de lijst nog komt. Zo springt er straks niets.
   const skelet = (n = 5) => el('div', { className: 'lijst xl-skelet' }, el('span', { className: 'weg', textContent: 'Even zoeken…' }), Array.from({ length: n }, () => el('div', { className: 'item', 'aria-hidden': 'true' }, el('i'), el('span', { className: 't' }, el('b'), el('small')))));
