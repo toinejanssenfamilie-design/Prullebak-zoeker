@@ -35,7 +35,7 @@
   const TEL = ['wc', 'wcvrij', 'water'];
   const SOURCES = {
     osm:      { name: 'OpenStreetMap', credit: '© OpenStreetMap-bijdragers', licence: 'ODbL', url: 'https://www.openstreetmap.org/copyright' },
-    gemeente: { name: 'Gemeenten', credit: 'Open data van gemeenten', licence: 'per gemeente anders, zoals CC0 en CC BY', url: 'https://data.overheid.nl' },
+    gemeente: { name: 'Gemeenten en RIVM', credit: 'Open data van gemeenten en het RIVM', licence: 'per lijst anders, zoals CC0 en CC BY', url: 'https://data.overheid.nl' },
     bgt:      { name: 'BGT', credit: 'BGT, Kadaster (PDOK)', licence: 'CC0', url: 'https://api.pdok.nl/lv/bgt/ogc/v1' }
   };
   const bron = id => /^(bgt|gemeente|mens)\//.exec(id)?.[1] || 'osm';

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fromBgtToilet, shrunk } from './bronnen.mjs';
 import { build, element, readOsm, split } from './haal.mjs';
 import { fromOsm, merge } from './plekken.mjs';
-import { GEMEENTEN, lees } from './gemeenten.mjs';
+import { GEMEENTEN, dagtijden, lees } from './gemeenten.mjs';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -61,6 +61,16 @@ await ok('openingstijden: nu open of niet', async () => {
 });
 
 await ok('gemeenten: elke lijst heeft een eigen naam en https-adres', () => { assert.equal(new Set(GEMEENTEN.map(g => g.id)).size, GEMEENTEN.length); for (const g of GEMEENTEN) { assert.match(g.arcgis || g.geojson, /^https:/); assert.ok(g.wie && g.n); } });
+await ok('Den Haag en RIVM: tijden, prijs en kranen', () => {
+  const dag = (a, b) => Object.fromEntries(['ma', 'di', 'wo', 'do', 'vr'].flatMap(d => [[d, 'Ja'], [d + '_van', a], [d + '_tot', b]]));
+  const p = { name: 'Bieb', ...dag('9:00', '17.30'), za: 'Ja', za_van: '10:00', za_tot: '00:00', zo: 'Nee', kosten: '€ 0,50', miva_toilet: 'Ja', baby_verschoontafel: 'Ja' };
+  assert.equal(dagtijden(p), 'Mo-Fr 09:00-17:30; Sa 10:00-24:00; Su off'); assert.equal(dagtijden({ ...p, zo: null }), undefined); assert.equal(dagtijden({ ...p, di_van: 'vroeg' }), undefined);
+  const dh = GEMEENTEN.find(g => g.id === 'denhaag-binnen-wc'), k = dh.kies(p); assert.deepEqual([k.f, k.c, k.w, k.l, k.v], ['yes', '0.50 EUR', 'yes', 1, 1]);
+  assert.equal(dh.kies({ ...p, kosten: '€ 0,00 voor klanten; € 0,50 voor anderen' }).f, undefined); assert.equal(dh.kies({ ...p, kosten: '€ 0,00' }).f, 'no'); assert.equal(dh.kies({ ...p, opmerking: 'Wordt gebouwd' }), null);
+  const w = lees(GEMEENTEN.find(g => g.id === 'rivm-water'), [{ p: { beschrijvi: 'Watertap nabij Markt 11, Maastricht.', type: 'Regulier, 24-7 open' }, lat: 50.85, lon: 5.69 }, { p: { type: 'Storing' }, lat: 50.86, lon: 5.69 }, { p: { beschrijvi: 'Watertappunt', type: '' }, lat: 50.87, lon: 5.69 }]);
+  assert.equal(w.length, 2); assert.equal(w[0][2], 'water'); assert.equal(w[0][4].n, 'Nabij Markt 11, Maastricht'); assert.equal(w[1][4].n, undefined); assert.equal(PB.clean(w).length, 2);
+  assert.equal(merge([[50.8502, 5.69, 'water', 'node/1', {}], ...w]).length, 2);   // 22 meter verder: dezelfde kraan
+});
 await ok('gemeenten: urinoir is voor heren, en een lege plek valt weg', () => {
   const r = lees(GEMEENTEN.find(g => g.id === 'haarlem-wc'), [{ p: { object: 'Toilet', type: 'Urinoir' }, lat: 52.39, lon: 4.63 }, { p: { object: 'Bank' }, lat: 52.39, lon: 4.64 }, { p: { object: 'Toilet' } }]);
   assert.equal(r.length, 1); assert.deepEqual(r[0][4], { x: 'm', u: 1 }); assert.equal(PB.clean(r).length, 1); assert.equal(PB.open(r[0]).source, 'gemeente');

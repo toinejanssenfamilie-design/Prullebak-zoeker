@@ -62,8 +62,8 @@ export function fromOsm(e) {
 export function merge(rows) {
   const out = [], grid = raster(), ver = r => /^(bgt|gemeente)\//.test(r[3]), rank = r => (r[3].startsWith('bgt/') ? -300 : ver(r) ? -100 : 0) + (r[4].k ? -200 : r[4].v ? -50 : 0) + Object.keys(r[4]).length;
   for (const r of [...rows].sort((a, b) => rank(b) - rank(a))) {
-    const p = { lat: r[0], lon: r[1], r }, m = ver(r) ? 25 : r[4].k ? 40 : r[4].v ? 20 : 3, er = grid.near(p).filter(o => o.r[2] === r[2] && PB.distance(o, p) < m).sort((a, b) => PB.distance(a, p) - PB.distance(b, p))[0];
-    if (er) { const i = er.r[4]; if (r[3].startsWith('gemeente/') && !er.r[3].startsWith('gemeente/')) { if (!i.f && !i.c) for (const k of ['f', 'c']) if (r[4][k]) i[k] = r[4][k]; for (const k of ['h', 'w']) if (!i[k] && r[4][k]) i[k] = r[4][k]; if (!i.x && r[4].x) { i.x = r[4].x; if (r[4].u) i.u = 1; } } continue; }
+    const p = { lat: r[0], lon: r[1], r }, m = ver(r) ? (r[2] === 'water' ? 40 : 25) : r[4].k ? 40 : r[4].v ? 20 : 3, er = grid.near(p).filter(o => o.r[2] === r[2] && PB.distance(o, p) < m).sort((a, b) => PB.distance(a, p) - PB.distance(b, p))[0];
+    if (er) { const i = er.r[4]; if (r[3].startsWith('gemeente/') && !er.r[3].startsWith('gemeente/')) { if (!i.f && !i.c) for (const k of ['f', 'c']) if (r[4][k]) i[k] = r[4][k]; for (const k of ['h', 'w', 'l', 'n']) if (!i[k] && r[4][k]) i[k] = r[4][k]; if (!i.x && r[4].x) { i.x = r[4].x; if (r[4].u) i.u = 1; } } continue; }
     out.push(r); grid.add(p);
   }
   return out;

@@ -425,7 +425,7 @@ PBTaal.start({
     'Komt er bijna aan': 'Coming very soon',
     'Straks vind je hier je vrienden terug op een festival.': 'Soon you can find your friends at a festival here.',
     'Gemeenten': 'Municipalities',
-    'Open data van gemeenten': 'Open data from municipalities',
+    'Gemeenten en RIVM': 'Municipalities and RIVM',     'Open data van gemeenten en het RIVM': 'Open data from municipalities and RIVM',
     'Dichtbij': 'Nearby',
     'Meer': 'More',
     'Gebruik mijn locatie': 'Use my location',
