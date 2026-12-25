@@ -1,6 +1,6 @@
 import cv2,numpy as np,subprocess,sys,json,math
 from PIL import Image,ImageDraw,ImageFont
-W,H,R=1080,1920,30; B=60/92
+W,H,R=1080,1920,30; B=60/104
 hx=lambda s:tuple(int(s[i:i+2],16) for i in(1,3,5))
 PA,OR,RO,INK,WIT=map(hx,('#4033c7','#ff7a3d','#d6336c','#17152b','#ffffff')); L_PA,L_OR,L_RO,L_TE=map(hx,('#dcd8ff','#ffd9c4','#ffd3e0','#dcd8ff'))
 cl=lambda q:max(0.,min(1.,q)); zacht=lambda q:(lambda x:x*x*(3-2*x))(cl(q)); uit=lambda q:1-(1-cl(q))**4
@@ -19,34 +19,23 @@ for f in('wc','fiets','vrienden','land'):
 T0=0
 q3=3*B
 # echte mensen (Pexels): ('mens', bestand, vanaf seconde, duur, tekst, hoofdstuk, uitsnede y 0-1)
-SEG=[('mens','13433118',2.1,q3+.35,['Waar is hier','een wc?'],0,.3),
- ('mens','5917639',.2,q3+.35,['Waar laat ik','mijn fiets?'],1,.5),
- ('mens','5365339',17.2,q3+.35,['Waar zijn','mijn vrienden?'],2,.5),
- ('logo',1.75),
- ('wc',[(0,4),(1.5,20),(1.75,27),(2.8,62)],['Tik op','Toilet zoeken.'],0,1,.8),
- ('wc',[(0,62),(2.3,81)],['Dit toilet is','het dichtst bij jou.'],0,1.24,.74),
- ('wc',[(0,81),(1.0,82),(1.25,89),(1.8,106),(2.6,113),(3.8,163),(4.5,172)],['Tik op Meer info.','Tijden, prijs en adres.'],0,1.0,.5),
- ('kaart',[(0,2),(1.5,14),(1.75,21),(3.2,62),(8.2,212)],['Tik op Volg de kaart.','Je ziet de hele route.'],0,.92,0),
- ('kaart',[(0,212),(1.4,219),(1.65,226),(4.9,328),(6.2,366)],['Of volg de pijl.','Kies wat jij fijn vindt.'],0,.92,0),
- ('kaart',[(0,384),(1.3,403),(1.55,410),(1.8,416),(2.9,452)],['Was het schoon?','Geef sterren.'],0,1.2,.72),
- ('mens','5917631',.1,2.0,['Fiets kwijtraken?','Nooit meer.'],1,.45),
- ('fiets1',[(0,4),(1.4,16),(1.65,23),(2.4,42)],['Zet je fiets neer.','Tik op Plek onthouden.'],1,1,.8),
- ('fiets1',[(0,42),(1.1,43),(1.35,50),(2.0,68),(3.2,98)],['Kies Fiets.','Pinloo onthoudt de plek.'],1,1.0,.2),
- ('fiets2',[(0,4),(1.4,20),(1.65,27),(2.3,42)],['Wil je terug?','Tik op Naar mijn fiets.'],1,1,.8),
- ('fiets2',[(0,42),(2.6,108),(3.5,141)],['Volg de pijl','of de kaart.'],1,1,.5),
- ('mens','5924226',.1,1.9,['En je fietst','weer verder.'],1,.4),
- ('mens','9644019',3.0,2.1,['Elkaar kwijt','op een festival?'],2,.55),
- ('vrienden',[(0,104),(2.5,126)],['Maak een groep.','Stuur de link naar je vrienden.'],2,1.12,.5),
- ('vrienden',[(0,0),(2.9,84)],['Op de kaart zie je','waar iedereen is.'],2,1.2,.42),
- ('vrienden',[(0,126),(1.3,137),(1.55,144),(4.4,212)],['Tik op een vriend.','En loop naar hem toe.'],2,1,.4),
- ('mens','5365339',.3,2.3,['Weer samen.'],2,.5)]
+SEG=[('mens','straat',.3,2.2,['Toilet nodig?'],0,.5),
+ ('wc',[(0,4),(.75,20),(.95,27),(1.5,62),(2.6,81)],['Tik op Toilet zoeken.'],0,1,.8),
+ ('kaart',[(0,2),(.8,14),(1.0,21),(1.8,62),(5.4,212)],['Volg de route op de kaart.'],0,.92,0),
+ ('kaart',[(0,212),(.8,219),(1.0,226),(3.0,328),(3.9,366)],['Of volg de pijl.'],0,.92,0),
+ ('mens','fiets',.5,2.2,['Waar stond je fiets?'],1,.6),
+ ('fiets1',[(0,4),(.75,16),(.95,23),(1.4,42),(2.1,43),(2.3,50),(2.8,68),(3.5,98)],['Bewaar de plek.'],1,1,.8),
+ ('fiets2',[(0,4),(.75,20),(.95,27),(1.4,42),(3.2,108),(4.0,141)],['Pinloo brengt je terug.'],1,1,.8),
+ ('mens','concert',2.2,2.3,['Vrienden kwijt?'],2,.4),
+ ('vrienden',[(0,0),(2.4,84)],['Zie waar iedereen is.'],2,1.1,.42),
+ ('vrienden',[(0,126),(.75,137),(.95,144),(3.3,212)],['Loop zo naar ze toe.'],2,1,.4)]
 t=T0; TL=[]
 for x in SEG:
     if x[0]=='mens': d=dict(c='mens',f=x[1],vf=x[2],d=x[3],tekst=x[4],h=x[5],cy=x[6],z=1,fy=.5,kf=[(0,0),(x[3],0)])
     elif x[0]=='logo': d=dict(c='logo',d=x[1],tekst=[],h=0,z=1,fy=.5,kf=[(0,0),(x[1],0)])
     else: d=dict(c=x[0],kf=x[1],d=x[1][-1][0],tekst=x[2],h=x[3],z=x[4],fy=x[5])
     d['a']=t; TL.append(d); t+=d['d']
-TE=t; EIND=TE+5.9; N=round(EIND*R)
+TE=t; EIND=TE+3.0; N=round(EIND*R)
 def bron(S,u): return float(np.interp(u,[k[0] for k in S['kf']],[k[1] for k in S['kf']]))
 def tikken():   # op welk moment komt de vinger neer, en waar
     uit=[]
@@ -112,11 +101,11 @@ def scherm(t):
     for T,tt,x,y in TIKKEN:
         if T is not S: continue
         X,Y=int(x*SW/393),int(y*SW/393); u=t-tt
-        if -1.05<u<0:   # een ring om de knop: hier gaat het gebeuren
-            for k in(0,.5):
-                f=((u+1.05)/.75+k)%1; o=s.copy(); cv2.circle(o,(X,Y),int(118-58*f),WIT,13,cv2.LINE_AA); cv2.circle(o,(X,Y),int(118-58*f),OR,8,cv2.LINE_AA); al=math.sin(math.pi*f)*cl((u+1.05)*6); s=cv2.addWeighted(o,al,s,1-al,0)
+        if -.6<u<0:   # een ring om de knop: hier gaat het gebeuren
+            for k in(0,):
+                f=((u+.6)/.6+k)%1; o=s.copy(); cv2.circle(o,(X,Y),int(118-58*f),WIT,13,cv2.LINE_AA); cv2.circle(o,(X,Y),int(118-58*f),OR,8,cv2.LINE_AA); al=math.sin(math.pi*f)*cl((u+.6)*8); s=cv2.addWeighted(o,al,s,1-al,0)
         if -.12<u<.3:
-            o=s.copy(); r=int(58-12*math.sin(cl((u+.12)/.3)*math.pi)); cv2.circle(o,(X,Y),r,INK,-1,cv2.LINE_AA); cv2.circle(o,(X,Y),r,WIT,5,cv2.LINE_AA); al=.6*cl((u+.12)*10)*(1-cl((u-.08)/.12)); s=cv2.addWeighted(o,al,s,1-al,0)
+            o=s.copy(); r=int(58-12*math.sin(cl((u+.12)/.3)*math.pi)); cv2.circle(o,(X,Y),r,INK,-1,cv2.LINE_AA); cv2.circle(o,(X,Y),r,WIT,5,cv2.LINE_AA); al=.6*cl((u+.12)*10)*(1-cl((u-.02)/.1)); s=cv2.addWeighted(o,al,s,1-al,0)
     balk(s,int(s[141,29].sum())<420); return s
 FP={}
 def mens(S,t):
@@ -127,8 +116,9 @@ def mens(S,t):
     if S['a'] not in C:   # alleen het stukje dat we gebruiken
         n=int((S['d']+.7)*fps)+2; b=subprocess.run(['ffmpeg','-v','error','-ss',str(S['vf']),'-i',f'mens/{k}.mp4','-frames:v',str(n),'-vf','eq=contrast=1.04:saturation=1.05','-f','rawvideo','-pix_fmt','rgb24','-'],capture_output=True).stdout; C.clear(); C[S['a']]=np.frombuffer(b,np.uint8).reshape(-1,h,w,3)
     V=C[S['a']]; x=max(0,(t-S['a']))*fps; i=min(int(x),len(V)-2); g=V[i] if x-i<.12 else cv2.addWeighted(V[i+1],min(1,x-i),V[i],1-min(1,x-i),0)
-    z=1.03+.035*(t-S['a'])/S['d']; nw=int(W*z); nh=int(h*W/w*z); g=cv2.resize(g,(nw,nh),interpolation=cv2.INTER_LINEAR); y0=int((nh-H)*S['cy']); x0=(nw-W)//2; return cv2.multiply(g[y0:y0+H,x0:x0+W],DONK,scale=1/255)
+    z=1.03+.035*(t-S['a'])/S['d']; nw=int(W*z); nh=int(h*W/w*z); g=cv2.resize(g,(nw,nh),interpolation=cv2.INTER_LINEAR); y0=int((nh-H)*S['cy']); x0=(nw-W)//2; return cv2.multiply(g[y0:y0+H,x0:x0+W],DONK if S['f']=='concert' else DBOV,scale=1/255)
 _y=np.arange(H); _d=1-.62*np.clip((_y-1050)/620.,0,1)**1.1; DONK=cv2.merge([np.repeat((255*_d).astype(np.uint8)[:,None],W,1)]*3)
+_e=1-.6*np.clip((900-_y)/620.,0,1)**1.1; DBOV=cv2.merge([np.repeat((255*_e).astype(np.uint8)[:,None],W,1)]*3)
 def zoom(t):
     S=seg(t); i=TL.index(S); P=TL[i-1] if i else S; P=S if P['c'] in('mens','logo') else P; q=zacht((t-S['a']-.1)/.7) if P['h']==S['h'] else 1; z0,f0=(P['z'],P['fy']) if P['h']==S['h'] and P is not S else (S['z'],S['fy']); return z0+(S['z']-z0)*q,(f0*z0+(S['fy']*S['z']-f0*z0)*q)/(z0+(S['z']-z0)*q)
 def telefoon(im,t,x,y,z,kant=0):
@@ -142,11 +132,9 @@ Z=[]
 for i,S in enumerate(TL):
     if not S['tekst']: continue
     e=S['a']+S['d']
-    if S['c']=='mens': Z.append(Zin(S['tekst'],-1,WIT,WIT,S['a']+.22,e,y=1430 if len(S['tekst'])>1 else 1500,m=132))
-    else: Z.append(Zin(S['tekst'],len(S['tekst'])-1,HK[S['h']][2],HK[S['h']][1],S['a']+(.3 if i and TL[i-1]['c'] in('mens','logo') else .1),e,y=150))
-LS=[S for S in TL if S['c']=='logo'][0]; Z+=[Zin(['Pinloo'],-1,WIT,WIT,LS['a']+.4,LS['a']+LS['d'],mid=True,y=1060,m=210)]
-Z+=[Zin(['Ruim 10.000 toiletten.','In heel Nederland.'],1,INK,PA,TE+.5,TE+3.1,y=170)]
-LG=TE+3.1; Z+=[Zin(['Pinloo'],-1,WIT,WIT,LG+.35,99,mid=True,y=1060,m=210),Zin(['Vind het terug.'],-1,hx('#ffb48e'),WIT,LG+.65,99,mid=True,y=1352,m=78)]
+    if S['c']=='mens': Z.append(Zin(S['tekst'],-1,WIT,WIT,S['a']+.22,e,y=1440 if S['f']=='concert' else 260,m=132))
+    else: Z.append(Zin(S['tekst'],-1,HK[S['h']][2],HK[S['h']][1],S['a']+(.22 if i and TL[i-1]['c']=='mens' else .06),e,y=165,m=104))
+LG=TE; Z+=[Zin(['Pinloo'],-1,WIT,WIT,LG+.4,99,mid=True,y=1060,m=210),Zin(['Vind het terug.'],-1,hx('#ffb48e'),WIT,LG+.65,99,mid=True,y=1352,m=78)]
 def cirkel(im,kl,x,y,q):
     if q<=0: return
     r=q*2350; cv2.circle(im,(int(x),int(y)),int(r),kl,-1,cv2.LINE_AA)
@@ -163,35 +151,24 @@ def basis(S,t):   # een scene zonder overgang en zonder tekst
     h=S['h']; im[:]=HK[h][0]; u=min(t,S['a']+S['d']-.001); onder=im[:440].copy(); telefoon(im,u,W/2,440,1)
     i=TL.index(S)
     if zoom(u)[0]>1.001 or i and TL[i-1]['z']>1 and t-S['a']<.9: g=np.clip((np.arange(440)-385)/45.,0,1)[:,None,None]; im[:440]=(im[:440]*g+onder*(1-g)).astype(np.uint8)
-    hoofd(im,h,t); return im
-OV=.5
+    return im
+OV=.3
+KA=Image.new('L',(620,46)); ImageDraw.Draw(KA).text((310,20),'Kaart: © OpenStreetMap, OpenFreeMap',font=fk,fill=255,anchor='mm'); KA=np.array(KA)
 def frame(n):
-    t=n/R
-    if t<TE+.6:
-        S=seg(min(t,TE-.001)); i=TL.index(S); P=TL[i-1] if i else None; h=S['h']
-        if t<TE:
-            im=basis(S,t); u=t-S['a']
-            if P and u<OV and (S['c'] in('mens','logo') or P['c'] in('mens','logo') or P['h']!=h):   # een cirkel opent de volgende scene
-                m=np.zeros((H,W),np.uint8); cv2.circle(m,(W//2,980),int(zacht(u/OV)*1500),255,-1,cv2.LINE_AA); m=cv2.merge([m]*3); o=basis(P,t) if P['c']!='logo' else basis(P,t); im=cv2.add(cv2.multiply(im,m,scale=1/255),cv2.multiply(o,255-m,scale=1/255))
-        else:   # van de laatste mensen naar heel Nederland
-            q=zacht((t-TE)/.6); m=np.zeros((H,W),np.uint8); cv2.circle(m,(W//2,980),int(q*1500),255,-1,cv2.LINE_AA); m=cv2.merge([m]*3); g=beeld('land',int((t-TE)*R*.98))[150:150+H]; im=cv2.add(cv2.multiply(g,m,scale=1/255),cv2.multiply(mens(S,t),255-m,scale=1/255))
-    else:
-        im=np.empty((H,W,3),np.uint8)
-        g=beeld('land',int((t-TE)*R*.98)); im[:]=g[150:150+H]
-    if TE+.1<t<LG+.5:   # licht vlak achter de tekst, zodat je hem goed leest
-        q=zacht((t-TE-.1)/.4); g=np.clip(1.25-np.arange(H)/520.,0,1)**1.2*.94*q; g=(g*255).astype(np.uint8)[:560,None].repeat(W,1); mix(im,g,L_PA,0,0)
+    t=n/R; S=seg(min(t,TE-.001)); i=TL.index(S); P=TL[i-1] if i else None; im=basis(S,min(t,TE-.001)); u=t-S['a']
+    if P and u<OV and (S['c']=='mens' or P['c']=='mens'):   # het nieuwe beeld schuift rustig over het oude
+        q=uit(u/OV); y=int(H*(1-q)); o=basis(P,t); c=o.copy(); c[y:]=im[:H-y]; im=c
     if t>=LG:
-        cirkel(im,PA,W/2,980,zacht((t-LG-.18)/.5)); pin(im,'logo',t-LG,W//2,980,560)
+        q=uit((t-LG)/.35); y=int(H*(1-q)); im[y:]=PA; pin(im,'logo',t-LG-.12,W//2,980,560)
     for z in Z: z.teken(im,t)
-    if t>TE+.6:
-        d=Image.fromarray(im[H-70:H-24]); q=t<LG+.45; ImageDraw.Draw(d).text((W/2,20),'Kaart: © OpenStreetMap, OpenFreeMap',font=fk,fill=(70,66,110) if q else (178,170,245),anchor='mm'); im[H-70:H-24]=np.array(d)
+    if t>=LG+.5: mix(im,KA,(178,170,245),W//2-310,H-80)
     return im
 if __name__=='__main__':
-    for n in('wc','kaart','fiets1','fiets2','vrienden','land'): laad(n)
-    TIKKEN=[(S,tt+.17,x,y) for S,tt,x,y in tikken()]; TIK=[round(x[1],3) for x in TIKKEN]; ER=[S['a']+S['d']-1.25 for S in TL if S['c']=='kaart' and S['tekst'][0].startswith('Of')]+[S['a']+2.55 for S in TL if S['c']=='fiets2' and S['kf'][0][1]==42]+[LS['a']+.33]
+    for n in('wc','kaart','fiets1','fiets2','vrienden'): laad(n)
+    TIKKEN=[(S,tt+.02,x,y) for S,tt,x,y in tikken()]; TIK=[round(x[1],3) for x in TIKKEN]; ER=[S['a']+S['d']-.95 for S in TL if S['tekst'][0].startswith(('Of volg','Pinloo br','Loop zo'))]
     print('duur',N/R,'TE',TE)
     if sys.argv[1]=='blad':
-        ks=[float(x) for x in sys.argv[2].split(',')] if len(sys.argv)>2 else sorted([S['a']+x*S['d'] for S in TL for x in(.09,.4,.88)]+[TE+x for x in(.2,.7,1.6,2.9,3.4,4,5.6)])
+        ks=[float(x) for x in sys.argv[2].split(',')] if len(sys.argv)>2 else sorted([S['a']+x*S['d'] for S in TL for x in(.09,.4,.88)]+[TE+x for x in(.1,.5,1.5,2.8)])
         o=[cv2.resize(frame(round(k*R)),(216,384),interpolation=cv2.INTER_AREA) for k in ks]; c=int(sys.argv[3]) if len(sys.argv)>3 else 12
         while len(o)%c: o.append(o[0]*0)
         Image.fromarray(np.vstack([np.hstack(o[i:i+c]) for i in range(0,len(o),c)])).save('blad.jpg',quality=88)

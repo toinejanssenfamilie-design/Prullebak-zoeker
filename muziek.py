@@ -18,7 +18,7 @@ def slag(t,soort,v):
     elif soort=='knip':x=np.arange(int(.12*R))/R;z=lfilter(*butter(2,[1300/R*2,3800/R*2],'band'),rg.normal(size=len(x)))*np.exp(-x*48)*1.5
     else:x=np.arange(int(.05*R))/R;z=lfilter(*butter(2,6500/R*2,'high'),rg.normal(size=len(x)))*np.exp(-x*85)
     Dr[i:i+len(z)]+=(z*v)[:,None]*(np.array([.8,1.05]) if soort=='hi' else 1)
-b=60/92
+b=60/104
 AK=[(41,[60,65,69,72]),(48,[60,64,67,72]),(45,[60,64,69,72]),(43,[59,62,67,74])]   # F C Am G
 MEL=[(0,77),(1,76),(1.5,74),(2.5,72),(4,76),(5,79),(6,76),(8,72),(9,74),(9.5,76),(10.5,72),(12,74),(13,71),(14,74),(15,79)]
 eind=D-3.2;m=0
