@@ -7,10 +7,11 @@ def tussen(a,b,q): return (a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q)
 def meters(a,b): return math.hypot((b[0]-a[0])*111320,(b[1]-a[1])*111320*KX)
 def richting(a,b): return math.degrees(math.atan2((b[1]-a[1])*KX,b[0]-a[0]))%360
 zacht=lambda q:(lambda x:x*x*(3-2*x))(max(0,min(1,q)))
-GROEP={'leden':[]}
+GROEP={'leden':[]}; STER=[]
 def nep(r):
     n=r.request.url.split('/rpc/')[-1].split('?')[0]
-    d={'binloo_area':{k:[] for k in ('spots','votes','reports','sterren','infos')},'binloo_groep':GROEP if GROEP['leden'] else None}.get(n)
+    if n=='binloo_ster': STER.append(1)
+    d={'binloo_area':{k:[] for k in ('spots','votes','reports','infos')}|{'sterren':[{'t':'node/6071805053','g':5,'n':1,'mijn':5}] if STER else []},'binloo_groep':GROEP if GROEP['leden'] else None}.get(n)
     r.fulfill(status=200,content_type='application/json',headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'},body=json.dumps(d))
 def css(r):
     a=r.fetch(); r.fulfill(response=a,body=a.text().replace('env(safe-area-inset-top)','50px').replace('env(safe-area-inset-bottom)','22px'))
@@ -57,7 +58,7 @@ def wc(b):
 def fiets(b):
     f=Film(b,FT); p=f.p; p.locator('#locate').click(); p.wait_for_timeout(4500)
     f.scene('fiets1'); f.stap(16); f.tik(knop(p,'Plek onthouden','#card')); f.stap(20); f.tik(knop(p,'Fiets','#view')); p.wait_for_timeout(500); f.stap(50); f.klaar()
-    ver=plus(FT,210,-150); f.zet(ver); p.wait_for_timeout(1500); p.evaluate("PBApp.go('kaart');PBApp.home()"); p.wait_for_timeout(1200); p.evaluate("([a,b])=>PBApp.map.setView([(a[0]+b[0])/2-.0006,(a[1]+b[1])/2],16,{animate:false})",[list(FT),list(ver)]); p.wait_for_timeout(4500)
+    ver=plus(FT,210,-150); p.wait_for_timeout(22000); f.zet(ver); p.wait_for_timeout(1500); p.evaluate("PBApp.go('kaart');PBApp.home()"); p.wait_for_timeout(1200); p.evaluate("([a,b])=>PBApp.map.setView([(a[0]+b[0])/2-.0006,(a[1]+b[1])/2],16,{animate:false})",[list(FT),list(ver)]); p.wait_for_timeout(4500)
     f.scene('fiets2'); f.stap(20); f.tik(p.locator('.start-terug')); p.wait_for_timeout(300); f.loop(ver,FT,80); f.stap(35,wacht=10); f.klaar()
 def vrienden(b):
     M=(52.38105,4.63665); L=[('Sam',plus(M,-95,70),plus(M,-40,30)),('Noor',plus(M,85,45),plus(M,60,-15)),('Daan',plus(M,30,-110),plus(M,25,-55))]
@@ -73,10 +74,10 @@ def vrienden(b):
 def land(b):
     f=Film(b,WC0); p=f.p; p.locator('#locate').click(); p.wait_for_timeout(3500)
     f.scene('erbij'); f.stap(10); f.tik(p.locator('#toilet-erbij')); f.stap(35); f.klaar()
-    p.evaluate("PBApp.go('kaart')"); a=(52.3813,4.6366,15.5); z=(52.18,5.25,6.9)
+    p.evaluate("PBApp.go('kaart')"); p.add_style_tag(content='#top,#bottom,#tabs,#toast{display:none!important}'); a=(52.3813,4.6366,15.5); z=(52.2,5.35,7.05)
     p.evaluate("PBApp.map.setView([52.3813,4.6366],15.5,{animate:false})"); p.wait_for_timeout(4000)
     def k(q,i):
-        e=zacht(q); Z=a[2]+(z[2]-a[2])*e; w=(1-2**(-(a[2]-Z)))/(1-2**(-(a[2]-z[2])))
+        e=zacht(q); Z=a[2]+(z[2]-a[2])*e; w=(2**(a[2]-Z)-1)/(2**(a[2]-z[2])-1)
         p.evaluate("([x,y,z])=>PBApp.map.setView([x,y],z,{animate:false})",[a[0]+(z[0]-a[0])*w,a[1]+(z[1]-a[1])*w,Z])
     f.scene('land'); f.stap(6); f.stap(80,k,450); f.stap(40,wacht=60); f.klaar()
 WC0=plus((52.381972,4.629455),88,-42); FT=(52.38125,4.63690)
