@@ -12,8 +12,8 @@ insert into private.secret default values on conflict do nothing;
 create table if not exists private.spots (
   id         bigint generated always as identity primary key,
   type       text not null check (type in ('straat','container','glas','papier','plastic','hond','wc')),
-  lat        double precision not null check (lat between 50.7 and 53.6),
-  lon        double precision not null check (lon between 3.3 and 7.3),
+  lat        double precision not null check (lat between 47.2 and 61),
+  lon        double precision not null check (lon between -8.7 and 15.1),
   device     bytea,
   approved   boolean not null default false,
   created_at timestamptz not null default now()
@@ -22,6 +22,9 @@ create index if not exists spots_place on private.spots (lat, lon);
 create index if not exists spots_device on private.spots (device);
 alter table private.spots drop constraint if exists spots_type_check;
 alter table private.spots add constraint spots_type_check check (type in ('straat','container','glas','papier','plastic','hond','wc','water'));
+-- Nederland, België, Duitsland en het VK. Welk stuk precies staat in check_gps.
+alter table private.spots drop constraint if exists spots_lat_check, drop constraint if exists spots_lon_check;
+alter table private.spots add constraint spots_lat_check check (lat between 47.2 and 61), add constraint spots_lon_check check (lon between -8.7 and 15.1);
 create table if not exists private.confirms (
   spot       bigint not null references private.spots(id) on delete cascade,
   device     bytea not null,
@@ -110,11 +113,11 @@ begin
   if a ~ '^[0-9a-fA-F:]+$' and a like '%:%' then a := pg_catalog.host(pg_catalog.network(pg_catalog.set_masklen(a::pg_catalog.inet, 64))); end if;   -- IPv6: het hele thuisnetwerk telt als één
   return pg_catalog.sha256(pg_catalog.convert_to((select salt from private.secret) || a, 'UTF8'));
 end $$;
--- Goede plek in Nederland, en een gps-signaal dat goed genoeg is.
+-- Goede plek in Nederland, België, Duitsland of het VK (dezelfde vakken als LANDEN in js/basis.js, iets ruimer), en een gps-signaal dat goed genoeg is.
 create or replace function private.check_gps(p_lat double precision, p_lon double precision, p_acc double precision, p_max double precision) returns void
 language plpgsql immutable set search_path = '' as $$
 begin
-  if p_lat is null or p_lon is null or not (p_lat between 50.7 and 53.6) or not (p_lon between 3.3 and 7.3) then raise exception 'PLEK_ONGELDIG'; end if;
+  if p_lat is null or p_lon is null or not (p_lat between 50.7 and 53.6 and p_lon between 3.3 and 7.3 or p_lat between 49.4 and 51.6 and p_lon between 2.4 and 6.5 or p_lat between 47.2 and 55.2 and p_lon between 5.8 and 15.1 or p_lat between 49.8 and 61 and p_lon between -8.7 and 1.9) then raise exception 'PLEK_ONGELDIG'; end if;
   if p_acc is null or p_acc = 'NaN' or p_acc < 0 or p_acc > p_max then raise exception 'GPS_ONNAUWKEURIG'; end if;
 end $$;
 -- Telt per toestel, per netwerk en in totaal. Het slot voorkomt dat gelijktijdige verzoeken erdoor glippen.

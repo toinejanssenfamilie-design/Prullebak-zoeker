@@ -1,6 +1,6 @@
 # Pinloo
 
-Vind je fiets, je vrienden en een toilet. Op één kaart, in heel Nederland.
+Vind je fiets, je vrienden en een toilet. Op één kaart, in Nederland, België, Duitsland en het Verenigd Koninkrijk.
 
 - Website: https://pinloo.nl/
 - Stand van zaken: [CURRENT_STATE.md](CURRENT_STATE.md)

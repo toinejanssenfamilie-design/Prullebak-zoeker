@@ -26,7 +26,7 @@ N = dict(
     dichtst=r'^(Toilet|Water) zoeken', start=r'^Volg de pijl', kaartroute=r'^Volg de kaart', volgende=r'^Volgende', delen=r'^Stuur naar iemand', fout=r'^Er klopt iets niet', info=r'^Meer info', bewaar=r'^Bewaren', bewaard=r'^Niet meer bewaren', sluit=r'^Sluiten', terug=r'^Terug',
     er=r'^Ik ben er', stop=r'^Stop', mijn_plek=r'^Ga naar mijn locatie', wis=r'^Zoeken wissen', gebruik_plek=r'^Gebruik mijn locatie', opnieuw=r'^Probeer opnieuw', instellingen=r'^Instellingen')
 # Teksten die je moet kunnen lezen (regex, hoofdletters maken niet uit).
-Z = dict(geen_ja='Geen toestemming', niet_gevonden='niet te vinden', te_lang='te lang', geen_gps='kan je locatie niet bepalen', bezig='locatie zoeken', buiten='buiten Nederland', buiten_lijst='buiten Nederland', in_beeld=r'in beeld|Geen toiletten', laden='laden', laden_fout='laden lukt nu niet',
+Z = dict(geen_ja='Geen toestemming', niet_gevonden='niet te vinden', te_lang='te lang', geen_gps='kan je locatie niet bepalen', bezig='locatie zoeken', buiten='Pinloo werkt in Nederland, België', buiten_lijst='Pinloo werkt in Nederland, België', in_beeld=r'in beeld|Geen toiletten', laden='laden', laden_fout='laden lukt nu niet',
     zoek_niets='Niets gevonden|niet gevonden|Zoeken lukt nu niet', hier='Je bent er', volg='Volg de pijl', zonder_kompas='Loop een stukje')
 
 # Schermfouten die al in de app zaten. Ze tellen niet mee. Opgelost? Haal de regel weg.
@@ -198,7 +198,7 @@ def dichtbij_leeft(t):
 @proef
 def zoeken_straat(t):
     p = t.open(); wacht_plek(t, p); zoekvak(p).fill('klever'); uitslag(p).first.wait_for(); r = uitslag(p).all_inner_texts()
-    t.zeg(any('Kleverparkweg' in x for x in r), f'straat niet gevonden: {r}'); t.zeg(any('<img src=x' in x for x in r), 'vreemde tekst wordt niet als tekst getoond'); t.zeg(not any('Antwerpen' in x for x in r), 'plek buiten het gebied staat ertussen')
+    t.zeg(any('Kleverparkweg' in x for x in r), f'straat niet gevonden: {r}'); t.zeg(any('<img src=x' in x for x in r), 'vreemde tekst wordt niet als tekst getoond'); t.zeg(not any('Parijs' in x for x in r), 'plek buiten het gebied staat ertussen')
     uitslag(p).filter(has_text='Kleverparkweg').first.click(); s = (52.3950, 4.6300); wacht_bak(t, p, dichtst(s)[0][3], 'verkeerde bak bij straat'); t.zeg('Kleverparkweg' in kaartje(p).inner_text(), 'kaartje noemt de straat niet'); t.zeg(not uitslag(p).count(), 'lijst blijft open')
     knop(p, 'mijn_plek').click(); t.wacht(p, "PBApp.from === PBApp.me", 'Ga naar mijn locatie vergeet de straat niet'); t.gelijk(zoekvak(p).input_value(), '', 'zoekvak na mijn plek')
     zoekvak(p).fill('kleverpark'); zoekvak(p).press('Enter'); t.wacht(p, "PBApp.from !== PBApp.me", 'Enter kiest geen straat')
@@ -212,7 +212,7 @@ def zoeken_fouten(t):
     p = t.open(pdok=500); wacht_plek(t, p)
     for i, (x, naam) in enumerate(((500, 'storing'), ('weg', 'geen internet'), ('{kapot', 'kapot antwoord'), ('{"iets":1}', 'ander antwoord'), ([], 'niets gevonden'), ([{'type': 'weg', 'weergavenaam': 'Zonder plek'}], 'straat zonder plek'))):
         p.nep['pdok'] = x; zoekvak(p).fill(f'straat {i}'); t.lees(p, Z['zoek_niets'], f'zoeken: geen uitleg bij {naam}'); zoekvak(p).fill(''); t.wacht(p, "!document.querySelector('#results')?.checkVisibility()", f'zoeken: melding blijft staan na {naam}')
-    p.nep['pdok'] = [STRAAT]; zoekvak(p).fill('klever'); uitslag(p).first.wait_for(); t.gelijk(uitslag(p).count(), 1, 'zoeken na een storing')
+    p.nep['pdok'] = [STRAAT]; zoekvak(p).fill('klever'); uitslag(p).first.wait_for(); t.gelijk(uitslag(p).count(), 2, 'zoeken na een storing')
 
 @proef
 def zoeken_antwoorden_door_elkaar(t):
@@ -249,7 +249,7 @@ def locatie_fouten_en_traag(t):
 @proef
 def locatie_onnauwkeurig_en_buiten(t):
     p = t.open(nauwkeurig=900); wacht_plek(t, p); t.gelijk(p.evaluate('PBApp.me.acc'), 900, 'nauwkeurigheid'); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/1'); t.keur(p, 'onnauwkeurig'); knop(p, 'start', kaartje(p)).click(); gids(p).wait_for(); t.zeg('Je bent er' not in gids(p).inner_text(), 'zegt Hier! bij een onnauwkeurige plek')
-    p = t.open(geo=(50.60, 3.12)); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); t.lees(p, Z['buiten']); t.gelijk(gekozen(p), None, 'bak buiten het gebied'); tab(p, 'Toiletten'); t.lees(p, Z['buiten_lijst']); t.keur(p, 'dichtbij buiten gebied')
+    p = t.open(geo=(48.85, 2.35)); wacht_plek(t, p); knop(p, 'dichtst', kaartje(p)).click(); t.lees(p, Z['buiten']); t.gelijk(gekozen(p), None, 'bak buiten het gebied'); tab(p, 'Toiletten'); t.lees(p, Z['buiten_lijst']); t.keur(p, 'dichtbij buiten gebied')
 
 @proef
 def lopen_en_aankomen(t):
@@ -537,7 +537,7 @@ def sterren_geven(t):
 
 @proef
 def aanvullen(t):
-    p = t.open(geo=PLEKKEN[7][:2]); wacht_plek(t, p); k = kaartje(p); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'way/92'))"); v = p.locator('#view'); knop(p, 'info', k).click(); v.get_by_role('button', name='Aanvullen').click(); knop(p, '^Bewaar', v).click(); t.lees(p, 'minstens één ding'); v.get_by_role('group', name='Voor wie?').get_by_role('button', name='Dames').click(); v.get_by_role('button', name='Betaald').click(); v.get_by_label('Prijs in euro').fill('12'); knop(p, '^Bewaar', v).click(); t.lees(p, 'tot 10 euro'); v.get_by_label('Prijs in euro').fill('0,50'); v.get_by_role('button', name='Van tot').click(); v.get_by_label('Open tot').fill('22:00'); t.keur(p, 'aanvullen gevuld'); knop(p, '^Bewaar', v).click()
+    p = t.open(geo=PLEKKEN[7][:2]); wacht_plek(t, p); k = kaartje(p); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'way/92'))"); v = p.locator('#view'); knop(p, 'info', k).click(); v.get_by_role('button', name='Aanvullen').click(); knop(p, '^Bewaar', v).click(); t.lees(p, 'minstens één ding'); v.get_by_role('group', name='Voor wie?').get_by_role('button', name='Dames').click(); v.get_by_role('button', name='Betaald').click(); v.get_by_label('Prijs in euro').fill('12'); knop(p, '^Bewaar', v).click(); t.lees(p, 'hoogstens 10,00'); v.get_by_label('Prijs in euro').fill('0,50'); v.get_by_role('button', name='Van tot').click(); v.get_by_label('Open tot').fill('22:00'); t.keur(p, 'aanvullen gevuld'); knop(p, '^Bewaar', v).click()
     t.lees(p, 'Zo weten anderen het ook'); t.gelijk(list(t.mens['infos']['way/92'].values())[0], {'voor': 'v', 'prijs': 50, 'open': '08:00-22:00'}, 'verstuurd'); knop(p, 'info', k).click(); t.lees(p, 'Kost € 0,50 .van een bezoeker.'); t.lees(p, '08:00 tot 22:00'); t.lees(p, 'Van een bezoeker'); t.lees(p, 'Alleen voor dames .van een bezoeker.')
     t.mens['infos'] = {'node/1': {'x': {'voor': 'm', 'prijs': 300, 'open': '09:00-10:00'}}}; p = t.open(); wacht_plek(t, p); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'node/1'))"); t.lees(p, 'Alleen voor heren'); t.zeg('Gratis' in kaartje(p).inner_text() and 'Altijd open' in kaartje(p).inner_text(), 'een bezoeker overschrijft wat we zeker weten')
 
@@ -575,6 +575,18 @@ def kaart_leeg_en_nederland(t):
     p = t.open(data=ver, geo=(50.8500, 5.6900), opslag={'pb_v3': '{}'}); wacht_plek(t, p); p.evaluate('PBApp.map.setView([52.2, 5.3], 7)'); t.wacht(p, "PBApp.map.gl ? PBApp.map._klaar && PBApp.map.gl.queryRenderedFeatures({ layers: ['over'] }).length > 1 : document.querySelectorAll('#map .groep').length > 1", 'geen overzicht van heel Nederland'); t.keur(p, 'overzicht'); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/700', 'Maastricht'); knop(p, 'sluit', kaartje(p)).click(); p.evaluate("PBApp.map.setView([53.5, 4.4], 16)"); t.lees(p, 'Geen toiletten hier. Zoom uit')
     p = t.open(data=ver, geo=None, hash_='#plek=node/701@53.2194,6.5665'); wacht_bak(t, p, 'node/701', 'link ver weg'); p = t.open(data=ver, geo=None, hash_='#plek=wc/node/701@53.2194,6.5665'); wacht_bak(t, p, 'node/701', 'oude link')
     p = t.open(geo=None, hash_='#plek=node/404@52.38,4.63'); t.lees(p, 'staat niet meer in de lijst')
+
+@proef
+def andere_landen(t):
+    """Londen en Keulen: vakjes links van Greenwich, ponden, plaatsen en straten zoeken, en aantallen die fijner worden als je inzoomt."""
+    ld = (51.5074, -0.1278); lijst = {'date': '2026-12-22T00:00:00Z', 'plekken': [*PLEKKEN, [51.5080, -0.1270, 'wc', 'node/800', {'z': 'gb', 'c': '20p', 'f': 'yes', 'h': 'Mo-Su 00:00-24:00'}], [51.52, -0.35, 'wc', 'node/801', {'z': 'gb'}], [51.44, 0.05, 'wc', 'node/802', {'z': 'gb'}], [50.9390, 6.9600, 'wc', 'node/803', {'z': 'de', 'c': '0,50€'}]]}
+    p = t.open(data=lijst, geo=ld); t.wacht(p, 'PBApp.me', 'geen plek'); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/800', 'dichtstbijzijnde in Londen'); t.lees(p, '£ 0,20'); t.keur(p, 'Londen')
+    t.gelijk(p.evaluate("PBApp.prijs({ c: '0,50€', z: 'de' }) + PBApp.prijs({ c: '1', z: 'gb' }) + PBApp.prijs({ c: '0 EUR' }) + PBApp.prijs({ c: '70 ct' })"), 'Kost € 0,50Kost £ 1,00GratisKost € 0,70', 'prijzen'); knop(p, 'sluit', kaartje(p)).click()
+    zoekvak(p).fill('keulen'); uitslag(p).filter(has_text='Keulen, Duitsland').first.click(); wacht_bak(t, p, 'node/803', 'toilet in Keulen')
+    zoekvak(p).fill('oxford street'); uitslag(p).filter(has_text='Zoek deze straat').first.click(); uitslag(p).filter(has_text='Oxford Street, Londen, Verenigd Koninkrijk').first.click(); wacht_bak(t, p, 'node/800', 'straat in Londen'); t.gelijk(p.straat['countrycodes'], ['be,de,gb'], 'landen')
+    knop(p, 'sluit', kaartje(p)).click(); p.evaluate('PBApp.map.setView([51.5, -0.1], 6)'); t.wacht(p, "PBLijst.counts('wc').filter(c => c.lon < .4).length === 2", 'overzicht per hok'); t.gelijk(p.evaluate("PBLijst.counts('wc').reduce((n, c) => n + c.n, 0)"), p.evaluate("PBLijst.total('wc')"), 'telling')
+    p.evaluate('PBApp.map.setView([51.5, -0.1], 10)'); t.wacht(p, "PBLijst.counts('wc').some(c => Math.abs(c.lat - 51.525) < .001)", 'aantallen worden niet fijner'); t.gelijk(p.evaluate("PBLijst.counts('wc').reduce((n, c) => n + c.n, 0)"), p.evaluate("PBLijst.total('wc')"), 'telling na inzoomen')
+    p = t.open(data=lijst, geo=(48.85, 2.35)); knop(p, 'dichtst', kaartje(p)).click(); t.lees(p, 'Pinloo werkt in Nederland, België')
 
 @proef
 def welkom(t):

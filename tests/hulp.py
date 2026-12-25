@@ -11,7 +11,7 @@ WACHT = int(os.environ.get('PB_WACHT', '12000'))   # hoogste wachttijd (ms); kos
 THUIS = (52.3813, 4.6368)
 
 # Diensten die de site mag gebruiken. Nieuwe dienst? Eerst het beleid nakijken, dan hier toevoegen.
-DIENSTEN = {'ppvwlsxonuybcopdvubd.supabase.co', 'routing.openstreetmap.de', 'service.pdok.nl', 'api.pdok.nl',
+DIENSTEN = {'ppvwlsxonuybcopdvubd.supabase.co', 'routing.openstreetmap.de', 'nominatim.openstreetmap.org', 'service.pdok.nl', 'api.pdok.nl',
             'tiles.openfreemap.org'}   # nieuwe kaart (01-kaart)
 CORS = {'Access-Control-Allow-Origin': '*'}
 
@@ -41,10 +41,22 @@ def knip(lijst):
         for r in c['p']:
             if r[2] in n: n[r[2]] += 1; n['wcvrij'] += r[2] == 'wc' and r[4].get('a') != 'customers'
         cellen[k] = [n[t] for t in TEL]
-    return {'date': lijst.get('date', 'x'), 'tel': TEL, 'total': [sum(c[i] for c in cellen.values()) for i in range(len(TEL))], 'cells': cellen, 'sources': [{'id': 'osm', 'count': sum(len(c['p']) for c in v.values()), 'date': lijst.get('date', 'x')}]}, v
+    hok, tel = {}, {}
+    for k, n in cellen.items():
+        y, x = map(int, k.split('_')); h = hok.setdefault(f'{y // 5}_{x // 5}', [0] * 5); bit = 1 << (y % 5 * 5 + x % 5)
+        for i in range(3): h[i] += n[i]
+        if n[0]: h[3] |= bit
+        if n[2]: h[4] |= bit
+        tel.setdefault(f'{y // 10}_{x // 10}', {'cells': {}})['cells'][k] = n
+    return {'date': lijst.get('date', 'x'), 'tel': TEL, 'total': [sum(c[i] for c in cellen.values()) for i in range(len(TEL))], 'hok': hok, 'sources': [{'id': 'osm', 'count': sum(len(c['p']) for c in v.values()), 'date': lijst.get('date', 'x')}]}, v, tel
+def gegeven(lijst, rel):
+    """Het bestand data/... dat bij deze lijst hoort, of None."""
+    i, v, tel = knip(lijst); m = re.search(r'data/(?:([vtp])/)?([^/]+)\.json$', rel)
+    return None if not m else {None: {'gebied': i}, 'v': v, 't': tel, 'p': {m[2]: {'p': [r for r in PLAATSEN if r[0].lower().startswith(m[2])]}}}[m[1]].get(m[2])
+PLAATSEN = [['London', 51.5074, -0.1278, 'gb', 0], ['Londen', 51.5074, -0.1278, 'gb', 0], ['Köln', 50.9384, 6.96, 'de', 0], ['Keulen', 50.9384, 6.96, 'de', 0], ['Newport', 51.588, -2.998, 'gb', 1, 'Cardiff']]
 STRAAT = {'type': 'weg', 'id': 'weg-1', 'weergavenaam': 'Kleverparkweg, Haarlem', 'centroide_ll': 'POINT(4.6300 52.3950)'}
 CODE = {'type': 'weg', 'id': 'weg-2', 'weergavenaam': '<img src=x onerror=alert(1)>, Haarlem', 'centroide_ll': 'POINT(4.6310 52.3950)'}
-VER = {'type': 'weg', 'id': 'weg-3', 'weergavenaam': 'Meir, Antwerpen', 'centroide_ll': 'POINT(3.1 50.60)'}
+VER = {'type': 'weg', 'id': 'weg-3', 'weergavenaam': 'Rue de Rivoli, Parijs', 'centroide_ll': 'POINT(2.35 48.85)'}
 
 
 def afstand(a, b):
@@ -112,7 +124,7 @@ class Server:
                         if k.is_dir(): k = k / 'index.html'
                         if k.is_relative_to(basis.resolve()) and k.is_file(): f = k; break
                     if not f and rel.startswith('data/'):
-                        i, v = knip(LIJST); x = i if rel == 'data/index.json' else v.get(Path(rel).stem)
+                        x = gegeven(LIJST, rel)
                         if x: return s.stuur(200, json.dumps(x).encode(), 'application/json')
                 if not f: mist.append(pad); return s.stuur(404, b'weg')
                 d = f.read_bytes(); soort = s.guess_type(str(f)); m = re.match(r'bytes=(\d+)-(\d*)$', s.headers.get('Range', ''))
@@ -203,9 +215,9 @@ class Proef:
             try:
                 if d.hostname == '127.0.0.1':
                     if '/data/' in d.path and not sw:
-                        x = eigen['data']; i, v = knip(x if isinstance(x, dict) else LIJST)
-                        if d.path.endswith('/index.json'): return antwoord(r, i if isinstance(x, dict) else x)
-                        return antwoord(r, v.get(Path(d.path).stem, 404) if eigen.get('vak') is None else eigen['vak'])
+                        x = eigen['data']; g = gegeven(x if isinstance(x, dict) else LIJST, d.path)
+                        if d.path.endswith('/gebied.json'): return antwoord(r, g if isinstance(x, dict) else x)
+                        return antwoord(r, 404 if g is None else g) if eigen.get('vak') is None or '/data/v/' not in d.path else antwoord(r, eigen['vak'])
                     return r.continue_()
                 if d.scheme in ('data', 'blob'): return r.continue_()
                 if d.hostname not in DIENSTEN: self.zeg(False, f'onbekende dienst gebruikt: {d.scheme}://{d.hostname} ({r.request.resource_type})')
@@ -220,6 +232,7 @@ class Proef:
                         if b['actie'] == 'koop': return r.fulfill(json={'link': m.get('kassalink', 'https://checkout.creem.io/x')}, headers=CORS)
                         m['plus'] = m.get('plus') or m.get('betaald') == 'betaald' and not w['test']; return r.fulfill(json={'stand': m.get('betaald'), 'test': w['test']}, headers=CORS)
                     return self.nepbank(r, d.path.rsplit('/', 1)[-1], json.loads(r.request.post_data or '{}'))
+                if d.hostname == 'nominatim.openstreetmap.org': p.straat = parse_qs(d.query); return r.fulfill(json=[{'lat': '51.5145', 'lon': '-0.1444', 'name': 'Oxford Street', 'display_name': 'x', 'address': {'road': 'Oxford Street', 'city': 'Londen', 'country_code': 'gb'}}], headers=CORS)
                 if d.hostname == 'api.pdok.nl':
                     p.vraag = parse_qs(d.query).get('q', [''])[0]
                     return antwoord(r, eigen['pdok'], lambda x: {'response': {'numFound': len(x), 'start': 0, 'docs': list(x)}})

@@ -65,7 +65,7 @@
   const typeName = b => TYPES[b.types[0]].name, straat = b => typeof b.i.p === 'string' ? b.i.p.split(',')[0].replace(/ \d+[ \w/-]*$/, '') : '', eigenNaam = b => !!(b.i.n || straat(b)), naam = b => b.i.n || straat(b) || typeName(b);
   // ---------- filters ---------- een toilet waarvan we iets niet weten, valt weg als je er wel op filtert
   const F = store.f, FILTERS = {
-    nu:       ['Nu open', 'klok', b => PBOpen(b.i.h) === true],
+    nu:       ['Nu open', 'klok', b => PBOpen(b.i.h, undefined, b.i.z) === true],
     gratis:   ['Gratis', 'euro', b => b.i.f === 'no'],
     schoon:   ['Schoon', 'ster', b => b.ster?.g >= 3.5],
     rolstoel: ['Rolstoel', 'check', b => b.i.w === 'yes'],
@@ -78,7 +78,7 @@
   const telSoort = () => filter === 'wc' && !klanten() ? 'wcvrij' : filter;
   const tempo = () => ({ rustig: 65 / 80, snel: 95 / 80 })[store.tempo] || 1;   // hoe snel je loopt; gewoon is 80 meter per minuut
   const walk = m => { const min = Math.max(1, Math.round(m * 1.3 / 80 / tempo())); return `± ${min} min lopen`; };
-  const inArea = p => p.lat > AREA.south && p.lat < AREA.north && p.lon > AREA.west && p.lon < AREA.east;
+  const inArea = p => PB.inGebied(p);
   // Houdt alleen de n dichtste bij. Vlak rekenen is binnen dit gebied precies genoeg om te vergelijken.
   function nearest(p, f, n, alle) {   // alle: ook toiletten die alleen voor klanten zijn
     const rad = Math.PI / 180, kx = Math.cos(p.lat * rad), ky = Math.sin(p.lat * rad) * rad / 2, best = [];
@@ -93,7 +93,7 @@
   }
 
   // Is het nu dicht? 's Nachts geldt dat ook voor een toilet in een gebouw zonder bekende tijden: daar kom je dan meestal niet in.
-  const nuDicht = b => { const o = PBOpen(b.i.h), u = new Date().getHours(); return o === false || o == null && !!b.i.v && (u >= 22 || u < 7); };
+  const nuDicht = b => { const o = PBOpen(b.i.h, undefined, b.i.z), u = new Date().getHours(); return o === false || o == null && !!b.i.v && (u >= 22 || u < 7); };
   // Is de dichtste gemeld als kapot (300 meter verder een goede) of nu dicht (1500 meter verder een open)? Dan gaat die andere voor. Eén melding 'kapot' telt een week.
   function liever(l, get = x => x.b) {
     if (store.liever === 'uit') return l;
@@ -111,10 +111,12 @@
 
   // ---------- kaart ----------
   const area = L.latLngBounds([AREA.south, AREA.west], [AREA.north, AREA.east]);
+  // Zolang we niet weten waar je bent: het land waar de klok van je telefoon op staat.
+  const START = { London: [52.8, -1.8, 6], Berlin: [51.2, 10.3, 6], Brussels: [50.7, 4.6, 7] }[Intl.DateTimeFormat().resolvedOptions().timeZone?.split('/').pop()] || [52.2, 5.3, 7];
   // kaart.js kiest zelf: vloeiend (MapLibre) of gewoon (Leaflet). map werkt in beide gevallen als een Leaflet-kaart.
-  const begin = store.view.length === 3 && store.view.every(Number.isFinite) && area.contains(store.view.slice(0, 2)) ? [...store.view] : [52.2, 5.3, 7];
+  const begin = store.view.length === 3 && store.view.every(Number.isFinite) && area.contains(store.view.slice(0, 2)) ? [...store.view] : START;
   if (store.opent !== 'laatst' && begin[2] >= 11 && begin[2] < 15) begin[2] = 15;   // zo zie je losse toiletten en geen rondjes met een aantal
-  const map = PBKaart.maak('map', { namen: store.namen, groepjes: store.groepjes, center: begin.slice(0, 2), zoom: begin[2], minZoom: 7, maxZoom: 19, maxBounds: area.pad(.4), icons: Object.fromEntries(['wc', 'wc-m', 'wc-v', 'wc-klant', 'water'].map(t => [t, `icons/${t}.svg`])) });
+  const map = PBKaart.maak('map', { namen: store.namen, groepjes: store.groepjes, center: begin.slice(0, 2), zoom: begin[2], minZoom: 5, maxZoom: 19, maxBounds: area.pad(.4), icons: Object.fromEntries(['wc', 'wc-m', 'wc-v', 'wc-klant', 'water'].map(t => [t, `icons/${t}.svg`])) });
   $('zoom').append(round('Inzoomen', 'plus', () => map.setZoom(map.getZoom() + 1)), round('Uitzoomen', 'min', () => map.setZoom(map.getZoom() - 1)));
   const layer = L.layerGroup().addTo(map);
   let meMark, meRing, spotMark, line, chosenMark, NONE = [], drawn = { name: '', lists: NONE }, shown = new Map(), glideNo = 0;
@@ -157,7 +159,7 @@
     return sum;
   }
   const farLayer = mapLayer(); let farDrawn = false;
-  const loadView = () => { if (!far()) PBLijst.need(PBLijst.inView(edge(.1))); };
+  const loadView = () => { if (!far()) PBLijst.need(PBLijst.inView(edge(.1))); else if (map.getZoom() >= 9) PBLijst.fijner(edge(.1)); };
   const edge = pad => { const b = map.getBounds().pad(pad); return { south: b.getSouth(), north: b.getNorth(), west: b.getWest(), east: b.getEast() }; };
   // Hoeveel er in beeld staat. Rekent met gewone getallen, want dit gebeurt na elke beweging.
   function inSight(kind, lists) {
@@ -173,7 +175,7 @@
       drawPlain();
     }
     drawChosen();
-    const c = map.getCenter(), wat = veel(), text = loadState || (!inArea({ lat: c.lat, lon: c.lng }) ? 'Alleen Nederland' : count ? `${count} ${wat} in beeld` : aantalF() ? `Geen ${wat} hier. Zoom uit of pas je filter aan.` : `Geen ${wat} hier. Zoom uit.`);
+    const c = map.getCenter(), wat = veel(), text = loadState || (!inArea({ lat: c.lat, lon: c.lng }) ? 'Hier hebben we nog geen toiletten' : count ? `${count} ${wat} in beeld` : aantalF() ? `Geen ${wat} hier. Zoom uit of pas je filter aan.` : `Geen ${wat} hier. Zoom uit.`);
     if ($('status').textContent !== text) { $('status').textContent = text; $('status').classList.toggle('stil', /in beeld$/.test(text)); }
     return count;
   }
@@ -297,14 +299,17 @@
   const WOORD = { Mo: 'ma', Tu: 'di', We: 'wo', Th: 'do', Fr: 'vr', Sa: 'za', Su: 'zo', PH: 'feestdagen', SH: 'schoolvakantie', off: 'dicht', closed: 'dicht', sunrise: 'zonsopgang', sunset: 'zonsondergang', Jan: 'jan', Feb: 'feb', Mar: 'mrt', Apr: 'apr', May: 'mei', Jun: 'jun', Jul: 'jul', Aug: 'aug', Sep: 'sep', Oct: 'okt', Nov: 'nov', Dec: 'dec' };
   const tijden = h => /^24\/7$/.test(h) ? 'Altijd open' : 'Open: ' + h.split(/("[^"]*")/).map((x, i) => i % 2 ? x.slice(1, -1) : x.replace(/[A-Za-z]+/g, w => Object.hasOwn(WOORD, w) ? WOORD[w] : w).replace(/\s*;\s*/g, ', ').replace(/,(?=\S)/g, ', ').replace(/(\d\d:\d\d)-(?=\d\d:\d\d)/g, '$1 tot ')).join('').replace(/[\s,]+$/, '');
   function prijs(i) {
-    const m = /^(?:€|EUR)?\s*(\d+)(?:[.,](\d{1,2}))?\s*(?:€|EUR|euro)?$/i.exec(i.c || ''), c = i.c && (m ? `€ ${m[1]},${(m[2] || '').padEnd(2, '0')}` : i.c);
+    // '0.50 EUR', '0,50€', '50 ct', '20p', '0.20 GBP': altijd netjes met het goede teken ervoor. Iets anders laten we staan zoals het is.
+    const t = (i.c || '').trim(), m = /^(?:€|£|EUR|GBP)?\s*(\d*)(?:[.,](\d{1,2}))?\s*(?:€|£|EUR|euro|GBP)?$/i.exec(t), k = /^(\d{1,3})\s*(?:ct|cents?|p|pence)\.?$/i.exec(t), cent = k ? +k[1] : m && (m[1] || m[2]) ? +(m[1] || 0) * 100 + +(m[2] || '').padEnd(2, '0') : null;
+    const pond = /£|GBP|\dp|pence/i.test(t) || i.z === 'gb' && !/€|EUR/i.test(t); if (cent === 0 && i.f !== 'yes') return 'Gratis';
+    const c = cent ? `${pond ? '£' : '€'} ${Math.floor(cent / 100)},${String(cent % 100).padStart(2, '0')}` : cent === null ? t : '';
     return i.f === 'no' ? 'Gratis' : i.f === 'donation' ? 'Vrijwillige bijdrage' : c ? 'Kost ' + c : i.f === 'yes' ? 'Betaald' : '';
   }
-  const cijfer = b => b.ster?.n ? b.ster.g.toFixed(1).replace('.', ',') : '', openNu = b => /^24\/7$/.test(b.i.h || '') ? 'Altijd open' : { true: 'Nu open', false: 'Nu dicht' }[PBOpen(b.i.h)] || '';
+  const cijfer = b => b.ster?.n ? b.ster.g.toFixed(1).replace('.', ',') : '', openNu = b => /^24\/7$/.test(b.i.h || '') ? 'Altijd open' : { true: 'Nu open', false: 'Nu dicht' }[PBOpen(b.i.h, undefined, b.i.z)] || '';
   const WIE = { m: 'Alleen voor heren', v: 'Alleen voor dames', b: 'Voor iedereen' };
   const onder = b => !b.types.includes('wc') ? (eigenNaam(b) ? typeName(b) : TYPES.water.hint) : b.i.a === 'customers' ? 'Alleen voor klanten' : b.i.v ? 'In een gebouw' : TYPES.wc.hint;
   // Op het kaartje alleen wat je moet weten voor je gaat lopen. De rest staat bij Meer info.
-  const openZin = b => { const o = PBOpen(b.i.h), s = PBOpen.straks(b.i.h); return /^24\/7$/.test(b.i.h || '') ? 'Altijd open' : o === null ? '' : o ? s.tot ? `Nu open tot ${s.tot}` : 'Nu open' : s.om ? `Nu dicht, open om ${s.om}` : 'Nu dicht'; };
+  const openZin = b => { const o = PBOpen(b.i.h, undefined, b.i.z), s = PBOpen.straks(b.i.h, undefined, b.i.z); return /^24\/7$/.test(b.i.h || '') ? 'Altijd open' : o === null ? '' : o ? s.tot ? `Nu open tot ${s.tot}` : 'Nu open' : s.om ? `Nu dicht, open om ${s.om}` : 'Nu dicht'; };
   function kort(b) {
     const i = b.i, uit = [], o = openZin(b); if (cijfer(b)) uit.push(['ster', `${cijfer(b)} van 5 (${b.ster.n})`]);
     if (o) uit.push([/^Nu dicht/.test(o) ? 'kruis' : 'klok', o]); if (prijs(i)) uit.push(['euro', prijs(i)]);
@@ -432,7 +437,7 @@
     try {
       const p = spot || await locate(); await ready;
       if (tab !== 'kaart') return;   // je keek intussen al ergens anders
-      if (!inArea(p)) return toast('Je bent buiten Nederland. Zoek bovenin een straat of plaats.');
+      if (!inArea(p)) return toast('Pinloo werkt in Nederland, België, Duitsland en het VK. Zoek bovenin een straat of plaats.');
       if (!PBLijst.index) { await PBLijst.start(); await load(); if (!PBLijst.index) return toast(loadState); }
       const got = await PBLijst.near(p, filter === 'wc' ? 'wcvrij' : filter, 12, b => fits(b)); if (tab !== 'kaart') return;
       if (!got && !nearest(p, filter, 1).length) return toast('Laden lukt nu niet. Controleer je internet.');
@@ -528,20 +533,22 @@
     const kind = Object.keys(WORDS).find(k => WORDS[k].test(q));
     if (kind && go1st) { clearSpot(); $('q').blur(); return find(kind); }
     if ($('results').hidden) { $('results').replaceChildren(el('li', { className: 'leeg', textContent: 'Even zoeken…' })); $('results').hidden = false; $('kiesrij').hidden = true; }
-    let rows = [], error = '';
-    try {
-      const c = me || (far() ? null : { lat: map.getCenter().lat, lon: map.getCenter().lng });   // dichtbij eerst
-      const u = new URLSearchParams({ q, rows: 40, fl: 'weergavenaam,type,centroide_ll', fq: 'type:(weg OR adres OR postcode OR woonplaats)', ...(c && { lat: c.lat.toFixed(2), lon: c.lon.toFixed(2) }) });
-      const r = await fetch('https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?' + u, { signal: AbortSignal.timeout(9000) });
-      if (!r.ok) throw 0;
-      for (const d of (await r.json()).response.docs) { const m = /POINT\(([\d.]+) ([\d.]+)\)/.exec(d.centroide_ll); const p = m && { lon: +m[1], lat: +m[2], name: String(d.weergavenaam) }; if (p && inArea(p)) rows.push(p); }
-      rows = rows.slice(0, 6);
-    } catch { error = 'Zoeken lukt nu niet. Controleer je internet.'; }
+    const c = me && inArea(me) ? me : far() ? null : { lat: map.getCenter().lat, lon: map.getCenter().lng };   // dichtbij eerst
+    const { rows, fout } = await PBZoek.typ(q, c), error = fout ? 'Zoeken lukt nu niet. Controleer je internet.' : '';
     if (no !== searchNo) return;
     if (go1st && rows.length) return pick(rows[0]);
+    if (go1st && !error) return buitenland(q, c);
     const first = kind ? [el('li', {}, el('button', { type: 'button', onclick: () => { clearSpot(); $('q').blur(); find(kind); } }, tile(kind), el('b', { textContent: `Dichtstbijzijnde ${NEAR[kind]}` })))] : [];
-    $('results').replaceChildren(...first, ...(kind && !rows.length ? [] : rows.length ? rows.map(p => el('li', {}, el('button', { type: 'button', onclick: () => pick(p) }, ic('lijst'), el('span', { textContent: p.name })))) : [el('li', { className: 'leeg', textContent: error || 'Niets gevonden in Nederland.' })]));
-    $('results').hidden = false; $('kiesrij').hidden = true; say(rows.length || kind ? `${rows.length + (kind ? 1 : 0)} gevonden, zie de lijst` : error || 'Niets gevonden in Nederland.');
+    toonGevonden(first, rows, kind && !rows.length ? '' : error || 'Niets gevonden.', !kind && !error && el('li', {}, el('button', { type: 'button', onclick: () => buitenland(q, c) }, ic('zoek'), el('span', { textContent: 'Zoek deze straat in België, Duitsland of het VK' }))));
+  }
+  function toonGevonden(first, rows, leeg, laatst) {
+    $('results').replaceChildren(...first, ...(rows.length ? rows.map(p => el('li', {}, el('button', { type: 'button', onclick: () => pick(p) }, ic('lijst'), el('span', { textContent: p.name })))) : leeg ? [el('li', { className: 'leeg', textContent: leeg })] : []), ...(laatst ? [laatst] : []));
+    $('results').hidden = false; $('kiesrij').hidden = true; say(rows.length || first.length ? `${rows.length + first.length} gevonden, zie de lijst` : leeg);
+  }
+  async function buitenland(q, c) {
+    const no = ++searchNo; clearTimeout(searchTimer); toonGevonden([], [], 'Even zoeken…'); let rows = [], leeg = 'Niets gevonden in België, Duitsland of het VK.';
+    try { rows = await PBZoek.straat(q, c); } catch { leeg = 'Zoeken lukt nu niet. Controleer je internet.'; }
+    if (no === searchNo) toonGevonden([], rows, leeg);
   }
   function pick(p) {
     spot = { ...p, name: p.name.split(',')[0] }; $('q').value = p.name; $('q').blur(); $('clear').hidden = false; hideResults();
@@ -593,7 +600,7 @@
     const vak = (text, ...knop) => el('div', { className: 'leegvak' }, el('p', { textContent: text }), ...knop);
     const mislukt = doe => vak('Laden lukt nu niet. Controleer je internet.', btn('Probeer opnieuw', 'volgende', doe, 'hoofd'));
     const ask = () => !PBLijst.index && loadState ? (loadState === 'Toiletten laden…' ? skelet() : mislukt(() => { loadState = 'Toiletten laden…'; render(); PBLijst.start(); load().then(() => { draw(); opnieuw(); }); }))
-      : p ? vak('Je bent buiten Nederland. Zoek op de kaart een straat of plaats.') : vak('Zet je locatie aan om te zien wat dichtbij is.', btn('Gebruik mijn locatie', 'plek', () => locate().then(() => { render(); land($('view').querySelector('h2')); }, e => toast(e.message)), 'hoofd'));
+      : p ? vak('Pinloo werkt in Nederland, België, Duitsland en het VK. Zoek op de kaart een straat of plaats.') : vak('Zet je locatie aan om te zien wat dichtbij is.', btn('Gebruik mijn locatie', 'plek', () => locate().then(() => { render(); land($('view').querySelector('h2')); }, e => toast(e.message)), 'hoofd'));
     // Eerst ophalen wat hier dichtbij ligt, dan pas de lijst. Loop je een stukje, dan blijft de oude lijst staan tot de nieuwe er is.
     const kind = telSoort(), key = there && `${p.lat.toFixed(3)} ${p.lon.toFixed(3)} ${listName()}`, klaar = nearDone.key === key && (nearDone.ok || Date.now() - nearDone.at < 10000), wait = there && !loadState && !klaar;
     if (wait && nearBusy !== key) {
@@ -690,7 +697,7 @@
       ...moreRange(v, 4, 5), ...moreRange(v, 6, 15), ...moreRange(v, 16, 65), ...moreRange(v, 66, 70), ...moreRange(v, 71, 80),
       ...list('Over Pinloo', ...moreRows(v, 65, 66), ...moreRows(v, 70, 71),
         action('slot', 'Privacy en contact', 'Wat er met je locatie gebeurt', 'privacy.html')),
-      el('p', { className: 'uitleg meer-voet', textContent: `${count(PBLijst.total('wc'))} toiletten en ${count(PBLijst.total('water'))} watertappen in Nederland${dataDate ? ', bijgewerkt op ' + dataDate : ''}. Er kunnen er ontbreken of weg zijn.` })].filter(Boolean));
+      el('p', { className: 'uitleg meer-voet', textContent: `${count(PBLijst.total('wc'))} toiletten en ${count(PBLijst.total('water'))} watertappen in Nederland, België, Duitsland en het VK${dataDate ? ', bijgewerkt op ' + dataDate : ''}. Er kunnen er ontbreken of weg zijn.` })].filter(Boolean));
   }
   const TABS = [['kaart', 'Kaart', 'kaart'], ['toiletten', 'Toiletten', 'wc', viewNear, true], ['meer', 'Meer', 'meer', viewMore]];   // uitbreidingen zetten er met addTab een bij. true: geen eigen knop onderin, hoort bij de kaart
   function render() { stay($('view'), paint); layers(); }
@@ -733,7 +740,7 @@
 
   // ---------- start ----------
   document.querySelectorAll('[data-i]').forEach(e => e.replaceWith(ic(e.dataset.i)));
-  $('locate').onclick = () => { clearSpot(); const b = $('locate'); b.classList.add('bezig'); locate().finally(() => b.classList.remove('bezig')).then(p => { if (chosen) { drawLine(); choose(chosen, true, true); } if (inArea(p)) map.setView([p.lat, p.lon], 17); else toast('Je bent buiten Nederland.'); }, e => toast(e.message)); };
+  $('locate').onclick = () => { clearSpot(); const b = $('locate'); b.classList.add('bezig'); locate().finally(() => b.classList.remove('bezig')).then(p => { if (chosen) { drawLine(); choose(chosen, true, true); } if (inArea(p)) map.setView([p.lat, p.lon], 17); else toast('Hier hebben we nog geen toiletten'); }, e => toast(e.message)); };
   map.on('moveend', () => { draw(); loadView(); const c = map.getCenter(); store.view = [+c.lat.toFixed(4), +c.lng.toFixed(4), +map.getZoom().toFixed(1)]; clearTimeout(viewTimer); viewTimer = setTimeout(save, 600); }); map.on('click', () => { const lijst = !$('results').hidden || document.activeElement === $('q'); hideResults(); $('q').blur(); if (!lijst) tikNaast(); });
   // Tik naast de plek: het kaartje gaat dicht. Even wachten, want dubbel tikken is inzoomen.
   let naastTimer; const naastWeg = () => clearTimeout(naastTimer); for (const n of ['dblclick', 'zoomstart', 'dragstart']) map.on(n, naastWeg);

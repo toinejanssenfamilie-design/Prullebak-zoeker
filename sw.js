@@ -38,7 +38,7 @@ async function zetKlaar() {
   await Promise.all(Array.from({ length: 6 }, async () => { while (rij.length) await haalBestand(rij.shift(), nieuw, oude); }));
   // De lijst met toiletten is fijn om te hebben, maar houdt een nieuwe versie niet tegen.
   try {
-    const url = adres('data/index.json'), data = await caches.open(DATA);
+    const url = adres('data/gebied.json'), data = await caches.open(DATA);
     if (!await data.match(url)) {
       try { await haalGegevens(url); } catch { for (const c of oude) { const r = await c.match(url); if (r) await data.put(url, r); } }
     }
@@ -63,7 +63,7 @@ async function haalGegevens(url) {
   const r = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(30000) });
   if (!r.ok) return r;
   const tekst = await r.text(), d = JSON.parse(tekst);   // half bestand: fout, dus de oude blijft
-  if (url.endsWith('/index.json') && !(d.cells && d.total)) throw new Error('lege lijst');
+  if (url.endsWith('/gebied.json') && !(d.hok && d.total)) throw new Error('lege lijst');
   const nieuw = new Response(tekst, { headers: { 'Content-Type': 'application/json', 'X-Bewaard': String(Date.now()) } });
   await (await caches.open(DATA)).put(url, nieuw.clone()).catch(() => {});
   return nieuw;

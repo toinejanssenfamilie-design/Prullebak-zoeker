@@ -30,7 +30,7 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
       - run: node scripts/test-data.mjs
-      # Bewaarde lijsten per bron. Zo halen we Nederland maar één keer per week op, ook als de code vaker verandert.
+      # Bewaarde lijsten per bron. Zo halen we de landen maar één keer per week op, ook als de code vaker verandert.
       - uses: actions/cache/restore@v4
         with:
           path: werk
@@ -38,7 +38,7 @@ jobs:
           restore-keys: werk-
       - run: bash scripts/osm.sh || echo '::warning::OpenStreetMap ophalen mislukt, we gebruiken de bewaarde lijst'
       - run: node scripts/haal.mjs
-      - run: rm -f werk/osm.geojsonseq
+      - run: rm -f werk/*.geojsonseq
       - uses: actions/cache/save@v4
         with:
           path: werk

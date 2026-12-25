@@ -21,6 +21,7 @@ const area = async (u, s) => (await as('9.9.9.9', 'select binloo_area($1,$2,$3,$
   ok('bevestigen van ver', (await conf(b, id, s, 60)).err === 'TE_VER'); ok('bevestigen', !(await conf(b, id, s, 20)).err); ok('nu definitief', (await area(null, s)).spots[0].ok === true);
   ok('definitief kun je niet weghalen', (await as(a.ip, 'select binloo_remove($1,$2)', [a.d, id])).err === 'PLEK_WEG');
   ok('dubbel binnen 10 m', (await add(b, { ...s, lat: s.lat + 8 * M }, 'wc')).err === 'DUBBEL'); ok('andere soort mag', !(await add(b, s, 'glas')).err); }
+for (const [lat, lon] of [[51.5074, -0.1278], [52.52, 13.405], [50.85, 4.35], [55.95, -3.19]]) ok('plek in ' + lat + ' ' + lon, !(await add(user(), { lat, lon })).err);
 { const a = user(), s = spot(); for (const [x, e] of [[{ lat: null, lon: 4.6 }, 'PLEK_ONGELDIG'], [{ lat: 'NaN', lon: 4.6 }, 'PLEK_ONGELDIG'], [{ lat: 48.8, lon: 2.3 }, 'PLEK_ONGELDIG']]) ok('plek ' + JSON.stringify(x), (await add(a, x)).err === e);
   for (const g of [26, -1, null, 'NaN', 'Infinity']) ok('gps ' + g, (await add(a, s, 'straat', g)).err === 'GPS_ONNAUWKEURIG'); ok('soort', (await add(a, s, 'x')).err === 'SOORT_ONGELDIG'); ok('toestel', (await add({ d: 'kort', ip: '1' }, s)).err === 'TOESTEL_ONGELDIG');
   const id = (await add(a, s)).v; ok('weghalen door ander', (await as('8', 'select binloo_remove($1,$2)', [dev(), id])).err === 'PLEK_WEG'); ok('zelf weghalen', !(await as('8', 'select binloo_remove($1,$2)', [a.d, id])).err && !(await area(a, s)).spots.length); }
