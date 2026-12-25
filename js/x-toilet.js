@@ -10,9 +10,9 @@
   let open = null, bezig = false;
 
   function vul() {
-    if (!open) return; const { box } = open, b = vers(open.b), mijn = b.ster?.mijn || 0, hier = erbij(b), stand = [b.id, mijn, b.ster?.n, hier, bezig].join(); if (stand === open.stand) return; open.stand = stand;
+    if (!open) return; const { box } = open, b = vers(open.b), mijn = b.ster?.mijn || 0, hier = erbij(b), stand = [b.id, mijn, b.ster?.n, hier, bezig, M.nieuw].join(); if (stand === open.stand) return; open.stand = stand;
     const tekst = bezig ? 'Even bezig…' : mijn ? 'Jouw sterren. Bedankt!' : hier ? 'Hoe schoon is het hier?' : b.ster?.n ? 'Sterren geven kan als je er bent.' : 'Nog geen sterren. Geef ze als je er bent.';
-    box.replaceChildren(el('div', { className: 'ster-rij', role: 'group', 'aria-label': 'Hoe schoon is het hier?' }, [1, 2, 3, 4, 5].map(n => el('button', { type: 'button', className: n <= (mijn || Math.round(b.ster?.g || 0)) ? mijn ? 'aan mijn' : 'aan' : '', 'aria-label': n === 1 ? '1 ster' : `${n} sterren`, 'aria-pressed': String(n === mijn), onclick: () => geef(b, n === mijn ? 0 : n) }, ic('ster')))),
+    box.hidden = M.nieuw === false; box.replaceChildren(el('div', { className: 'ster-rij', role: 'group', 'aria-label': 'Hoe schoon is het hier?' }, [1, 2, 3, 4, 5].map(n => el('button', { type: 'button', className: n <= (mijn || Math.round(b.ster?.g || 0)) ? mijn ? 'aan mijn' : 'aan' : '', 'aria-label': n === 1 ? '1 ster' : `${n} sterren`, 'aria-pressed': String(n === mijn), onclick: () => geef(b, n === mijn ? 0 : n) }, ic('ster')))),
       el('span', { className: 'ster-t', role: 'status', textContent: tekst }), el('button', { type: 'button', className: 'ster-pen', onclick: () => pagina(vers(open.b)) }, ic('pen'), el('span', { textContent: 'Aanvullen' })));
   }
   async function geef(b, n) {
@@ -21,7 +21,7 @@
     bezig = false; if (A.chosen?.id === b.id) A.choose(vers(b), true, true);
   }
   A.addCard(3, b => { if (!b.types.includes('wc') || !M.can(b)) return null; open = { b, box: el('div', { className: 'ster-vak' }), stand: '' }; vul(); return open.box; });
-  A.on('place', vul); PBLijst.on(() => setTimeout(vul));
+  A.on('place', vul); addEventListener('binloo-nieuw', vul); PBLijst.on(() => setTimeout(vul));
 
   // ---------- aanvullen ----------
   function pagina(b) {

@@ -1,3 +1,5 @@
+> Bijgewerkt voor Pinloo: `hideBins`, `only`, `instead`, `log` en de gebeurtenis `thrown` bestaan niet meer. Nieuw: `A.addTab(plaats, id, naam, icoon, maak)`, `A.addStart(volgorde, maak)`, `A.freshStart()`, `A.own`, `A.zetSoort('wc'|'water')`.
+
 # Uitbreidingen
 Elke uitbreiding is een eigen bestand `js/x-<naam>.js` (en eventueel `css/x-<naam>.css`), geladen na `js/app.js`. Gebruik `window.PBApp`; pas `app.js` niet aan.
 - Bouwen: `el(tag, props, ...kinderen)`, `btn(tekst, icoon, klik, 'hoofd'?)`, `link`, `round`, `tile(soort)`, `ic(naam)`, `addIcon(naam, svgPad)` (24x24, lijnen).

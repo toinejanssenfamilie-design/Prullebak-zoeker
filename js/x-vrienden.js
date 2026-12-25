@@ -20,7 +20,7 @@
   function zet(d) {
     const had = !!g; if (d && Array.isArray(d.leden)) { d.hier = Date.now(); g = d; if (mem.v.code !== d.code) { mem.v.code = d.code; mem.save(); } }
     else { g = null; if (mem.v.code) { mem.v.code = ''; mem.save(); if (had) A.toast('Je groep is gestopt.'); } }
-    if (doel) { const l = doel.punt ? g?.punt : vriend(doel.nr); if (l?.lat != null) { doel.b.lat = l.lat; doel.b.lon = l.lon; } }
+    if (doel) { const l = doel.punt ? g?.punt : vriend(doel.nr); if (l?.lat != null) { doel.b.lat = l.lat; doel.b.lon = l.lon; A.tikGuide(); } }
     kaart(); vul(); plan();
   }
   async function haal() {
@@ -86,6 +86,7 @@
     return el('li', {}, el(kan ? 'button' : 'div', { ...(kan && { type: 'button', onclick: () => loop(l), 'data-k': 'l' + l.nr }), className: 'item' + (leeftijd(l) > 3e5 && !l.ik ? ' vr-oud' : '') }, bol(l), el('span', { className: 't' }, el('b', {}, el('span', { translate: false, textContent: l.naam }), l.ik ? el('span', { textContent: ' (jij)' }) : ''), el('small', { textContent: l.ik ? mem.v.deel ? 'Je deelt je plek' : 'Je deelt je plek nu niet' : [gezien(l), d != null && PB.wind(PB.bearing(m, l))].filter(Boolean).join(', ') })), !l.ik && d != null && el('span', { className: 'm', textContent: PB.formatDistance(d) }), kan && el('span', { className: 'vr-ga' }, ic('gaan'))));
   }
   function inhoud() {
+    if (M.nieuw === false) return [el('div', { className: 'tr-leeg vr-begin' }, el('div', { className: 'vr-drie', 'aria-hidden': 'true' }, bol({ nr: 0, naam: 'Sa' }), bol({ nr: 1, naam: 'No' }), bol({ nr: 2, naam: 'Li' })), el('h3', { textContent: 'Komt er bijna aan' }), el('p', { textContent: 'Straks vind je hier je vrienden terug op een festival.' }))];   // de database loopt nog achter
     if (!mem.v.code) return [el('div', { className: 'tr-leeg vr-begin' }, el('div', { className: 'vr-drie', 'aria-hidden': 'true' }, bol({ nr: 0, naam: 'Sa' }), bol({ nr: 1, naam: 'No' }), bol({ nr: 2, naam: 'Li' })), el('h3', { textContent: 'Elkaar kwijt op een festival?' }), el('p', { textContent: 'Maak een groep. Je ziet waar iedereen is en de pijl brengt je naar elkaar toe.' }), btn('Maak een groep', 'plus', maak, 'hoofd'), !P.heeft() && el('p', { className: 'u-klein' }, P.label(), ' ', el('span', { textContent: 'Een groep maken hoort bij Plus. Meedoen is gratis.' })), btn('Ik heb een code', null, () => meedoen(''))), weten()];
     if (!g) return [fout ? el('div', { className: 'leegvak' }, el('p', { textContent: fout }), btn('Probeer opnieuw', 'volgende', haal, 'hoofd')) : A.skelet(3)];
     const anderen = g.leden.filter(l => !l.ik).sort((a, b) => (A.me && a.lat != null ? PB.distance(A.me, a) : 1e9) - (A.me && b.lat != null ? PB.distance(A.me, b) : 1e9)), ik = g.leden.find(l => l.ik);
@@ -99,7 +100,7 @@
   }
   async function uit() { if (!mem.v.code) return; const baas = g?.baas; await call('_uit', { p_alles: !!baas }); mem.v.code = ''; mem.save(); g = null; stopOpen = false; clearTimeout(klok); kaart(); vul(); }
   A.addTab(A.tabs.length - 1, 'vrienden', 'Vrienden', 'vr', v => { doos = el('div', { className: 'vr' }); v.append(el('h2', { textContent: 'Vrienden' }), doos); vul(); if (mem.v.code) { if (mem.v.deel && !A.me) A.locate().catch(() => {}); haal(); } });
-  addEventListener('binloo-plus', vul); setInterval(() => { if (g && !document.hidden) { kaart(); ververs(); } }, 30000);
+  addEventListener('binloo-plus', vul); addEventListener('binloo-nieuw', vul); setInterval(() => { if (g && !document.hidden) { kaart(); ververs(); } }, 30000);
 
   function uitLink() {
     const m = /^#groep=([A-Za-z0-9]{8})$/.exec(location.hash); if (!m) return; history.replaceState(null, '', location.pathname + location.search); const c = m[1].toUpperCase();

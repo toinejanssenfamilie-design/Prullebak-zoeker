@@ -258,8 +258,11 @@
   // ---------- kaartje onderin ----------
   function home() {
     const back = mine($('card')); chosen = null; order = []; drawLine(); setHash(''); document.body.classList.remove('gekozen-bak');
-    $('card').replaceChildren(el('div', { className: 'start' }, el('button', { type: 'button', className: 'start-wc hoofd ' + filter, onclick: () => find() }, ic(filter === 'wc' ? 'wc' : 'druppel'), el('span', { textContent: filter === 'wc' ? 'Toilet zoeken' : 'Water zoeken' })), parts(startParts)));
+    tekenStart();
     draw(); if (back) $('card').querySelector('.hoofd').focus({ preventScroll: true });
+  }
+  function tekenStart() {
+    $('card').replaceChildren(el('div', { className: 'start' }, el('button', { type: 'button', className: 'start-wc hoofd ' + filter, onclick: () => find() }, ic(filter === 'wc' ? 'wc' : 'druppel'), el('span', { textContent: filter === 'wc' ? 'Toilet zoeken' : 'Water zoeken' })), parts(startParts)));
   }
   function meet(b) {
     const p = from(), d = p && PB.distance(p, b);
@@ -728,7 +731,7 @@
     startGuide, kaartdelen, openSettings: () => { go('meer'); openPage('Instellingen', viewSettings); },
     el, ic, tile, btn, link, round, toast, action, skelet, emit, css, openPage, closePage, render, go, home, choose, show, find, locate, nearest, liever, typeName, walk, mapsUrl, binUrl, noteUrl, send, copy, inArea, ready, map, mapLayer, hideLine,
     get sources() { return sources; }, get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get order() { return [...order]; }, get target() { return target; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get heading() { return heading; },
-    steer(f) { steer = f; if (guiding) updateGuide(); },   // f(me, bak) => null | { to: {lat, lon}, left: meters, say: tekst }
+    tikGuide() { if (guiding) updateGuide(); }, steer(f) { steer = f; if (guiding) updateGuide(); },   // f(me, bak) => null | { to: {lat, lon}, left: meters, say: tekst }
     on(name, f) { (hooks[name] ||= []).push(f); },
     pref: k => store[k], keuzerij, schakelrij, get tempo() { return tempo(); },   // rijen voor Instellingen, zie UITBREIDEN.md
     get depth() { let n = 0; for (let p = page; p; p = p.prev) n++; return n; },   // zoveel pagina's liggen op elkaar
@@ -737,7 +740,7 @@
     addIcon(name, svg) { P[name] ??= svg; },
     addMore(order, make) { moreParts.push({ order, make }); if (tab === 'meer') render(); },
     addCard(order, make) { cardParts.push({ order, make }); },
-    addStart(order, make) { startParts.push({ order, make }); if (!chosen && $('card').querySelector('.start')) home(); }, freshStart() { if (!chosen && $('card').querySelector('.start')) home(); },   // grote knop op de kaart
+    addStart(order, make) { startParts.push({ order, make }); this.freshStart(); }, freshStart() { if (!busy && !chosen && $('card').querySelector('.start')) stay($('card'), tekenStart); },   // grote knop op de kaart
     addTab(i, id, name, icon, make) { TABS.splice(i, 0, [id, name, icon, make]); tabs(); }, get tabs() { return TABS.map(t => t[0]); },
     data(name, start) {   // eigen opslag per uitbreiding
       const key = 'pb_x_' + name; let v = { ...start };

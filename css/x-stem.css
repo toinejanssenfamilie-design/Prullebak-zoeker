@@ -19,8 +19,8 @@
 [data-tekst] .vier{grid-template-columns:1fr 1fr}[data-tekst] .vier .knop{flex-direction:row;gap:8px;min-height:50px;font-size:calc(14px*var(--letters));letter-spacing:0}
 [data-tekst=extra] .rij,[data-tekst=extra] .keuze,[data-tekst=extra] .keuze.twee{grid-template-columns:1fr}
 [data-tekst] .open{padding-left:16px}[data-tekst] .knop.hoofd{font-size:min(1rem,5.8vw)}
-@media(max-width:480px){[data-tekst] #tabs button{font-size:14px;letter-spacing:-.01em}[data-tekst] .cijfers{gap:6px}[data-tekst] .cijfers div{padding-inline:4px}[data-tekst] .item .m{font-size:16px}}
-@media(max-width:360px){[data-tekst] .rij,[data-tekst] .keuze,[data-tekst] .keuze.twee{grid-template-columns:1fr}[data-tekst] #tabs button{font-size:13.5px}
+@media(max-width:480px){[data-tekst] #tabs button{font-size:min(14px,3.4vw);letter-spacing:-.01em}[data-tekst] .cijfers{gap:6px}[data-tekst] .cijfers div{padding-inline:4px}[data-tekst] .item .m{font-size:16px}}
+@media(max-width:360px){[data-tekst] .rij,[data-tekst] .keuze,[data-tekst] .keuze.twee{grid-template-columns:1fr}[data-tekst] #tabs button{font-size:3.4vw}
 [data-tekst] .item{gap:10px;padding-inline:12px}[data-tekst] #guide .boven{font-size:17px}[data-tekst] .stemknop{font-size:16px;padding-inline:9px 12px}}
 [data-tekst] #guide{justify-content:flex-start}[data-tekst] #guide .knoppen{margin-top:auto}[data-tekst] #guide .pijl{width:min(46vw,26vh,280px);flex:none}[data-tekst] #guide .ver{font-size:clamp(48px,17vw,84px)}[data-tekst] #guide .zeg{min-height:0}
 @media(max-height:460px) and (orientation:landscape){[data-tekst]{--tab:52px!important}}

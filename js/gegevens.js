@@ -53,8 +53,13 @@
     rebuild(); return done.every(Boolean);
   }
   const gap = (p, r) => distance(p, { lat: Math.min(Math.max(p.lat, r.south), r.north), lon: Math.min(Math.max(p.lon, r.west), r.east) });
-  const inView = b => rects.filter(([, r]) => r.south < b.north && r.north > b.south && r.west < b.east && r.east > b.west).map(x => x[0]);
-  const within = (p, m) => rects.filter(([, r]) => gap(p, r) <= m).map(x => x[0]);
+  // Alle vakjes in een gebied, ook waar onze lijst leeg is: daar kan iemand zelf iets hebben toegevoegd.
+  function inView(b) {
+    const [y0, x0] = vakVan({ lat: b.south, lon: b.west }).split('_').map(Number), [y1, x1] = vakVan({ lat: b.north, lon: b.east }).split('_').map(Number), uit = [];
+    if ((y1 - y0 + 1) * (x1 - x0 + 1) > 150) return rects.filter(([, r]) => r.south < b.north && r.north > b.south && r.west < b.east && r.east > b.west).map(x => x[0]);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) uit.push(`${y}_${x}`); return uit;
+  }
+  const within = (p, m) => { const y = m / 111195, x = y / Math.cos(p.lat * Math.PI / 180); return inView({ south: p.lat - y, north: p.lat + y, west: p.lon - x, east: p.lon + x }).filter(k => gap(p, vakRand(k)) <= m); };
   // Zorgt dat de n dichtstbijzijnde van een soort geladen zijn. Stopt pas als niets in een ander vakje nog dichterbij kan zijn.
   async function near(p, kind, n = 12, test) {
     if (!index) return false;

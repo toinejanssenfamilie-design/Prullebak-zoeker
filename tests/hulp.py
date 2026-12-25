@@ -21,7 +21,7 @@ def maak_plekken():
     r = random.Random(20)
     m = lambda n, o: (round(THUIS[0] + n / 111195, 6), round(THUIS[1] + o / 111195 / math.cos(math.radians(THUIS[0])), 6))
     rij = lambda y_, x_, t, i, **w: [*m(y_, x_), t, i, w]
-    b = [rij(60, 20, 'wc', 'node/1', f='no', w='yes', h='24/7', l=1), rij(-90, 40, 'wc', 'node/2', c='0.70', f='yes', h='Mo-Su 00:00-24:00', n='Toilet Grote Markt', x='b'), rij(10, 130, 'wc', 'node/3', f='no', x='m', u=1), rij(150, -100, 'wc', 'way/4', x='v'),
+    b = [rij(60, 20, 'wc', 'node/1', f='no', w='yes', h='24/7', l=1), rij(-90, 40, 'wc', 'node/2', c='0.70', f='yes', h='Mo-Su,PH 00:00-24:00', n='Toilet Grote Markt', x='b'), rij(10, 130, 'wc', 'node/3', f='no', x='m', u=1), rij(150, -100, 'wc', 'way/4', x='v'),
          rij(100, 90, 'water', 'node/11', f='no'), rij(-160, 30, 'water', 'node/12'),
          rij(12, -9, 'wc', 'node/91', a='customers', n='Café Proef', v=1),          # heel dichtbij, maar nooit de dichtstbijzijnde
          rij(-60, -120, 'wc', 'way/92', n='Bibliotheek', v=1), rij(20, 60, 'wc', 'node/93', a='customers', n='Tankstation', v=1, k=1)]
@@ -309,6 +309,7 @@ class Proef:
         if naam == 'binloo_area':
             if m['fout'] == 'weg': return r.abort()
             in_ = lambda x: a['min_lat'] <= x['lat'] <= a['max_lat'] and a['min_lon'] <= x['lon'] <= a['max_lon']
+            klaar_ = klaar; klaar = lambda x: klaar_({k: v for k, v in x.items() if not (m.get('oud') and k in ('sterren', 'infos'))})
             return klaar({'spots': [{k: s[k] for k in ('id', 'type', 'lat', 'lon', 'ok')} | {'mine': s['d'] == a['p_device'] and a['p_device'] is not None} for s in m['spots'] if in_(s)],
                           'votes': [{'t': t, 'er': sum(not g for g in v.values()), 'weg': sum(v.values()), 'on': '2026-12-20', 'mine': None if a['p_device'] not in v else 'weg' if v[a['p_device']] else 'er'} for t, v in m['votes'].items()],
                           'reports': [{'t': t, 'vol': list(v.values()).count('vol'), 'kapot': list(v.values()).count('kapot'), 'on': __import__('datetime').date.today().isoformat(), 'mine': v.get(a['p_device'])} for t, v in m.setdefault('meld', {}).items()],

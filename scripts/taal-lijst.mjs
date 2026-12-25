@@ -14,7 +14,7 @@ const start = box.PBTaal.start; box.PBTaal.start = l => { list = l; start(l); };
 vm.runInContext(read('js/taal-en.js'), box);
 const known = s => box.PBTaal.find(s) != null || box.PBTaal.stays(s);
 
-const SAMPLES = ['5', 'Glasbak', 'glasbak', 'noorden', '22 december', 'Kleverparkweg', '1,2 km', '1', 'is', ''];
+const SAMPLES = ['5', 'Toilet', 'toiletten', 'noorden', '22 december', 'Kleverparkweg', '1,2 km', '1', 'is', ''];
 function covered(parts) {   // parts: vaste stukken rond de gaten
   const holes = parts.length - 1; if (!holes) return known(parts[0]);
   if (holes > 4) return false;
@@ -47,7 +47,7 @@ function strings(src) {
   }
   code(null); return out;
 }
-const NOT = ['te weinig bakken: ', 'MapLibre laden lukt niet', 'Bearer ', 'Content-Type', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa',   // logboek en code, nooit op het scherm
+const NOT = ['Station ', 'MapLibre laden lukt niet', 'Bearer ', 'Content-Type', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa',   // logboek en code, nooit op het scherm
   'Open in ', 'De plek is ', 'De bak', 'De plek', '${…} is in het ${…}.'];   // begin van een zin die in zijn geheel wel Engels heeft; en de stem, die alleen Nederlands spreekt
 const CODE = /(className|classList\.\w+\(|querySelector(All)?\(|closest\(|matches\(|(add|remove)EventListener\(|[gs]etAttribute\(|\$\(|\bic\(|addIcon\(|\bdata\(|\bon\(|emit\(|getItem\(|setItem\(|console\.\w+\(|import|from|cssText|getElementById\(|createElement\(|startsWith\(|includes\(|append\(L\.|case|\bcss\()\s*[:=+]*\s*(\w+\s*\+\s*)?$/;
 const SHOWN = /(textContent|placeholder|title|alt|'aria-label'|toast\(|btn\(|link\(|round\(|openPage\()\s*[:=]?\s*$/;

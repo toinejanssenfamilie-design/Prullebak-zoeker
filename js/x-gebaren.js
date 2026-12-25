@@ -186,7 +186,7 @@
   const adresHash = () => { try { return decodeURIComponent(location.hash); } catch { return location.hash; } };   // een kapotte link mag niets stoppen
   const zet = (nieuw, url) => { try { history[nieuw ? 'pushState' : 'replaceState']({ pbg: pos }, '', url || location.href); return true; } catch { return false; } };   // Safari staat maar 100 keer per halve minuut toe
   function adres() {
-    const wil = A.chosen ? '#plek=' + A.chosen.id : '', is = adresHash();
+    const wil = A.chosen ? '#plek=' + A.at(A.chosen) : '', is = adresHash();
     if (is !== wil && (!is || is.startsWith('#plek='))) zet(false, location.pathname + location.search + wil);
   }
   function bijwerken() {
@@ -217,7 +217,7 @@
     bijwerken();
   });
   // De juiste plek staat al open: dan niet opnieuw openen.
-  addEventListener('hashchange', e => { if (A.chosen && adresHash() === '#plek=' + A.chosen.id) e.stopImmediatePropagation(); }, true);
+  addEventListener('hashchange', e => { if (A.chosen && adresHash() === '#plek=' + A.at(A.chosen)) e.stopImmediatePropagation(); }, true);
 
   // ---------- alles volgen ----------
   const weggehaald = (l, doel) => l.filter(m => m.target === doel).flatMap(m => [...m.removedNodes]).filter(n => n.nodeType === 1 && !n.isConnected);

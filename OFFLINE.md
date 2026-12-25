@@ -5,7 +5,7 @@
 - De nieuwe versie start na een tik op "Nieuwe versie klaar", of vanzelf de volgende keer dat je de app opent. Nooit midden in gebruik.
 - `data/*.json` gaat los daarvan: eerst de bewaarde lijst, daarna stil verversen. Is de lijst ouder dan 8 dagen, dan wacht de app maximaal 4 seconden op een nieuwe.
 - Is er een bak gekozen, dan wacht de knop "Nieuwe versie klaar" tot je het kaartje sluit.
-- De vloeiende kaart (OpenFreeMap) bewaart stukken die je al zag, hooguit 500 (`prullenbak-kaart`). Zo zie je de kaart ook zonder internet.
+- De vloeiende kaart (OpenFreeMap) bewaart stukken die je al zag, hooguit 500 (`pinloo-kaart`). Zo zie je de kaart ook zonder internet.
 - Gewone kaartbeelden bewaren we niet zelf. Dat mag niet van OpenStreetMap: https://operations.osmfoundation.org/policies/tiles/ De browser onthoudt ze gewoon zoals bij elke website.
 
 ## Noodrem

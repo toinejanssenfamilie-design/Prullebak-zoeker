@@ -32,6 +32,7 @@
   async function fetchBox(keys) {
     const r = keys.map(PB.vakRand), b = { min_lat: Math.min(...r.map(x => x.south)), min_lon: Math.min(...r.map(x => x.west)), max_lat: Math.max(...r.map(x => x.north)), max_lon: Math.max(...r.map(x => x.east)) };
     const d = await call('binloo_area', { ...b, p_device: device(false) }), at = Date.now(), fresh = Object.fromEntries(keys.map(k => [k, { at, met: keys, ...leeg() }]));
+    if (d && root.PBMens.nieuw !== ('sterren' in d)) { root.PBMens.nieuw = 'sterren' in d; root.dispatchEvent?.(new Event('binloo-nieuw')); }   // kent de database sterren en groepen al?
     for (const s of Array.isArray(d?.spots) ? d.spots.filter(okSpot) : []) fresh[PB.vakVan(s)]?.spots.push(s);
     // De rest heeft geen plek; we hangen het aan het eerste vakje van deze vraag.
     for (const n of LOS) fresh[keys[0]][n] = (Array.isArray(d?.[n]) ? d[n] : []).filter(x => x && okId.test(x.t));
@@ -64,7 +65,7 @@
     async report(b, kind, me) { await call('binloo_report', { p_device: device(true), p_target: b.id, p_kind: kind, p_lat: b.lat, p_lon: b.lon, p_user_lat: me.lat, p_user_lon: me.lon, p_accuracy: me.acc }); if (kind !== 'goed') did('meld'); await refresh(b); },
     async remove(b) { await call('binloo_remove', { p_device: device(true), p_id: +b.id.split('/')[1] }); await refresh(b); },
     async wipe() { const d = device(false); if (d || S.user) await call('binloo_wipe', { p_device: d }); },
-    call, device, async link() { const d = device(false); if (d) await call('binloo_account_link', { p_device: d }); },
+    nieuw: null, call, device, async link() { const d = device(false); if (d) await call('binloo_account_link', { p_device: d }); },
     fresh() { if (got.size) load([...got.keys()], true); },
     can: b => okId.test(b.id)
   };

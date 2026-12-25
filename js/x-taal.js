@@ -44,7 +44,7 @@
   };
   function lookup(s) {
     if (words.has(s)) return words.get(s);
-    const up = s[0].toUpperCase() + s.slice(1);   // 'glasbak' vindt ook 'Glasbak'
+    const up = s[0].toUpperCase() + s.slice(1);   // 'toilet' vindt ook 'Toilet'
     if (up !== s && words.has(up)) { const w = words.get(up); return w[0].toLowerCase() + w.slice(1); }
     for (const p of patterns) {
       const m = p.re.exec(s); if (!m) continue;
@@ -104,9 +104,6 @@
     observer.observe(doc.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
     walk(doc.documentElement);
     outside();
-    // Zoeken in de Afvalhulp werkt met Nederlandse woorden: zet de Engelse erbij.
-    const help = () => { if (Array.isArray(root.AFVAL)) for (const a of root.AFVAL) if (Array.isArray(a) && typeof a[3] === 'string') a[3] += ` ${find(a[0]) || ''} ${list.zoekwoorden[a[0]] || ''}`; };
-    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', help); else help();
   }
   // Teksten die niet op de pagina komen: delen, kopiëren en vragen van de browser.
   function outside() {
