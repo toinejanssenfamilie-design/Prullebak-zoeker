@@ -6,7 +6,14 @@
   const LAND = Object.fromEntries(['be', 'de', 'gb'].map(c => [c, land(c)])), kaal = s => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[^a-z0-9]/g, '');
   const bestand = s => { const k = kaal(s).slice(0, 2); return /^[a-z]{2}$/.test(k) ? k : null; };
   const gehad = new Map(), haal = async (url, ms = 9000) => { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  // Typ je er een plaats bij ('Grote Markt Haarlem'), dan gaat die voor op wat dichtbij is.
   async function nl(q, c) {
+    const woorden = q.split(/[\s,]+/).map(kaal).filter(w => w.length > 2), mist = p => { const n = kaal(p.name); return woorden.filter(w => !n.includes(w)).length; };
+    const orde = l => l.map((p, i) => [mist(p), i, p]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
+    const hier = c && PB.inNL(c) ? c : null, eerst = orde(await pdok(q, hier)); if (!hier || woorden.length < 2 || eerst.length && !mist(eerst[0])) return eerst;
+    const overal = orde(await pdok(q).catch(() => [])); return overal.length && (!eerst.length || mist(overal[0]) < mist(eerst[0])) ? overal : eerst;
+  }
+  async function pdok(q, c) {
     const u = new URLSearchParams({ q, rows: 40, fl: 'weergavenaam,type,centroide_ll', fq: 'type:(weg OR adres OR postcode OR woonplaats)', ...(c && { lat: c.lat.toFixed(2), lon: c.lon.toFixed(2) }) }), uit = [];
     for (const d of (await haal('https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?' + u)).response.docs) { const m = /POINT\(([\d.]+) ([\d.]+)\)/.exec(d.centroide_ll), p = m && { lon: +m[1], lat: +m[2], name: String(d.weergavenaam), plaats: d.type === 'woonplaats' }; if (p && PB.inGebied(p)) uit.push(p); }
     return uit;

@@ -205,6 +205,7 @@ def zoeken_straat(t):
     knop(p, 'wis').click(); t.gelijk(zoekvak(p).input_value(), '', 'wissen'); t.gelijk(gekozen(p), None, 'bak na wissen')
     zoekvak(p).fill('drinkwater'); zoekvak(p).press('Enter'); wacht_bak(t, p, dichtst(THUIS, 'water')[0][3], 'zoeken op drinkwater'); knop(p, 'sluit', kaartje(p)).click()
     zoekvak(p).fill('kl'); p.wait_for_timeout(450); t.zeg(not uitslag(p).count(), 'zoekt al bij 2 letters')
+    p.nep['pdok'] = [{'type': 'weg', 'weergavenaam': 'Grote Markt, Hulst', 'centroide_ll': 'POINT(4.0537 51.2795)'}, {'type': 'weg', 'weergavenaam': 'Grote Markt, Haarlem', 'centroide_ll': 'POINT(4.6368 52.3813)'}]; zoekvak(p).fill('grote markt haarlem'); zoekvak(p).press('Enter'); t.wacht(p, "document.querySelector('#q').value === 'Grote Markt, Haarlem'", 'plaatsnaam gaat niet voor')
 
 @proef
 def zoeken_fouten(t):
