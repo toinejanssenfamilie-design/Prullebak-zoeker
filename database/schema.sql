@@ -583,9 +583,9 @@ begin
     select coalesce((select jsonb_agg(jsonb_build_object('plek', x.plek, 'aantal', x.c, 'naam', x.naam, 'mine', x.mine)) from (select * from r where plek <= 20 or mine order by plek, lower(naam) limit 40) x), '[]'::jsonb));
 end $$;
 
--- ============ betalen ============ alleen de Edge Function `betaal` (service_role) gebruikt dit. Mollie doet het betalen; wij zien nooit een rekeningnummer.
+-- ============ betalen ============ alleen de Edge Function `betaal` (service_role) gebruikt dit. Creem doet het betalen; wij zien nooit een rekeningnummer.
 create table if not exists private.betalingen (
-  id      text primary key check (id ~ '^tr_[A-Za-z0-9]{4,40}$'),
+  id      text primary key check (id ~ '^[a-z]{2,8}_[A-Za-z0-9]{4,60}$'),
   user_id uuid references auth.users(id) on delete set null,   -- de betaling zelf blijft staan voor de administratie
   stand   text not null default 'open' check (stand in ('open', 'betaald', 'mislukt', 'terug', 'anders')),
   test    boolean not null,
@@ -607,14 +607,16 @@ create or replace function public.dienst_betaal_bekend(p_betaling text) returns 
 language sql stable security definer set search_path = '' as $$ select exists (select 1 from private.betalingen where id = p_betaling) $$;
 create or replace function public.dienst_betaal_laatste(p_id uuid) returns text
 language sql stable security definer set search_path = '' as $$ select id from private.betalingen where user_id = p_id and at > now() - interval '1 day' order by at desc limit 1 $$;
-create or replace function public.dienst_betaal_zet(p_id text, p_stand text, p_test boolean) returns void
+-- Geeft de stand terug. Is het geld eenmaal terug, dan verandert dat niet meer.
+create or replace function public.dienst_betaal_zet(p_id text, p_stand text, p_test boolean) returns text
 language plpgsql security definer set search_path = '' as $$
 declare b private.betalingen;
 begin
-  update private.betalingen set stand = p_stand where id = p_id and test = p_test returning * into b;
-  if b.id is null or b.test or b.user_id is null then return; end if;   -- een test geeft nooit Plus
-  if p_stand = 'betaald' then insert into private.plus (user_id, bron) values (b.user_id, 'gekocht') on conflict (user_id) do nothing;
-  elsif p_stand = 'terug' and not exists (select 1 from private.betalingen where user_id = b.user_id and stand = 'betaald' and not test) then delete from private.plus where user_id = b.user_id and bron = 'gekocht'; end if;
+  update private.betalingen set stand = case when stand = 'terug' then stand else p_stand end where id = p_id and test = p_test returning * into b;
+  if b.id is null or b.test or b.user_id is null then return b.stand; end if;   -- een test geeft nooit Plus
+  if b.stand = 'betaald' then insert into private.plus (user_id, bron) values (b.user_id, 'gekocht') on conflict (user_id) do nothing;
+  elsif b.stand = 'terug' and not exists (select 1 from private.betalingen where user_id = b.user_id and stand = 'betaald' and not test) then delete from private.plus where user_id = b.user_id and bron = 'gekocht'; end if;
+  return b.stand;
 end $$;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'dienst\_%' loop

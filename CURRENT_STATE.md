@@ -80,8 +80,11 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - In het spel: eigen vlag (`teken` 0-8, `stijl` 0-4, Plus) en teams (maken met Plus, meedoen met een code voor iedereen, hooguit 10). De server controleert Plus.
 - Idee dat Toine niet koos: de Gouden Bak.
 
-## Betalen (25 december 2026, klaar maar NIET live)
-- Toine heeft geen KvK-nummer. Mollie eist dat. Daarom is er niets uitgerold: migratie `binloo_betalen` (deel "betalen" in `database/schema.sql`) en Edge Function `supabase/functions/betaal` staan alleen in de repo, getest met een nagemaakte Mollie (`node supabase/functions/betaal/test.mjs`).
-- De app vraagt bij de Plus-pagina of verkopen kan. Bestaat de functie niet, dan blijft de knop 'Binnenkort te koop'.
-- Voor de verkoop met Mollie nodig: KvK, functie en migratie uitrollen (verify_jwt uit), geheimen MOLLIE_KEY en VERKOOP=aan (door Toine zelf in Supabase), privacytekst over betalen, voorwaarden met naam en contactgegevens, en een andere routedienst dan FOSSGIS.
+## Betalen (25 december 2026): via Creem, knop nog uit
+- Keuze van Toine: Creem (geen KvK nodig om aan te melden, iDEAL kan bij eenmalig), prijs 2,99 euro. Mollie eist KvK.
+- Edge Function `betaal` (`supabase/functions/betaal`, verify_jwt uit) en migratie `binloo_betalen` staan live, maar doen niets zonder geheimen. Proef: `node --experimental-strip-types supabase/functions/betaal/test.mjs`.
+- Geheimen, door Toine zelf in Supabase bij Edge Functions, Secrets: CREEM_KEY, CREEM_PRODUCT, CREEM_WEBHOOK en als laatste VERKOOP=aan. De koopknop gaat dan vanzelf aan. Webhook-adres: `https://ppvwlsxonuybcopdvubd.supabase.co/functions/v1/betaal`, berichten: checkout.completed, refund.created, dispute.created.
+- Met een test-sleutel (creem_test_) ziet alleen Toine (gratis Plus) de knop 'Doe een testbetaling'. Die geeft nooit Plus.
+- Product in Creem: Binloo Plus, 2,99 EUR, eenmalig, btw in de prijs.
+- Voor VERKOOP=aan nog nodig: andere routedienst dan FOSSGIS (niet-commercieel), KvK-vraag door Toine, en naam en contactgegevens in `voorwaarden.html` nakijken.
 - Slot op Plus: de server beslist. Bij elke start en bij Breng me terug kijkt de app opnieuw.

@@ -8,12 +8,27 @@
 // Tekst buiten de pagina (spraak, tekening)? Gebruik PBTaal.t('...') en PBTaal.lang.
 PBTaal.start({
   teksten: {
+    // Voorwaarden en Creem
+    'Voorwaarden van Binloo Plus': 'Terms of Binloo Plus',
+    'Wat je krijgt': 'What you get',
+    'Met Binloo Plus krijg je extra functies in Binloo: Breng me terug, een eigen vlag en zelf een team maken in het spel. Zoeken naar bakken en toiletten is voor iedereen gratis.': 'Binloo Plus gives you extra features in Binloo: Take me back, your own flag and making your own team in the game. Finding bins and toilets is free for everyone.',
+    'Plus hoort bij je account. Log je op een andere telefoon in met hetzelfde account, dan heb je daar ook Plus. Verwijder je je account, dan ben je Plus kwijt.': 'Plus belongs to your account. If you sign in on another phone with the same account, you have Plus there too. If you delete your account, you lose Plus.',
+    'Betalen': 'Paying',
+    'Plus kost € 2,99, met btw. Je betaalt één keer. Het is geen abonnement.': 'Plus costs € 2.99, including VAT. You pay once. It is not a subscription.',
+    'Je koopt Plus bij Creem. Dat bedrijf verkoopt Plus voor ons, regelt de betaling en de btw en stuurt je de bon.': 'You buy Plus from Creem. That company sells Plus for us, handles the payment and VAT and sends you the receipt.',
+    'Normaal kun je een aankoop op internet binnen 14 dagen annuleren. Plus staat meteen aan. Daarom vragen we je vóór het betalen of je het goed vindt dat dit dan niet meer kan.': 'Normally you can cancel an online purchase within 14 days. Plus is on right away. That is why we ask you before paying whether you agree that this is then no longer possible.',
+    'Werkt Plus niet goed? Mail ons, dan zoeken we samen naar een oplossing. Je houdt altijd de rechten die je volgens de wet hebt.': 'Does Plus not work properly? Email us and we will look for a solution together. You always keep the rights you have by law.',
+    'Goed om te weten': 'Good to know',
+    'De pijl en de meters zijn een hulp. Je plek is niet altijd precies, zeker binnen of tussen hoge gebouwen. Let zelf op het verkeer.': 'The arrow and the distance are an aid. Your location is not always exact, especially indoors or between tall buildings. Watch the traffic yourself.',
+    'De plekken die je onthoudt, staan alleen op je eigen toestel. Raak je je toestel kwijt of wis je de gegevens, dan kunnen wij ze niet terughalen.': 'The places you save are only on your own device. If you lose your device or clear the data, we cannot get them back.',
+    'Koop je Plus, dan betaal je bij Creem, een bedrijf in Estland. Creem krijgt je naam, je e-mailadres en je betaalgegevens, wij bewaren die niet. Wij bewaren het nummer van de betaling, of hij is gelukt en wanneer. Verwijder je je account, dan bewaren we de betaling zonder jouw account erbij.': 'If you buy Plus, you pay at Creem, a company in Estonia. Creem receives your name, your email address and your payment details, we do not keep those. We keep the payment number, whether it worked and when. If you delete your account, we keep the payment without your account.',
+    'Je betaalt veilig via Creem, bijvoorbeeld met iDEAL. Creem is de verkoper en staat op je bon.': 'You pay safely through Creem, for example with iDEAL. Creem is the seller and is on your receipt.',
+    'Lees de voorwaarden': 'Read the terms',
     // Plus kopen
     'Plus is nog niet te koop.': 'Plus is not for sale yet.',
     'Je hebt al Plus.': 'You already have Plus.',
     'Zet eerst het vinkje aan.': 'Tick the box first.',
     'Ik wil Plus meteen gebruiken. Ik weet dat ik de koop dan niet meer binnen 14 dagen kan annuleren.': 'I want to use Plus right away. I know I can then no longer cancel the purchase within 14 days.',
-    'Je betaalt veilig via Mollie, bijvoorbeeld met iDEAL.': 'You pay safely through Mollie, for example with iDEAL.',
     'Even kijken of je betaling binnen is…': 'Checking whether your payment has arrived…',
     'De testbetaling is gelukt. Er is geen geld betaald.': 'The test payment worked. No money was paid.',
     'Je betaling is gelukt. Plus staat aan!': 'Your payment worked. Plus is on!',
@@ -22,7 +37,6 @@ PBTaal.start({
     'Doe een testbetaling': 'Make a test payment',
     'Koop Plus': 'Buy Plus',
     'Log in om te kopen': 'Sign in to buy',
-    'Koop je Plus, dan betaal je bij Mollie, een Nederlandse betaaldienst. Mollie krijgt je betaalgegevens, wij niet. Wij bewaren het nummer van de betaling, of hij is gelukt en wanneer. Verwijder je je account, dan bewaren we de betaling zonder jouw account erbij.': 'If you buy Plus, you pay at Mollie, a Dutch payment service. Mollie receives your payment details, we do not. We keep the payment number, whether it worked and when. If you delete your account, we keep the payment without your account.',
     'Binloo Plus': 'Binloo Plus',
     // Plus, Breng me terug en teams
     'eenmalig': 'one-time',

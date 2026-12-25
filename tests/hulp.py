@@ -226,7 +226,7 @@ class Proef:
                         m = self.mens; b = json.loads(r.request.post_data); w = m.get('winkel', {'koop': False, 'test': False}); m['kassa'] = m.get('kassa', []) + [b]
                         if b['actie'] == 'stand': return r.fulfill(json=w, headers=CORS)
                         if r.request.headers.get('authorization') != 'Bearer sleutel': return r.fulfill(status=401, json={'fout': 'NIET_INGELOGD'}, headers=CORS)
-                        if b['actie'] == 'koop': return r.fulfill(json={'link': m.get('kassalink', 'https://www.mollie.com/checkout/x')}, headers=CORS)
+                        if b['actie'] == 'koop': return r.fulfill(json={'link': m.get('kassalink', 'https://checkout.creem.io/x')}, headers=CORS)
                         m['plus'] = m.get('plus') or m.get('betaald') == 'betaald' and not w['test']; return r.fulfill(json={'stand': m.get('betaald'), 'test': w['test']}, headers=CORS)
                     return self.nepbank(r, d.path.rsplit('/', 1)[-1], json.loads(r.request.post_data or '{}'))
                 if d.hostname == 'api.pdok.nl':

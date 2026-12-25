@@ -13,7 +13,7 @@
     let aan; try { aan = await M.call('binloo_plus') === true; } catch { return; }   // geen internet: wat we al wisten
     if (S.user?.id !== id) return; mem.v.id = id; mem.v.aan = aan; mem.save(); if (was !== aan) meld();
   }
-  // ---------- kopen ---------- via de Edge Function `betaal` en Mollie. De knop gaat vanzelf aan zodra de server zegt dat het mag.
+  // ---------- kopen ---------- via de Edge Function `betaal` en Creem. De knop gaat vanzelf aan zodra de server zegt dat het mag.
   let winkel = null, melding = '';   // winkel: { koop, test }
   const FOUT = { NIET_INGELOGD: 'Log opnieuw in.', HEEFT_AL: 'Je hebt al Plus.', TE_VAAK: 'Je hebt dit te vaak geprobeerd. Wacht een uur en probeer het opnieuw.', NIET_TE_KOOP: 'Plus is nog niet te koop.' };
   async function kassa(actie, extra) {
@@ -24,13 +24,13 @@
   function koopknop(tekst) {
     const mis = el('p', { className: 'xa-fout', role: 'alert' }), vink = el('input', { type: 'checkbox', id: 'pl-akkoord' }), knop = el('button', { type: 'button', className: 'knop hoofd', textContent: tekst, onclick: async () => {
       mis.textContent = ''; if (!vink.checked) { mis.textContent = 'Zet eerst het vinkje aan.'; return vink.focus(); }
-      knop.disabled = true; try { const { link } = await kassa('koop', { akkoord: true }); if (!/^https:\/\/([a-z0-9-]+\.)*mollie\.com\//.test(link)) throw new Error('Dat lukt nu niet. Probeer het later nog eens.'); location.href = link; } catch (e) { mis.textContent = e.message; knop.disabled = false; }
+      knop.disabled = true; try { const { link } = await kassa('koop', { akkoord: true }); if (!/^https:\/\/([a-z0-9-]+\.)*creem\.io\//.test(link)) throw new Error('Dat lukt nu niet. Probeer het later nog eens.'); location.href = link; } catch (e) { mis.textContent = e.message; knop.disabled = false; }
     } });
-    return [el('label', { className: 'pl-akkoord', htmlFor: 'pl-akkoord' }, vink, el('span', { textContent: 'Ik wil Plus meteen gebruiken. Ik weet dat ik de koop dan niet meer binnen 14 dagen kan annuleren.' })), mis, knop, el('p', { className: 'sp-klein', textContent: 'Je betaalt veilig via Mollie, bijvoorbeeld met iDEAL.' })];
+    return [el('label', { className: 'pl-akkoord', htmlFor: 'pl-akkoord' }, vink, el('span', { textContent: 'Ik wil Plus meteen gebruiken. Ik weet dat ik de koop dan niet meer binnen 14 dagen kan annuleren.' })), mis, knop, el('p', { className: 'sp-klein', textContent: 'Je betaalt veilig via Creem, bijvoorbeeld met iDEAL. Creem is de verkoper en staat op je bon.' }), el('p', { className: 'sp-klein' }, el('a', { href: 'voorwaarden.html', textContent: 'Lees de voorwaarden' }))];
   }
-  // Terug van Mollie. Soms duurt het een paar tellen voordat de betaling binnen is.
+  // Terug van Creem. Zij plakken zelf nog nummers achter het adres; die halen we weg. Soms duurt het een paar tellen voordat de betaling binnen is.
   async function terug() {
-    const q = new URLSearchParams(location.search); if (!q.has('betaald')) return; q.delete('betaald'); history.replaceState(history.state, '', location.pathname + (q.size ? '?' + q : '') + location.hash);
+    const q = new URLSearchParams(location.search); if (!q.has('betaald')) return; for (const k of ['betaald', 'request_id', 'checkout_id', 'order_id', 'customer_id', 'subscription_id', 'product_id', 'signature']) q.delete(k); history.replaceState(history.state, '', location.pathname + (q.size ? '?' + q : '') + location.hash);
     A.go('meer'); melding = 'Even kijken of je betaling binnen is…'; open(); let d = null;
     for (let i = 0; i < 6; i++) { try { d = await kassa('kijk'); } catch { d = null; } if (d?.stand && d.stand !== 'open') break; await new Promise(ok => setTimeout(ok, 2500)); }
     if (d?.stand === 'betaald' && !d.test) await kijk();

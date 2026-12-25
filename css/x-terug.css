@@ -29,3 +29,4 @@
 .tr-balk .rij{grid-template-columns:1fr 1.5fr}.sp-stand>.bol{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:14px;background:var(--licht);color:var(--op-licht)}
 .pl-akkoord{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:12px;border-radius:var(--r-knop);background:var(--paneel);font-size:var(--t2);text-align:left}.pl-akkoord input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--actie)}
 .pl-melding{margin:0 0 16px;padding:12px;border-radius:var(--r-knop);background:var(--licht);color:var(--op-licht);text-align:center;font-weight:600}
+.pl-koop a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px}.pl-koop p:has(>a){margin:0}
