@@ -1,6 +1,6 @@
 import cv2,numpy as np,subprocess,sys,json,math
 from PIL import Image,ImageDraw,ImageFont
-W,H,R=1080,1920,30; B=60/112
+W,H,R=1080,1920,30; B=60/92
 hx=lambda s:tuple(int(s[i:i+2],16) for i in(1,3,5))
 PA,OR,RO,INK,WIT=map(hx,('#4033c7','#ff7a3d','#d6336c','#17152b','#ffffff')); L_PA,L_OR,L_RO,L_TE=map(hx,('#dcd8ff','#ffd9c4','#ffd3e0','#dcd8ff'))
 cl=lambda q:max(0.,min(1.,q)); zacht=lambda q:(lambda x:x*x*(3-2*x))(cl(q)); uit=lambda q:1-(1-cl(q))**4
@@ -9,22 +9,39 @@ F=lambda n,m:ImageFont.truetype(f'/usr/share/fonts/opentype/inter/InterDisplay-{
 # --- beelden
 CL={}; KL={}
 def laad(n):
-    p=subprocess.Popen(['ffmpeg','-v','error','-i',f'uit/{n}.mp4','-vf','scale=1080:-2:flags=area' if n=='land' else 'scale=736:-2:flags=area','-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE); w=1080 if n=='land' else 736; h=round(2556*w/1178/2)*2
-    d=np.frombuffer(p.stdout.read(),np.uint8); h=2344 if len(d)%(w*2344*3)==0 and w==1080 else h; CL[n]=d.reshape(-1,h,w,3)
+    w=1080; p=subprocess.Popen(['ffmpeg','-v','error','-i',f'uit/{n}.mp4','-vf','scale=1080:2344:flags=area','-f','rawvideo','-pix_fmt','bgr24','-'],stdout=subprocess.PIPE); CL[n]=[]
+    while len(b:=p.stdout.read(1080*2344*3))==1080*2344*3: CL[n].append(cv2.imencode('.jpg',np.frombuffer(b,np.uint8).reshape(2344,1080,3),[1,96])[1])
+def beeld(c,i): return cv2.imdecode(CL[c][max(0,min(i,len(CL[c])-1))],1)[...,::-1].copy()
 M={}
 for f in('wc','fiets','vrienden','land'):
     for m in json.load(open(f'uit/{f}.json')): M.setdefault(m['scene'],[]).append(m)
 # --- tijdlijn: (clip, van, tot, seconden, tekst, nadruk, hoofdstuk)
-T0=3.35
-SEG=[('wc',4,62,2.05,['Nodig?','Eén tik.'],1,0),('wc',80,160,2.15,['Je ziet of het open is.','En wat het kost.'],1,0),('wc',172,264,2.35,['Volg gewoon','de pijl.'],1,0),('wc',264,300,1.15,['Hèhè.'],0,0),('wc',322,390,1.75,['Was het schoon?','Geef sterren.'],1,0),
- ('fiets1',6,92,2.45,['Fiets neergezet?','Pinloo onthoudt de plek.'],1,1),('fiets2',8,108,2.45,['Straks loop je','er zo naartoe.'],1,1),('fiets2',108,141,.95,['Daar staat hij.'],0,1),
- ('vrienden',0,86,2.35,['Elkaar kwijt?','Je ziet waar iedereen is.'],1,2),('vrienden',86,212,3.15,['Tik op Sam.','En loop naar hem toe.'],1,2),('erbij',4,50,1.55,['Mis je een toilet?','Zet het er zelf op.'],1,0)]
+T0=6*B+.55
+# (clip, [(seconde, beeldje)...], tekst, hoofdstuk, zoom, waar in het scherm (0-1), zin 2 pas na)
+SEG=[('wc',[(0,4),(1.5,20),(1.75,27),(2.8,62)],['Tik op','Toilet zoeken.'],0,1,.8),
+ ('wc',[(0,62),(2.6,81)],['Dit toilet is','het dichtst bij jou.'],0,1.24,.74),
+ ('wc',[(0,81),(1.1,82),(1.35,89),(1.9,106),(3.0,113),(4.3,163),(5.3,170)],['Tik op Meer info.','Tijden, prijs en adres.'],0,1.0,.5),
+ ('wc',[(0,170),(1.1,173),(1.35,180),(5.0,263)],['Tik op Loop hierheen.','Volg de pijl.'],0,1,.5),
+ ('wc',[(0,264),(1.7,300)],['Je bent er!'],0,1,.5),
+ ('wc',[(0,322),(1.4,339),(1.65,346),(1.9,352),(3.1,390)],['Was het schoon?','Geef sterren.'],0,1.24,.78),
+ ('fiets1',[(0,4),(1.6,16),(1.85,23),(2.7,42)],['Zet je fiets neer.','Tik op Plek onthouden.'],1,1,.8),
+ ('fiets1',[(0,42),(1.2,43),(1.45,50),(2.1,68),(3.6,98)],['Kies Fiets.','Pinloo onthoudt de plek.'],1,1.0,.2),
+ ('fiets2',[(0,4),(1.6,20),(1.85,27),(2.5,42)],['Wil je terug?','Tik op Naar mijn fiets.'],1,1,.8),
+ ('fiets2',[(0,42),(2.9,108),(4.1,141)],['Volg de pijl','naar je fiets.'],1,1,.5),
+ ('vrienden',[(0,104),(2.7,126)],['Maak een groep.','Stuur de link naar je vrienden.'],2,1.12,.5),
+ ('vrienden',[(0,0),(3.1,84)],['Op de kaart zie je','waar iedereen is.'],2,1.2,.42),
+ ('vrienden',[(0,126),(1.4,137),(1.65,144),(4.7,212)],['Tik op een vriend.','Volg de pijl.'],2,1,.4)]
 t=T0; TL=[]
-for s in SEG: TL.append((t,)+s); t+=s[3]
-TE=t; EIND=TE+5.0; N=round(EIND*R)
-def uit_t(clip,n):   # welk moment in de film hoort bij dit beeldje
-    for a,c,v,w,d,*_ in TL:
-        if c==clip and v<=n<=w: return a+(n-v)/(w-v)*d
+for c,kf,tekst,h,z,fy in SEG: TL.append(dict(a=t,d=kf[-1][0],c=c,kf=kf,tekst=tekst,h=h,z=z,fy=fy)); t+=kf[-1][0]
+TE=t; EIND=TE+6.2; N=round(EIND*R)
+def bron(S,u): return float(np.interp(u,[k[0] for k in S['kf']],[k[1] for k in S['kf']]))
+def tikken():   # op welk moment komt de vinger neer, en waar
+    uit=[]
+    for S in TL:
+        for m in M.get(S['c'],[]):
+            n=m['n']
+            if S['kf'][0][1]<=n<S['kf'][-1][1] and any(k[1]==n for k in S['kf']): uit.append((S,S['a']+[k[0] for k in S['kf'] if k[1]==n][0],m['x'],m['y']))
+    return uit
 # --- tekst: elk woord schuift van onder zijn regel omhoog
 class Zin:
     def __init__(s,regels,nadruk,kleur,klem,t0,t1,x=76,y=128,m=92,mid=False):
@@ -68,36 +85,50 @@ def rond(w,h,r):
 KD=13; MS=rond(PW,PH,RND); MF=rond(PW+2*KD,PH+2*KD,RND+KD); SCH=cv2.GaussianBlur(cv2.copyMakeBorder(MF,140,140,140,140,cv2.BORDER_CONSTANT,value=0),(0,0),38); SCH=(SCH.astype(np.float32)*.34).astype(np.uint8)
 fs=ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-SemiBold.otf',30)
 fk=ImageFont.truetype('/usr/share/fonts/opentype/inter/Inter-SemiBold.otf',24)
-def balk(scr,donker):   # klok, signaal en batterij, zoals op je eigen telefoon
-    k=WIT if donker else INK; i=Image.fromarray(scr[:92]); d=ImageDraw.Draw(i); d.text((62,31),'14:20',font=fs,fill=k)
+def balk(gr,donker):
+    scr=cv2.resize(gr[:135],(736,92),interpolation=cv2.INTER_AREA)   # klok, signaal en batterij, zoals op je eigen telefoon
+    k=WIT if donker else INK; i=Image.fromarray(scr); d=ImageDraw.Draw(i); d.text((62,31),'14:20',font=fs,fill=k)
     for j in range(4): d.rounded_rectangle((576+j*9,56-6-j*5,582+j*9,56),2,fill=k)
-    d.rounded_rectangle((632,36,676,57),6,outline=k,width=2); d.rounded_rectangle((636,40,664,53),3,fill=k); d.rounded_rectangle((678,43,681,50),1,fill=k); d.rounded_rectangle((PW//2-112,20,PW//2+112,83),32,fill=(0,0,0)); scr[:92]=np.array(i)
+    d.rounded_rectangle((632,36,676,57),6,outline=k,width=2); d.rounded_rectangle((636,40,664,53),3,fill=k); d.rounded_rectangle((678,43,681,50),1,fill=k); d.rounded_rectangle((PW//2-112,20,PW//2+112,83),32,fill=(0,0,0)); gr[:135]=cv2.resize(np.array(i),(1080,135),interpolation=cv2.INTER_CUBIC)
+SW,SH=1080,2342; MB=rond(SW,SH,int(55*SW/393))
+def seg(t):
+    return next((S for S in reversed(TL) if S['a']<=t),TL[0])
 def scherm(t):
-    for a,c,v,w,d,*_ in TL:
-        if a<=t<a+d or c=='erbij' and t>=a:
-            n=v+(t-a)/d*(w-v); i=min(int(n),len(CL[c])-1,w); s=CL[c][i][:PH].copy()
-            for m in M.get(c,[]):
-                q=(n-m['n'])/8
-                if 0<=q<1.35:
-                    o=s.copy(); r=int(34*(1-.22*math.sin(cl(q*1.4)*math.pi))); X,Y=int(m['x']*PW/393),int(m['y']*PW/393); cv2.circle(o,(X,Y),r,(40,36,70),-1,cv2.LINE_AA); al=.42*cl(q*5)*(1-cl((q-.95)/.4)); s=cv2.addWeighted(o,al,s,1-al,0)
-                    o=s.copy(); cv2.circle(o,(X,Y),r+int(26*cl(q-.35)),(255,255,255),3,cv2.LINE_AA); al=.7*cl(q*5)*(1-cl((q-.7)/.6)); s=cv2.addWeighted(o,al,s,1-al,0)
-            balk(s,int(s[96,20].sum())<420); return s
-    s=CL['wc'][4][:PH].copy(); balk(s,False); return s
+    S=seg(t); n=bron(S,min(max(t-S['a'],0),S['d'])); i=int(round(n)); s=beeld(S['c'],i)
+    s=s[:SH].copy()
+    for T,tt,x,y in TIKKEN:
+        if T is not S: continue
+        X,Y=int(x*SW/393),int(y*SW/393); u=t-tt
+        if -1.05<u<0:   # een ring om de knop: hier gaat het gebeuren
+            for k in(0,.5):
+                f=((u+1.05)/.75+k)%1; o=s.copy(); cv2.circle(o,(X,Y),int(118-58*f),WIT,13,cv2.LINE_AA); cv2.circle(o,(X,Y),int(118-58*f),OR,8,cv2.LINE_AA); al=math.sin(math.pi*f)*cl((u+1.05)*6); s=cv2.addWeighted(o,al,s,1-al,0)
+        if -.12<u<.3:
+            o=s.copy(); r=int(58-12*math.sin(cl((u+.12)/.3)*math.pi)); cv2.circle(o,(X,Y),r,INK,-1,cv2.LINE_AA); cv2.circle(o,(X,Y),r,WIT,5,cv2.LINE_AA); al=.6*cl((u+.12)*10)*(1-cl((u-.08)/.12)); s=cv2.addWeighted(o,al,s,1-al,0)
+    balk(s,int(s[141,29].sum())<420); return s
+def zoom(t):
+    S=seg(t); i=TL.index(S); P=TL[i-1] if i else S; q=zacht((t-S['a']-.1)/.7) if P['h']==S['h'] else 1; z0,f0=(P['z'],P['fy']) if P['h']==S['h'] else (1,S['fy']); return z0+(S['z']-z0)*q,(f0*z0+(S['fy']*S['z']-f0*z0)*q)/(z0+(S['z']-z0)*q)
 def telefoon(im,t,x,y,z,kant=0):
-    s=scherm(t); w=int(PW*z)//2*2; h=int(PH*z); k=int(KD*z)
+    s=scherm(t); zz,fy=zoom(t) if y<=441 else (1,.5); z=z*zz; w=int(PW*z)//2*2; h=int(PH*z); k=int(KD*z); y=int(y-(h-PH)*fy)
     sw,sh=int(SCH.shape[1]*z),int(SCH.shape[0]*z); mix(im,cv2.resize(SCH,(sw,sh)),(20,12,60),int(x-sw/2),int(y-140*z-k+34))
-    f=cv2.resize(MF,(w+2*k,h+2*k),interpolation=cv2.INTER_AREA); mix(im,f,(18,17,26),int(x-w/2)-k,int(y)-k)
-    plak(im,s if z==1 else cv2.resize(s,(w,h),interpolation=cv2.INTER_AREA if z<1 else cv2.INTER_LINEAR),MS if z==1 else cv2.resize(MS,(w,h),interpolation=cv2.INTER_AREA),int(x-w/2),int(y))
+    f=cv2.resize(MF,(w+2*k,h+2*k),interpolation=cv2.INTER_AREA if z<=1 else cv2.INTER_LINEAR); mix(im,f,(18,17,26),int(x-w/2)-k,int(y)-k)
+    plak(im,cv2.resize(s,(w,h),interpolation=cv2.INTER_AREA),cv2.resize(MB,(w,h),interpolation=cv2.INTER_AREA),int(x-w/2),int(y)); return zz
 # --- hoofdstukken
 HK=[(L_PA,PA,INK),(L_OR,hx('#c2410c'),INK),(L_RO,hx('#c2255c'),INK)]
 VR=[('wc',PA,['Waar is hier','een wc?'],0),('fiets',OR,['Waar stond','mijn fiets?'],B*2),('vriend',RO,['Waar','zijn jullie?'],B*4)]
 Z=[Zin(r,-1,WIT if n!='fiets' else INK,WIT,t0+.1,(t0+2*B if n!='vriend' else T0-.3),mid=True,y=1230,m=128) for n,_,r,t0 in VR]
-Z+=[Zin(r,nd,HK[h][2],HK[h][1],a+(.12 if i else .1),a+d+(.02 if i<len(TL)-1 else 0)) for i,(a,c,v,w,d,r,nd,h) in enumerate(TL)]
-Z+=[Zin(['Ruim 10.000 toiletten.','In heel Nederland.'],1,INK,PA,TE+.35,TE+2.45,y=170)]
-LG=TE+2.45; Z+=[Zin(['Pinloo'],-1,WIT,WIT,LG+.35,99,mid=True,y=1060,m=210),Zin(['Vind het terug.'],-1,hx('#ffb48e'),WIT,LG+.65,99,mid=True,y=1352,m=78)]
+for i,S in enumerate(TL):
+    e=S['a']+S['d']; Z.append(Zin(S['tekst'],len(S['tekst'])-1,HK[S['h']][2],HK[S['h']][1],S['a']+.1,e,y=150))
+Z+=[Zin(['Ruim 10.000 toiletten.','In heel Nederland.'],1,INK,PA,TE+.5,TE+3.3,y=170)]
+LG=TE+3.3; Z+=[Zin(['Pinloo'],-1,WIT,WIT,LG+.35,99,mid=True,y=1060,m=210),Zin(['Vind het terug.'],-1,hx('#ffb48e'),WIT,LG+.65,99,mid=True,y=1352,m=78)]
 def cirkel(im,kl,x,y,q):
     if q<=0: return
     r=q*2350; cv2.circle(im,(int(x),int(y)),int(r),kl,-1,cv2.LINE_AA)
+fh=F('Bold',34)
+def hoofd(im,h,t):   # bovenaan zie je waar je bent: toilet, fiets of vrienden
+    d=Image.fromarray(im[56:120]); p=ImageDraw.Draw(d); x=76
+    for k,n in enumerate(('Toilet','Fiets','Vrienden')):
+        w=fh.getlength(n)+48; aan=k==h; p.rounded_rectangle((x,4,x+w,58),27,fill=HK[h][1] if aan else None); p.text((x+24,31),n,font=fh,fill=WIT if aan else tuple(int(a*.55+b*.45) for a,b in zip(INK,HK[h][0])),anchor='lm'); x+=w+(10 if aan else 0)
+    im[56:120]=np.array(d)
 def frame(n):
     t=n/R; im=np.empty((H,W,3),np.uint8)
     if t<T0:
@@ -112,16 +143,19 @@ def frame(n):
         if t<T0-.12: pin(im,nm,t-t0,W//2,1010,620)
         if t>T0-.32: telefoon(im,T0,W/2,440+1500*(1-uit((t-T0+.32)/.75)),1)
     elif t<TE+.6:
-        i=[k for k,x in enumerate(TL) if x[0]<=t]; i=i[-1] if t<TE else len(TL)-1; h=TL[i][7]; im[:]=HK[h][0]; a=TL[i][0]
-        if i and TL[i-1][7]!=h and t-a<.55: im[:]=HK[TL[i-1][7]][0]; cirkel(im,HK[h][0],W/2,1000,zacht((t-a)/.55))
-        y=440+1500*(1-uit((t-T0+.32)/.75)); st=[x for x in(TL[5][0],TL[8][0],TL[10][0]) if t>=x-.0]; q=1 if not st else 1-.05*math.exp(-9*(t-st[-1]))*math.cos(12*(t-st[-1])); u=(t-T0)/(TE-T0)
-        if t<TE: telefoon(im,t,W/2,y,q*(1+.0*u))
+        S=seg(t); i=TL.index(S); h=S['h']; im[:]=HK[h][0]; a=S['a']
+        if i and TL[i-1]['h']!=h and t-a<.55: im[:]=HK[TL[i-1]['h']][0]; cirkel(im,HK[h][0],W/2,1000,zacht((t-a)/.55))
+        y=440+1500*(1-uit((t-T0+.32)/.75))
+        if t<TE:
+            wis=i and TL[i-1]['h']!=h and t-a<.55; onder=im[:440].copy(); telefoon(im,t,W/2,y,1)
+            if y<=441 and zoom(t)[0]>1.001 or i and TL[i-1]['z']>1 and t-a<.9: g=np.clip((np.arange(440)-385)/45.,0,1)[:,None,None]; im[:440]=(im[:440]*g+onder*(1-g)).astype(np.uint8)
+            if not wis and y<=441: hoofd(im,h,t)
         else:   # het scherm groeit tot de hele film
-            q=zacht((t-TE)/.6); g=CL['land'][min(int((t-TE)*R*1.25),len(CL['land'])-1)]; w=int(PW+(W-PW)*q); hh=int(PH+(2344-PH)*q); yy=int(440+(-150-440)*q); r=max(1,int(RND*(1-q))); v=cv2.resize(g,(w,hh),interpolation=cv2.INTER_AREA)
-            if q<.15: s=scherm(TE-.01); s=cv2.resize(s,(w,hh)); v=cv2.addWeighted(v,q/.15,s,1-q/.15,0)
+            q=zacht((t-TE)/.6); g=beeld('land',int((t-TE)*R*.98)); w=int(PW+(W-PW)*q); hh=int(PH+(2344-PH)*q); yy=int(440+(-150-440)*q); r=max(1,int(RND*(1-q))); v=cv2.resize(g,(w,hh),interpolation=cv2.INTER_AREA)
+            if q<.15: s=scherm(TE-.01); s=cv2.resize(s,(w,hh),interpolation=cv2.INTER_AREA); v=cv2.addWeighted(v,q/.15,s,1-q/.15,0)
             mix(im,rond(w+26,hh+26,r+13),(18,17,26),(W-w)//2-13,yy-13); plak(im,v,rond(w,hh,r),(W-w)//2,yy)
     else:
-        g=CL['land'][min(int((t-TE)*R*1.25),len(CL['land'])-1)]; im[:]=g[150:150+H]
+        g=beeld('land',int((t-TE)*R*.98)); im[:]=g[150:150+H]
     if TE+.1<t<LG+.5:   # licht vlak achter de tekst, zodat je hem goed leest
         q=zacht((t-TE-.1)/.4); g=np.clip(1.25-np.arange(H)/520.,0,1)**1.2*.94*q; g=(g*255).astype(np.uint8)[:560,None].repeat(W,1); mix(im,g,L_PA,0,0)
     if t>=LG:
@@ -131,11 +165,11 @@ def frame(n):
         d=Image.fromarray(im[H-70:H-24]); q=t<LG+.45; ImageDraw.Draw(d).text((W/2,20),'Kaart: © OpenStreetMap, OpenFreeMap',font=fk,fill=(70,66,110) if q else (178,170,245),anchor='mm'); im[H-70:H-24]=np.array(d)
     return im
 if __name__=='__main__':
-    for n in('wc','fiets1','fiets2','vrienden','erbij','land'): laad(n)
-    TIK=[round(x,3) for c,l in M.items() for m in l for x in[uit_t(c,m['n']+5)] if x]; ER=[TL[3][0]+.02,TL[7][0]+.0]
+    for n in('wc','fiets1','fiets2','vrienden','land'): laad(n)
+    TIKKEN=[(S,tt+.17,x,y) for S,tt,x,y in tikken()]; TIK=[round(x[1],3) for x in TIKKEN]; ER=[TL[4]['a']+.02,TL[9]['a']+2.9]
     print('duur',N/R,'TE',TE)
     if sys.argv[1]=='blad':
-        ks=[float(x) for x in sys.argv[2].split(',')] if len(sys.argv)>2 else [.12,.35,.8,1.2,1.5,2.4,2.95,3.2,3.45]+[a+x*d for a,c,v,w,d,*_ in TL for x in(.07,.3,.85)]+[TE+x for x in(.1,.3,.7,1.3,2.2,2.6,2.8,3.1,4.6)]
+        ks=[float(x) for x in sys.argv[2].split(',')] if len(sys.argv)>2 else [.12,.35,.8,1.2,1.5,2.4,2.95,3.2,3.45]+[S['a']+x*S['d'] for S in TL for x in(.22,.42,.9)]+[TE+x for x in(.1,.3,.7,1.6,3,3.6,4,6)]
         o=[cv2.resize(frame(round(k*R)),(216,384),interpolation=cv2.INTER_AREA) for k in ks]; c=int(sys.argv[3]) if len(sys.argv)>3 else 12
         while len(o)%c: o.append(o[0]*0)
         Image.fromarray(np.vstack([np.hstack(o[i:i+c]) for i in range(0,len(o),c)])).save('blad.jpg',quality=88)
