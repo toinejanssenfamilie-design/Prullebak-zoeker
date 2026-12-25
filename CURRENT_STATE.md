@@ -30,6 +30,6 @@ Pinloo = de vroegere Binloo. Prullenbakken, afvalhulp, spel, rondje en badges zi
 - **Adressen**: `scripts/straten.mjs` zoekt per plek het dichtstbijzijnde adres (PDOK), bewaard in `werk/straten.json`. Rijen hebben extra p q e b t d r m, zie `js/basis.js`.
 - `pinloo.nl` kopen (was vrij op 25 december), daarna CNAME, Google, Supabase, Creem en QR omzetten.
 - Creem: winkel en product heten sinds 25 dec Pinloo (Plus), nog testmodus. Nog: account laten controleren, echte sleutel en webhook, iDEAL nakijken. KvK bellen na kerst.
-- Google-inlogscherm heet nog Binloo.
+- Google-inlogscherm: naam staat sinds 25 dec op Pinloo, maar Google toont hem pas na "Verify branding". Doen na pinloo.nl.
 - Meer open lijsten met toiletten zoeken.
 - iPhone-app (`iphone/`) is nog de oude Binloo.
