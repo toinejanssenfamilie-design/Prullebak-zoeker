@@ -32,12 +32,12 @@
     const oud = b.aanvul?.mijn || {}, w = { voor: oud.voor || null, prijs: Number.isInteger(oud.prijs) ? oud.prijs : null, open: oud.open || null };
     A.openPage('Vul aan', v => {
       const keuze = (label, opties, nu, zet) => { const g = el('div', { className: 'keuze', role: 'group', 'aria-label': label }, opties.map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(nu === k), textContent: t, onclick: e => { g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === e.currentTarget))); zet(k); } }))); return g; };
-      const bedrag = el('input', { type: 'text', inputMode: 'decimal', placeholder: '0,70', 'aria-label': 'Prijs in euro', maxLength: 5, value: w.prijs ? (w.prijs / 100).toFixed(2).replace('.', ',') : '' }), geld = el('label', { className: 'veld', hidden: !w.prijs }, el('span', { textContent: '€', translate: false }), bedrag);
+      const bedrag = el('input', { type: 'text', inputMode: 'decimal', placeholder: '0,70', 'aria-label': b.i.z === 'gb' ? 'Prijs in pond' : 'Prijs in euro', maxLength: 5, value: w.prijs ? (w.prijs / 100).toFixed(2).replace('.', ',') : '' }), geld = el('label', { className: 'veld', hidden: !w.prijs }, el('span', { textContent: b.i.z === 'gb' ? '£' : '€', translate: false }), bedrag);
       const deel = /^(\d\d:\d\d)-(\d\d:\d\d)$/.exec(w.open || ''), van = el('input', { type: 'time', 'aria-label': 'Open vanaf', value: deel?.[1] || '08:00' }), tot = el('input', { type: 'time', 'aria-label': 'Open tot', value: deel?.[2] || '20:00' }), tijd = el('div', { className: 'tijd-rij', hidden: !deel }, el('label', { className: 'veld' }, van), el('span', { textContent: 'tot' }), el('label', { className: 'veld' }, tot));
       let geldNu = w.prijs == null ? '' : w.prijs ? 'ja' : 'nee', tijdNu = !w.open ? '' : deel ? 'van' : 'altijd'; const mis = el('p', { className: 'fout', role: 'alert' });
       const knop = btn('Bewaar', 'check', async () => {
         mis.textContent = ''; let prijs = null, uren = null;
-        if (geldNu === 'nee') prijs = 0; else if (geldNu === 'ja') { const n = Math.round(+bedrag.value.replace(',', '.') * 100); if (!(n > 0 && n <= 1000)) { mis.textContent = 'Vul een prijs in tot 10 euro.'; return bedrag.focus(); } prijs = n; }
+        if (geldNu === 'nee') prijs = 0; else if (geldNu === 'ja') { const n = Math.round(+bedrag.value.replace(',', '.') * 100); if (!(n > 0 && n <= 1000)) { mis.textContent = 'Vul een prijs in van hoogstens 10,00.'; return bedrag.focus(); } prijs = n; }
         if (tijdNu === 'altijd') uren = '24/7'; else if (tijdNu === 'van') { if (!van.value || !tot.value || van.value === tot.value) { mis.textContent = 'Vul in van hoe laat tot hoe laat.'; return; } uren = `${van.value}-${tot.value}`; }
         if (!w.voor && prijs == null && !uren && !b.aanvul?.mijn) { mis.textContent = 'Vul minstens één ding in.'; return; }
         knop.disabled = true;

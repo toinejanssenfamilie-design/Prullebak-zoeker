@@ -4,7 +4,8 @@ import { fromBgtToilet, shrunk } from './bronnen.mjs';
 import { build, element, readOsm, split } from './haal.mjs';
 import { fromOsm, merge } from './plekken.mjs';
 import { lees as adres } from './straten.mjs';
-import { GEMEENTEN, dagtijden, lees } from './gemeenten.mjs';
+import { GEMEENTEN, dagtijden, lees, weektijden, brits, berlijn, munchen } from './gemeenten.mjs';
+import { plaatsen, uitRegel } from './plaatsen.mjs';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -61,7 +62,7 @@ await ok('openingstijden: nu open of niet', async () => {
     ['Apr-Oct: 08:00-20:00', wo + '12:00', null], ['sunrise-sunset', wo + '12:00', null], ['Mo-Fr 08:00+', wo + '12:00', null], ['', wo + '12:00', null], ['dagelijks', wo + '12:00', null], [undefined, wo + '12:00', null]]) assert.equal(PBOpen(h, at(t)), want, h + ' ' + t);
 });
 
-await ok('gemeenten: elke lijst heeft een eigen naam en https-adres', () => { assert.equal(new Set(GEMEENTEN.map(g => g.id)).size, GEMEENTEN.length); for (const g of GEMEENTEN) { assert.match(g.arcgis || g.geojson, /^https:/); assert.ok(g.wie && g.n); } });
+await ok('gemeenten: elke lijst heeft een eigen naam en https-adres', () => { assert.equal(new Set(GEMEENTEN.map(g => g.id)).size, GEMEENTEN.length); for (const g of GEMEENTEN) { assert.match(g.arcgis || g.geojson || g.lijst, /^https:/); assert.ok(g.wie && g.n); } });
 await ok('Den Haag en RIVM: tijden, prijs en kranen', () => {
   const dag = (a, b) => Object.fromEntries(['ma', 'di', 'wo', 'do', 'vr'].flatMap(d => [[d, 'Ja'], [d + '_van', a], [d + '_tot', b]]));
   const p = { name: 'Bieb', ...dag('9:00', '17.30'), za: 'Ja', za_van: '10:00', za_tot: '00:00', zo: 'Nee', kosten: '€ 0,50', miva_toilet: 'Ja', baby_verschoontafel: 'Ja' };
@@ -83,6 +84,28 @@ await ok('extra info: adres, website, verdieping en datum', () => {
 await ok('gemeenten: urinoir is voor heren, en een lege plek valt weg', () => {
   const r = lees(GEMEENTEN.find(g => g.id === 'haarlem-wc'), [{ p: { object: 'Toilet', type: 'Urinoir' }, lat: 52.39, lon: 4.63 }, { p: { object: 'Bank' }, lat: 52.39, lon: 4.64 }, { p: { object: 'Toilet' } }]);
   assert.equal(r.length, 1); assert.deepEqual(r[0][4], { x: 'm', u: 1 }); assert.equal(PB.clean(r).length, 1); assert.equal(PB.open(r[0]).source, 'gemeente');
+});
+
+await ok('over de grens: vakjes links van Greenwich, hokken en bits', () => {
+  for (const p of [{ lat: 51.5074, lon: -0.1278 }, { lat: 55.95, lon: -3.19 }, { lat: 52.52, lon: 13.4 }, { lat: 50.85, lon: 4.35 }]) {
+    const k = PB.vakVan(p), r = PB.vakRand(k); assert.match(k, /^\d+_-?\d+$/); assert.ok(p.lat >= r.south && p.lat < r.north && p.lon >= r.west && p.lon < r.east, k); assert.ok(PB.inGebied(p) && !PB.inNL(p));
+    const [y, x] = PB.hokVan(k).split('_').map(n => n * 5), b = PB.bitVan(k); assert.equal(`${y + (b / 5 | 0)}_${x + b % 5}`, k);
+  }
+  assert.ok(!PB.inGebied({ lat: 48.85, lon: 2.35 })); for (const [lat, lon] of [[52.38, 4.63], [50.85, 5.69], [53.21, 6.56], [51.49, 3.61], [52.22, 6.89], [51.44, 5.47]]) assert.ok(PB.inNL({ lat, lon }), lat + ' ' + lon); for (const [lat, lon] of [[51.22, 4.4], [51.05, 3.72], [51.22, 6.77], [50.77, 6.08]]) assert.ok(!PB.inNL({ lat, lon }), lat + ' ' + lon);
+  const s = split([[51.5, -0.12, 'wc', 'node/1', { z: 'gb' }], [51.51, -0.12, 'water', 'node/2', { z: 'gb' }], [51.62, -0.12, 'wc', 'node/3', { z: 'gb', a: 'customers' }]]); assert.equal(Object.values(s.hok).reduce((n, h) => n + h[0], 0), 2); assert.equal(Object.values(s.tel).flatMap(t => Object.values(t.cells)).reduce((n, c) => n + c[0], 0), 2);
+});
+await ok('over de grens: Toilet Map, Berlijn en München', () => {
+  const p = { active: true, updated_at: '2024-01-01T00:00:00Z', created_at: '2015-01-01T00:00:00Z', name: 'Public Toilets', no_payment: false, payment_details: '20p', men: true, women: true, accessible: true, baby_change: true, opening_times: [...Array(5).fill(['09:00', '17:00']), [], []] };
+  assert.deepEqual(brits(p), { h: 'Mo-Fr 09:00-17:00; Sa-Su off', f: 'yes', c: '0.20 GBP', w: 'yes', l: 1, x: 'b' }); assert.equal(brits({ ...p, updated_at: '2016-01-01' }), null); assert.equal(brits({ ...p, updated_at: '2025-11-23T01:57:57Z' }), null); assert.equal(brits({ ...p, active: false }), null); assert.equal(brits({ ...p, verified_at: '2026-02-02T10:00:00Z' }).m, '2026-02-02');
+  assert.equal(weektijden(Array(7).fill(['00:00', '00:00'])), '24/7'); assert.equal(weektijden(Array(7).fill([])), undefined); assert.equal(weektijden([null, 'x']), undefined);
+  const b = berlijn({ standort: 'WC-Center', kategorie: 'Bestand im ToiV', oeffnungszeiten: 'Mo-Sa 07:00-22:00\nSo 10:00-22:00', nutzungsentgelt: .5, barrierefrei: 'nein', wickeltisch: 'ja', kabinen: 'getrennt' }); assert.deepEqual([b.h, b.c, b.w, b.x], ['Mo-Sa 07:00-22:00; Su 10:00-22:00', '0.50 EUR', 'no', 'b']); assert.equal(PBOpen(b.h, new Date('2026-11-29T12:00')), true);
+  assert.equal(munchen({ zustand: 'defekt oder nicht zugänglich' }), null); assert.equal(munchen({ oeffnungszeiten: 'Täglich 06:00 Uhr bis 24:00 Uhr', kategorie: 'männlich' }).h, 'Mo-Su 06:00-24:00');
+});
+await ok('over de grens: feestdagen per land', () => { const h = 'Mo-Su 08:00-18:00', t = new Date('2026-10-03T12:00'); assert.equal(PBOpen(h, t), true); assert.equal(PBOpen(h, t, 'de'), null); assert.equal(PBOpen(h, new Date('2026-08-31T12:00'), 'gb'), null); assert.equal(PBOpen(h, new Date('2026-04-27T12:00'), 'gb'), true); });
+await ok('plaatsen: andere namen, stad in de buurt en vreemde letters', () => {
+  const r = (name, place, lon, lat, o = {}) => uitRegel(JSON.stringify({ geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { name, place, ...o } }));
+  assert.equal(r('<b>', 'city', 1, 51), null); const d = plaatsen([{ z: 'de', plaats: [r('Köln', 'city', 6.96, 50.94, { 'name:nl': 'Keulen', 'name:en': 'Cologne', population: '1000000' }), r('Kölnerdorf', 'village', 6.97, 50.95)] }]);
+  assert.deepEqual(d.ke, [['Keulen', 50.94, 6.96, 'de', 0]]); assert.deepEqual(d.ko.map(x => x[0]), ['Köln', 'Kölnerdorf']); assert.equal(d.ko[1][5], 'Köln'); assert.deepEqual(d.zz, []);
 });
 
 // ---------- de hele bouw, met nagemaakte servers ----------

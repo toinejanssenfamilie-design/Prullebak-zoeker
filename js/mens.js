@@ -4,7 +4,7 @@
   'use strict';
   const S = root.PBSessie, URL_ = S.BASE + '/rest/v1/rpc/', DEV = 'pb_x_toestel', FRESH = 3 * 60000;
   const FOUT = {
-    TOESTEL_ONGELDIG: 'Er ging iets mis. Sluit de app en probeer het opnieuw.', SOORT_ONGELDIG: 'Kies eerst een soort.', PLEK_ONGELDIG: 'Dit werkt alleen in Nederland.',
+    TOESTEL_ONGELDIG: 'Er ging iets mis. Sluit de app en probeer het opnieuw.', SOORT_ONGELDIG: 'Kies eerst een soort.', PLEK_ONGELDIG: 'Dit werkt alleen in Nederland, België, Duitsland en het VK.',
     GPS_ONNAUWKEURIG: 'Je locatie is nog niet precies genoeg. Wacht even, liefst buiten, en probeer het opnieuw.', NIET_INGELOGD: 'Log opnieuw in.', TE_VAAK: 'Je hebt dit vandaag al vaak gedaan. Probeer het later nog eens.', DUBBEL: 'Deze staat er al.',
     PLEK_WEG: 'Deze plek is al weg.', EIGEN_PLEK: 'Je hebt deze zelf toegevoegd. Iemand anders moet hem bevestigen.', TE_VER: 'Je staat er te ver vanaf. Ga er dichterbij staan.', ZELFDE_NETWERK: 'Iemand met een ander internet moet deze bevestigen.', STEM_ONGELDIG: 'Dit lukt niet bij deze plek.', PRIJS_ONGELDIG: 'Vul een prijs in tot 10 euro.', TIJD_ONGELDIG: 'Deze openingstijd klopt niet.',
     GEEN_PLUS: 'Dit hoort bij Pinloo Plus.', NAAM_ONGELDIG: 'Kies een naam van 2 tot 16 letters of cijfers.', NAAM_NIET_GOED: 'Deze naam kan niet. Kies een andere.', GROEP_WEG: 'Deze groep is gestopt of bestaat niet.', GROEP_VOL: 'Deze groep zit vol. Er passen 20 mensen in.', NIET_IN_GROEP: 'Je zit niet meer in deze groep.', AL_GROEP: 'Je hebt al een groep. Stop die eerst.'

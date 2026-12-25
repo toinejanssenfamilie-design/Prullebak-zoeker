@@ -1,4 +1,4 @@
-// Zoekt bij elke plek zonder adres het dichtstbijzijnde adres op, bij het Kadaster (PDOK Locatieserver). Zo heet een toilet 'Grote Markt' en niet alleen 'Toilet'.
+// Alleen Nederland. Zoekt bij elke plek zonder adres het dichtstbijzijnde adres op, bij het Kadaster (PDOK Locatieserver). Zo heet een toilet 'Grote Markt' en niet alleen 'Toilet'.
 // Wat we al weten staat in werk/straten.json. Lukt het niet, dan gaat de bouw gewoon door zonder straat.
 import { readFile, writeFile } from 'node:fs/promises';
 const URL_ = 'https://api.pdok.nl/bzk/locatieserver/search/v3_1/reverse?type=adres&rows=1&distance=150&fl=straatnaam,huis_nlt,woonplaatsnaam,afstand', TEKST = /^[^<>{}]{2,60}$/;
