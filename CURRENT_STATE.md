@@ -29,7 +29,7 @@ Pinloo = de vroegere Binloo. Prullenbakken, afvalhulp, spel, rondje en badges zi
 - **Nooit gokken (wens van Toine, 25 dec)**: alleen toiletten waarvan een bron zegt dat ze er zijn. Rijen met k (gok), g (plek geschat) of o (verouderd) vallen weg in `merge` en in `PB.clean` (`PB.zeker`). Cafés zonder toiletgegevens staan er niet in.
 - **Adressen**: `scripts/straten.mjs` zoekt per plek het dichtstbijzijnde adres (PDOK), bewaard in `werk/straten.json`. Rijen hebben extra p q e b t d r m, zie `js/basis.js`.
 - `pinloo.nl` kopen (was vrij op 25 december), daarna CNAME, Google, Supabase, Creem en QR omzetten.
-- Creem: naam winkel/product naar Pinloo, account laten controleren, echte sleutel en webhook, iDEAL nakijken. KvK bellen na kerst.
+- Creem: winkel en product heten sinds 25 dec Pinloo (Plus), nog testmodus. Nog: account laten controleren, echte sleutel en webhook, iDEAL nakijken. KvK bellen na kerst.
 - Google-inlogscherm heet nog Binloo.
 - Meer open lijsten met toiletten zoeken.
 - iPhone-app (`iphone/`) is nog de oude Binloo.
