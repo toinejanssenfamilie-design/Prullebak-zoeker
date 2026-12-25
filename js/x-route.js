@@ -95,7 +95,7 @@
       const d = el('dialog', { className: 'x-route-vraag', 'aria-labelledby': 'x-route-kop' },
         el('h2', { id: 'x-route-kop', textContent: 'Mag je plek naar de routedienst?' }),
         el('p', { textContent: 'Voor een route via straten sturen we je plek en de plek waar je heen gaat naar FOSSGIS, een Duitse vereniging achter OpenStreetMap.' }),
-        el('p', { textContent: 'Die ziet ook je IP-adres en bewaart aanvragen in een logboek. Dit gebeurt alleen als je zelf een route vraagt of op Loop hierheen tikt. Uitzetten kan bij Instellingen.' }),
+        el('p', { textContent: 'Die ziet ook je IP-adres en bewaart aanvragen in een logboek. Dit gebeurt alleen als je zelf een route vraagt of op Volg de pijl of Volg de kaart tikt. Uitzetten kan bij Instellingen.' }),
         btn('Ja, maak de route', 'route', () => d.close('ja'), 'hoofd'), btn('Nee, liever niet', null, () => d.close('')));
       d.addEventListener('click', e => { if (e.target === d) d.close(''); });
       d.addEventListener('close', () => { const yes = d.returnValue === 'ja'; if (yes) { mem.v.ok = true; mem.save(); } d.remove(); done(yes); }, { once: true });
@@ -155,7 +155,7 @@
       const r = await request(p, b, stop.signal);
       if (no !== job) return;
       active = { r, bin: b }; r.at = 0; state = 'aan'; drawRoute(p); refresh();
-      if (A.guiding) A.steer?.(steer); else if (A.tab === 'kaart') A.show([p, ...r.pts, b]);
+      if (A.guiding) { A.steer?.(steer); if (A.gidsKaart) A.show([p, ...r.pts, b], 17); } else if (A.tab === 'kaart') A.show([p, ...r.pts, b]);
     } catch (e) {
       if (no !== job) return;
       if (e?.message === 'rust') msg = 'De routedienst is even niet bereikbaar. Probeer het over een minuut.';
@@ -182,6 +182,8 @@
       if (!usable && state !== 'bezig') { if (active) clear(); if (mem.v.ok && PB.distance(A.me, b) > OFF) start(b); }
       refresh(); if (!host.childNodes.length) fill(host);
     });
+    // Wie de kaart kiest, wil een route over de straten zien. De eerste keer vragen we of het mag.
+    A.on('gidskaart', b => { if (b && !/^vriend\//.test(b.id) && !/^(bezig|aan)$/.test(state) && A.me && PB.distance(A.me, b) > OFF) start(b); });
   }
 
   // ---------- aansluiten op de app ----------

@@ -25,6 +25,7 @@ Pinloo = de vroegere Binloo. Prullenbakken, afvalhulp, spel, rondje en badges zi
 - **Bediening (25 dec)**: vier knoppen onderin (Kaart, Mijn plek, Vrienden, Meer). De lijst met toiletten opent met de knop Lijst op de kaart (`go('toiletten')`). Het kaartje is kort; alles staat bij Meer info (`info(b)`, `A.addInfo`). Sterren op het kaartje alleen als je er staat.
 - **In een tik (25 dec)**: Weghalen (Mijn plek) en Ga uit de groep vragen niets meer, gaan naar de kaart en hebben "Zet terug" in de melding (`A.toast(tekst, knop, doe)`). Alleen de groep voor iedereen stoppen vraagt nog om een ja.
 - **Filmpje (25 dec)**: `img/uitleg.mp4` (55 s, echte app-opnames, geen AI-beeld). Opent op het eerste scherm en bij Meer (`film()` in `js/x-welkom.js`). Maken: tak `film` (`opname.py` filmt via GitHub Actions, `montage.py` en `muziek.py` monteren). Niet naar main.
+- **Pijl of kaart (25 dec)**: op het kaartje staan `Volg de pijl` en `Volg de kaart`. De kaart is dezelfde wijzer met klasse `kaart` (`zetVorm`, `volgMij` in `js/app.js`); de route komt uit `js/x-route.js` (haak `gidskaart`).
 - **Adressen**: `scripts/straten.mjs` zoekt per plek het dichtstbijzijnde adres (PDOK), bewaard in `werk/straten.json`. Rijen hebben extra p q e b t d r m, zie `js/basis.js`.
 - `pinloo.nl` kopen (was vrij op 25 december), daarna CNAME, Google, Supabase, Creem en QR omzetten.
 - Creem: naam winkel/product naar Pinloo, account laten controleren, echte sleutel en webhook, iDEAL nakijken. KvK bellen na kerst.

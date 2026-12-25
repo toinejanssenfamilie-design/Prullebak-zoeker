@@ -45,7 +45,7 @@
   function stay(host, draw) { const a = mine(host), name = a && nameOf(a), i = a ? stops(host).indexOf(a) : -1; draw(); if (a) refocus(host, name, i); }   // opnieuw tekenen zonder de plek te verliezen
   function land(e) { if (e) { e.tabIndex = -1; e.focus({ preventScroll: true }); } }
   // Wat achter een scherm of de wijzer ligt, is ook voor VoiceOver weg.
-  function layers() { const over = !$('view').hidden; for (const id of ['map', 'top', 'bottom']) $(id).inert = over || guiding; $('view').inert = guiding; }
+  function layers() { const over = !$('view').hidden; for (const id of ['map', 'top', 'bottom']) $(id).inert = over || guiding && !(opKaart && id === 'map'); $('view').inert = guiding; }
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (guiding) stopGuide(); else if (!$('results').hidden) { hideResults(); $('q').focus(); } else if (page) closePage(); else if (tab === 'kaart' && chosen) home();
@@ -218,12 +218,13 @@
   }
   // Tik op een toilet: kies het, en schuif de kaart als het achter het kaartje of de zoekbalk zit.
   function tap(b) {
+    if (guiding) return;   // onderweg kies je niet per ongeluk iets anders
     choose(b);
     map.panInside([b.lat, b.lon], room());
   }
   function drawLine() {
-    const p = from(); if (!chosen || !p || noLine.size) { line?.remove(); line = null; return; }
-    const at = [[p.lat, p.lon], [chosen.lat, chosen.lon]];
+    const p = from(), doel = guiding && target || chosen; if (!doel || !p || noLine.size) { line?.remove(); line = null; return; }
+    const at = [[p.lat, p.lon], [doel.lat, doel.lon]];
     if (line) line.setLatLngs(at).setStyle({ color: css('--actie') }); else line = L.polyline(at, { color: css('--actie'), weight: 6, dashArray: '1 12', interactive: false }).addTo(map);
   }
   // Je eigen stip glijdt naar de nieuwe plek in plaats van te springen.
@@ -236,7 +237,7 @@
     }
     meRing.setLatLng(at).setRadius(p.acc);
     const a = meMark.getLatLng(), t0 = performance.now(), far = a.distanceTo(at);
-    if (far < .3 || far > 150 || guiding || tab !== 'kaart' || PBKaart.rustig() || document.hidden) meMark.setLatLng(at);
+    if (far < .3 || far > 150 || guiding && !opKaart || tab !== 'kaart' || PBKaart.rustig() || document.hidden) meMark.setLatLng(at);
     else requestAnimationFrame(function step(t) {
       if (no !== glideNo) return; const k = Math.min(1, Math.max(0, (t - t0) / 800)), e = 1 - (1 - k) ** 3;
       meMark.setLatLng([a.lat + (at.lat - a.lat) * e, a.lng + (at.lng - a.lng) * e]); if (k < 1) requestAnimationFrame(step);
@@ -247,7 +248,7 @@
   let coneTurn = 0, coneWait = false, coneFor;
   function drawCone() {
     coneWait = false; const c = meMark?.getElement()?.querySelector('.kijkt'); if (!c) return;
-    if (coneFor === heading || guiding) return; coneFor = heading; c.hidden = !heading; if (!heading) return;
+    if (coneFor === heading || guiding && !opKaart) return; coneFor = heading; c.hidden = !heading; if (!heading) return;
     coneTurn += ((heading.deg - coneTurn) % 360 + 540) % 360 - 180; c.style.transform = `rotate(${coneTurn}deg)`;
   }
   for (const n of ['deviceorientation', 'deviceorientationabsolute']) addEventListener(n, () => { if (!coneWait && meMark) { coneWait = true; requestAnimationFrame(drawCone); } });
@@ -255,6 +256,7 @@
   map.on('engine', () => { shown = new Map(); layer.clearLayers(); drawn = { name: '', lists: NONE }; });
   // Houdt rekening met de zoekbalk boven en het kaartje onder (of rechts, als je telefoon ligt).
   function room() {
+    if (guiding && opKaart) return { paddingTopLeft: [50, 70], paddingBottomRight: [50, Math.min($('guide').offsetHeight + 40, map.getSize().y * .6)] };
     const m = map.getSize(), b = $('bottom'), side = b.offsetLeft > m.x * .3;
     return { paddingTopLeft: [44, side ? 80 : $('top').offsetHeight + 60], paddingBottomRight: side ? [m.x - b.offsetLeft + 40, 40] : [44, Math.min(b.offsetHeight + 16, m.y * .6)] };
   }
@@ -279,7 +281,8 @@
   }
   const kaartdelen = {
     tel: (i, n) => i >= 0 && n > 1 && el('span', { className: 'kk-tel', textContent: `${i + 1} van ${n}` }),
-    gaan: (b, start) => btn('Loop hierheen', 'gaan', start, 'hoofd'),
+    // twee manieren om er te komen: de pijl volgen, of de route op de kaart
+    gaan: start => el('div', { className: 'kk-gaan' }, btn('Volg de pijl', 'gaan', () => start(false), 'hoofd'), btn('Volg de kaart', 'kaart', () => start(true))),
     rij(i, n, stap, meer) {
       const v = btn('Vorige', 'terug', () => stap(-1)), w = btn('Volgende', 'volgende', () => stap(1)); v.dataset.blader = -1; w.dataset.blader = 1; v.disabled = i <= 0; w.disabled = n > 1 && i === n - 1;
       return el('div', { className: 'kk-rij' }, v, btn('Meer info', 'info', meer), w);
@@ -317,7 +320,7 @@
       el('div', { className: 'kop' }, tile(looks(b)[0]), el('div', {}, el('h2', { textContent: naam(b), translate: eigenNaam(b) ? false : null }), el('p', { textContent: onder(b) })),
         round(isSaved ? 'Niet meer bewaren' : 'Bewaren', 'hart', () => { toggleSaved(b); choose(b, true, true); clearTimeout(sayTimer); $('card').querySelector('.rond').focus({ preventScroll: true }); }), round('Sluiten', 'kruis', home)),
       meet(b), weetLijst(b),
-      kaartdelen.gaan(b, () => startGuide(b)),
+      kaartdelen.gaan(k => startGuide(b, null, k)),
       kaartdelen.rij(order.indexOf(b), order.length, stap, () => info(b)), parts(cardParts, b)));
     $('card').querySelector('.rond').classList.toggle('aan', isSaved);
     document.body.classList.add('gekozen-bak');
@@ -343,7 +346,7 @@
           Number.isInteger(i.e) && rij('verdieping', 'Verdieping', String(i.e), true), i.r && rij('druppel', 'Douche', 'Ja'), typeof i.b === 'string' && rij('huis', 'Van', i.b, true), typeof i.d === 'string' && rij('info', 'Extra', i.d, true), host && rij('uit', 'Website', el('a', { href: i.t, target: '_blank', rel: 'noopener noreferrer', textContent: host, translate: false }))]),
         el('ul', { className: 'lijst pijlen xl-los' }, [action('deel', 'Stuur naar iemand', 'Een link naar deze plek', () => share(b)), (() => { const li = action('uit', 'Open in ' + mapsName(), 'Met de route ernaartoe', mapsUrl(b)); li.firstChild.target = '_blank'; li.firstChild.rel = 'noopener'; return li; })(), action('fout', 'Er klopt iets niet', 'Kapot, dicht of weg', () => { go('kaart'); choose(b, true, true); problem(b); })]),
         el('p', { className: 'uitleg onder', textContent: `Bron: ${PB.SOURCES[b.source]?.name || 'een bezoeker van Pinloo'}` }), t && !isNaN(t) && el('p', { className: 'uitleg', textContent: `Iemand keek hier in ${t.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' })}.` }),
-        el('div', { className: 'xl-vast' }, btn('Loop hierheen', 'gaan', () => { go('kaart'); choose(b, true, true); startGuide(b); }, 'hoofd'))].filter(Boolean));
+        el('div', { className: 'xl-vast' }, kaartdelen.gaan(k => { go('kaart'); choose(b, true, true); startGuide(b, null, k); }))].filter(Boolean));
     });
   }
   function toggleSaved(b) {
@@ -460,7 +463,19 @@
     } catch { /* geen kompas */ }
   }
   // bij een plek: { naam, nog: () => staat hij nog open?, host: het kaartje }
-  async function startGuide(b, place = null) {
+  let opKaart = false, volg = true, vanaf = null;   // opKaart: de route op de kaart in plaats van de grote pijl. volg: de kaart loopt met je mee
+  function volgMij(nu) {
+    if (!guiding || !opKaart || !me || !volg) return; if (!nu && (!vanaf || PB.distance(vanaf, me) < 5)) return; vanaf = me;
+    const z = Math.max(17, Math.min(18, map.getZoom())), h = $('guide').offsetHeight; map.setView(map.unproject(map.project([me.lat, me.lon], z).add([0, h / 2]), z), z);
+  }
+  // Wisselen tussen de pijl en de kaart, ook onderweg.
+  function zetVorm(kaart) {
+    opKaart = kaart; volg = true; vanaf = me; const g = $('guide'); g.classList.toggle('kaart', kaart); document.body.classList.toggle('gids-kaart', kaart); g.querySelector('.gids-volg').hidden = true;
+    const w = g.querySelector('.gids-wissel'); w.replaceChildren(ic(kaart ? 'gaan' : 'kaart'), el('span', { textContent: kaart ? 'Volg de pijl' : 'Volg de kaart' }));
+    layers(); map.invalidateSize({ pan: false }); drawLine(); updateGuide(); if (kaart) { drawMe(me); show([me, target], 17); emit('gidskaart', target); }
+  }
+  map.on('dragstart', () => { if (guiding && opKaart) { volg = false; $('guide').querySelector('.gids-volg').hidden = false; } });
+  async function startGuide(b, place = null, kaart = false) {
     if (starting) return; starting = true; const host = place?.host || $('card');
     // iPhone staat kompas en 'scherm blijft aan' alleen toe direct na een tik. Dus allebei voor het wachten.
     const c = compass(); stayAwake(); let asked, wrong;
@@ -476,10 +491,12 @@
       el('div', { className: 'boven' }, el('h2', { textContent: plek ? plek.naam : naam(b) }), round('Stop de route', 'kruis', stopGuide)),
       el('div', { className: 'pijl', role: 'img' }, document.importNode(arrow, true)),
       el('div', {}, el('div', { className: 'ver' }), el('p', { className: 'zeg' })),
-      el('div', { className: 'knoppen' }, btn('Ik ben er', 'check', stopGuide, 'hoofd'), el('div', { className: 'rij' }, link(mapsName(), 'uit', mapsUrl(b)), btn('Op de kaart', 'kaart', () => { stopGuide(); show([me, b]); }))));
-    $('guide').hidden = false; $('tabs').hidden = true; emit('guide', b); layers(); updateGuide(); land($('guide').querySelector('h2'));
+      el('div', { className: 'knoppen' }, btn('Ik ben er', 'check', stopGuide, 'hoofd'), el('div', { className: 'rij' }, link(mapsName(), 'uit', mapsUrl(b)), btn('Volg de kaart', 'kaart', () => zetVorm(!opKaart), 'gids-wissel'))),
+      Object.assign(btn('Volg mij weer', 'plek', () => { volg = true; $('guide').querySelector('.gids-volg').hidden = true; volgMij(true); }, 'gids-volg'), { hidden: true }));
+    $('guide').hidden = false; $('tabs').hidden = true; emit('guide', b); layers(); updateGuide(); zetVorm(kaart); land($('guide').querySelector('h2'));
     if (asked === 'nee') toast('Je kompas staat uit. De pijl draait dan niet met je mee.');
   }
+  const kaartZin = via => via?.say?.startsWith('Je bent van de route') ? 'Je bent van de route af. Loop naar de speld.' : via?.say && !via.say.startsWith('Volg de pijl') ? via.say : 'Volg de lijn op de kaart.';
   function updateGuide() {
     const g = $('guide'), b = target; if (!b || !me) return;
     const d = PB.distance(me, b), here = d < (arrived ? 25 : Math.min(15, Math.max(8, me.acc)));   // eenmaal aangekomen telt een beetje gps-ruis niet
@@ -494,10 +511,11 @@
     const goal = (heading ? dir - heading.deg : dir); turn += ((goal - turn) % 360 + 540) % 360 - 180;   // draait altijd de korte kant op
     g.querySelector('.pijl svg').style.transform = `rotate(${turn}deg)`;
     g.querySelector('.ver').textContent = here ? 'Je bent er' : PB.formatDistance(via?.left ?? d);
-    const words = here ? 'Kijk om je heen.' : !heading ? 'Loop een stukje. Dan wijst de pijl de goede kant op.' : via?.say || 'Volg de pijl. Let op het verkeer.', z = g.querySelector('.zeg');
+    const words = here ? 'Kijk om je heen.' : opKaart ? kaartZin(via) : !heading ? 'Loop een stukje. Dan wijst de pijl de goede kant op.' : via?.say || 'Volg de pijl. Let op het verkeer.', z = g.querySelector('.zeg');
     if (z.said !== words) { z.said = words; z.textContent = words; }   // niet vergelijken met de tekst: die kan vertaald zijn
+    if (opKaart) { drawLine(); volgMij(); }
   }
-  function stopGuide() { const host = plek?.host || $('card'); guiding = false; target = plek = null; if (chosen && me) freshen(); drawCone(); emit('guide', null); $('guide').hidden = true; $('tabs').hidden = false; layers(); host.querySelector('.hoofd')?.focus({ preventScroll: true }); letSleep(); }
+  function stopGuide() { const host = plek?.host || $('card'); guiding = false; target = plek = null; if (opKaart) { opKaart = false; document.body.classList.remove('gids-kaart'); $('guide').classList.remove('kaart'); map.invalidateSize({ pan: false }); drawLine(); } if (chosen && me) freshen(); drawCone(); emit('guide', null); $('guide').hidden = true; $('tabs').hidden = false; layers(); host.querySelector('.hoofd')?.focus({ preventScroll: true }); letSleep(); }
   // ---------- zoeken op adres ----------
   const WORDS = { wc: /^(toilet|wc|w\.c\.|plee|urinoir)(ten|s|’s|'s|en)?$/i, water: /^(water|drinkwater|watertap|waterpunt)(pen|punten|en)?$/i };
   let searchTimer, searchNo = 0;
@@ -746,7 +764,7 @@
     far, count, at, past, prijs, openNu, cijfer, naam, zetSoort, filterPage,
     startGuide, kaartdelen, openSettings: () => { go('meer'); openPage('Instellingen', viewSettings); },
     el, ic, tile, btn, link, round, toast, action, skelet, emit, css, openPage, closePage, render, go, home, choose, show, find, locate, nearest, liever, typeName, walk, mapsUrl, binUrl, noteUrl, send, copy, inArea, ready, map, mapLayer, hideLine,
-    get sources() { return sources; }, get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get order() { return [...order]; }, get target() { return target; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get heading() { return heading; },
+    get sources() { return sources; }, get bins() { return bins; }, get me() { return me; }, get from() { return from(); }, get chosen() { return chosen; }, get order() { return [...order]; }, get target() { return target; }, get filter() { return filter; }, get tab() { return tab; }, get guiding() { return guiding; }, get gidsKaart() { return guiding && opKaart; }, get heading() { return heading; },
     tikGuide() { if (guiding) updateGuide(); }, steer(f) { steer = f; if (guiding) updateGuide(); },   // f(me, bak) => null | { to: {lat, lon}, left: meters, say: tekst }
     on(name, f) { (hooks[name] ||= []).push(f); },
     pref: k => store[k], keuzerij, schakelrij, get tempo() { return tempo(); },   // rijen voor Instellingen, zie UITBREIDEN.md

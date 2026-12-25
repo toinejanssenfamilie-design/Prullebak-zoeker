@@ -23,7 +23,7 @@ from playwright.sync_api import sync_playwright
 
 # Alle teksten waar de proeven op klikken of naar kijken. Verandert een knop? Pas het hier aan.
 N = dict(
-    dichtst=r'^(Toilet|Water) zoeken', start=r'^Loop hierheen', volgende=r'^Volgende', delen=r'^Stuur naar iemand', fout=r'^Er klopt iets niet', info=r'^Meer info', bewaar=r'^Bewaren', bewaard=r'^Niet meer bewaren', sluit=r'^Sluiten', terug=r'^Terug',
+    dichtst=r'^(Toilet|Water) zoeken', start=r'^Volg de pijl', kaartroute=r'^Volg de kaart', volgende=r'^Volgende', delen=r'^Stuur naar iemand', fout=r'^Er klopt iets niet', info=r'^Meer info', bewaar=r'^Bewaren', bewaard=r'^Niet meer bewaren', sluit=r'^Sluiten', terug=r'^Terug',
     er=r'^Ik ben er', stop=r'^Stop', mijn_plek=r'^Ga naar mijn locatie', wis=r'^Zoeken wissen', gebruik_plek=r'^Gebruik mijn locatie', opnieuw=r'^Probeer opnieuw', instellingen=r'^Instellingen')
 # Teksten die je moet kunnen lezen (regex, hoofdletters maken niet uit).
 Z = dict(geen_ja='Geen toestemming', niet_gevonden='niet te vinden', te_lang='te lang', geen_gps='kan je locatie niet bepalen', bezig='locatie zoeken', buiten='buiten Nederland', buiten_lijst='buiten Nederland', in_beeld=r'in beeld|Geen toiletten', laden='laden', laden_fout='laden lukt nu niet',
@@ -328,7 +328,7 @@ def zonder_internet(t):
     if t.fouten: return s.stop()
     t.wacht(p, "caches.keys().then(async k => { for (const n of k) if (await (await caches.open(n)).match('js/app.js')) return true; })", 'app wordt niet bewaard voor zonder internet')
     p.reload(); p.evaluate('PBApp.ready'); t.wacht(p, '!!navigator.serviceWorker.controller', 'bewaarde versie neemt het niet over'); t.wacht(p, 'PBApp.bins.length > 100', 'geen toiletten met bewaarde versie'); p.wait_for_timeout(400)
-    s.stop(); t.mag += [r'Failed to load resource', r'net::ERR']; p.reload(); t.wacht(p, '!!window.PBApp', 'app start niet'); p.evaluate('PBApp.ready'); t.zeg(p.evaluate('PBApp.bins.length') > 100, 'geen bakken zonder internet'); wacht_plek(t, p)
+    s.stop(); t.mag += [r'Failed to load resource', r'net::ERR']; p.reload(); t.wacht(p, '!!window.PBApp', 'app start niet'); p.evaluate('PBApp.ready'); t.wacht(p, 'PBApp.bins.length > 100', 'geen toiletten zonder internet'); wacht_plek(t, p)
     knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/1', 'zoeken zonder internet'); t.keur(p, 'zonder internet')
     for n in ('Toiletten', 'Mijn plek', 'Vrienden', 'Meer'): tab(p, n); t.keur(p, 'zonder internet, ' + n)
     p.goto(s.url + 'privacy.html'); t.zeg('Privacy' in p.inner_text('body'), 'privacypagina zonder internet')
@@ -492,6 +492,17 @@ def weetjes(t):
     t.mens['sterren'] = {'node/2': {'a': 4, 'b': 3}}; p = t.open(); wacht_plek(t, p); k = kaartje(p); kies = lambda i: p.evaluate("id => PBApp.choose(PBApp.bins.find(b => b.id === id))", i)
     kies('node/1'); x = k.inner_text(); t.zeg(all(w in x for w in ('Altijd open', 'Gratis', 'Rolstoel', 'Verschoontafel')), f'weetjes: {x}'); kies('node/2'); t.lees(p, '3,5 van 5 .2.'); x = k.inner_text(); t.zeg(all(w in x for w in ('Toilet Grote Markt', 'Kost € 0,70')), f'weetjes: {x}')
     for i, w in (('node/3', 'Alleen urinoirs'), ('way/4', 'Alleen voor dames'), ('node/91', 'Alleen voor klanten'), ('node/93', 'Niet nagekeken'), ('way/92', 'In een gebouw')): kies(i); t.zeg(w in k.inner_text(), f'{i}: {w}')
+
+@proef
+def kaartroute(t):
+    """Volg de kaart: route over de straten, de kaart loopt mee, en je wisselt zo naar de pijl. Zonder toestemming een rechte lijn."""
+    a, z = THUIS, PLEKKEN[1]; pts = [[a[1], a[0]], [a[1], (a[0] + z[0]) / 2], [z[1], (a[0] + z[0]) / 2], [z[1], z[0]]]; n = []
+    antw = {'code': 'Ok', 'routes': [{'geometry': {'coordinates': pts}, 'duration': 200, 'legs': [{'steps': [{'name': 'Zijlstraat', 'maneuver': {'type': 'turn', 'location': pts[1]}}]}]}]}
+    p = t.open(); wacht_plek(t, p); p.route('https://routing.openstreetmap.de/**', lambda r: (n.append(1), r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(antw)))); k = kaartje(p)
+    p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'node/2'))"); knop(p, 'kaartroute', k).click(); knop(p, '^Nee, liever niet', p.locator('dialog')).click(); g = gids(p); g.wait_for(); t.lees(p, 'Volg de lijn op de kaart'); t.zeg(not n, 'route gevraagd zonder toestemming'); t.keur(p, 'rechte lijn'); knop(p, 'stop', g).click(); t.zeg(k.is_visible(), 'kaartje weg')
+    knop(p, 'kaartroute', k).click(); knop(p, '^Ja, maak', p.locator('dialog')).click(); t.lees(p, 'Dan linksaf: Zijlstraat'); t.keur(p, 'kaartroute'); m = p.evaluate('PBApp.map.getCenter().lat')
+    p.context.set_geolocation({'latitude': a[0] * .6 + z[0] * .4, 'longitude': a[1], 'accuracy': 5}); t.lees(p, 'Nu linksaf'); t.wacht(p, 'm => PBApp.map.getCenter().lat !== m', 'kaart loopt niet mee', m)
+    knop(p, 'start', g).click(); t.zeg(p.locator('#guide .pijl').bounding_box()['width'] > 150, 'geen grote pijl'); knop(p, 'kaartroute', g).click(); p.context.set_geolocation({'latitude': z[0], 'longitude': z[1], 'accuracy': 5}); t.lees(p, 'Je bent er'); t.keur(p, 'aangekomen op de kaart'); knop(p, 'er', g).click(); t.zeg(not p.evaluate("document.body.classList.contains('gids-kaart')") and p.get_by_role('navigation', name='Menu').is_visible(), 'kaartstand blijft hangen')
 
 @proef
 def filmpje(t):
