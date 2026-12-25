@@ -327,7 +327,7 @@ def zonder_internet(t):
     s = Server(t.site); p = t.open(sw=True, server=s); t.wacht(p, 'navigator.serviceWorker.getRegistration().then(r => !!r?.active)', 'app wordt niet bewaard voor zonder internet (klopt FILES in sw.js?)')
     if t.fouten: return s.stop()
     t.wacht(p, "caches.keys().then(async k => { for (const n of k) if (await (await caches.open(n)).match('js/app.js')) return true; })", 'app wordt niet bewaard voor zonder internet')
-    p.reload(); p.evaluate('PBApp.ready'); t.wacht(p, '!!navigator.serviceWorker.controller', 'bewaarde versie neemt het niet over'); p.wait_for_timeout(100)
+    p.reload(); p.evaluate('PBApp.ready'); t.wacht(p, '!!navigator.serviceWorker.controller', 'bewaarde versie neemt het niet over'); t.wacht(p, 'PBApp.bins.length > 100', 'geen toiletten met bewaarde versie'); p.wait_for_timeout(400)
     s.stop(); t.mag += [r'Failed to load resource', r'net::ERR']; p.reload(); t.wacht(p, '!!window.PBApp', 'app start niet'); p.evaluate('PBApp.ready'); t.zeg(p.evaluate('PBApp.bins.length') > 100, 'geen bakken zonder internet'); wacht_plek(t, p)
     knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/1', 'zoeken zonder internet'); t.keur(p, 'zonder internet')
     for n in ('Toiletten', 'Mijn plek', 'Vrienden', 'Meer'): tab(p, n); t.keur(p, 'zonder internet, ' + n)
