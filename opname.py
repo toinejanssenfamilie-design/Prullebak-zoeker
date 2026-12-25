@@ -47,12 +47,27 @@ class Film:
         s.stap(n,d,40)
 def knop(p,n,in_='body'): return p.locator(in_).get_by_role('button',name=n).locator('visible=true').first
 def wc(b):
-    f=Film(b,WC0); p=f.p
-    p.locator('#locate').click(); p.wait_for_timeout(4500)
-    f.scene('wc'); f.stap(20); f.tik(p.locator('#card .hoofd').first); p.wait_for_timeout(500); f.stap(55,wacht=15); print('T kaartje',p.locator('#card').inner_text().replace('\n',' | '))
-    doel=tuple(p.evaluate('[PBApp.chosen.lat,PBApp.chosen.lon]')); f.tik(knop(p,'Meer info','#card')); f.stap(24); h=p.evaluate("(()=>{const v=document.querySelector('#view');return Math.min(430,v.scrollHeight-v.clientHeight)})()")
-    f.stap(50,lambda q,i:p.evaluate("y=>{document.querySelector('#view').scrollTop=y}",h*zacht(q))); f.stap(10); f.tik(knop(p,'Loop hierheen','#view')); p.wait_for_timeout(300)
-    van=f.pos; f.loop(van,doel,85,eind=1); f.stap(45,wacht=10); print('T gids',p.locator('#guide').inner_text().replace('\n',' | '))
+    f=Film(b,WC0,{'pb_x_route':'{"ok":true}'}); p=f.p; p.locator('#locate').click(); p.wait_for_timeout(4500)
+    f.scene('wc'); f.stap(20); f.tik(p.locator('#card .hoofd').first); p.wait_for_timeout(500); f.stap(55,wacht=15)
+    doel=tuple(p.evaluate('[PBApp.chosen.lat,PBApp.chosen.lon]')); f.tik(knop(p,'Meer info','#card')); f.stap(24)
+    f.stap(50,lambda q,i:p.evaluate("y=>{document.querySelector('#view').scrollTop=y}",430*zacht(q))); f.stap(12); f.klaar()
+    # route over de straten, op de kaart
+    r=p.evaluate("""async([a,z])=>{const d=await(await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${a[1].toFixed(5)},${a[0].toFixed(5)};${z[1].toFixed(5)},${z[0].toFixed(5)}?overview=full&geometries=geojson&steps=true`)).json();return d.routes[0].geometry.coordinates}""",[list(WC0),list(doel)]); pad=[(y,x) for x,y in r]; print('T pad',len(pad),sum(meters(a,z) for a,z in zip(pad,pad[1:])))
+    L=[0]
+    for a,z in zip(pad,pad[1:]): L.append(L[-1]+meters(a,z))
+    def op(s):
+        s=max(0,min(L[-1],s)); k=next((i for i in range(1,len(L)) if L[i]>=s),len(L)-1); q=(s-L[k-1])/max(.01,L[k]-L[k-1]); return tussen(pad[k-1],pad[k],q),richting(pad[k-1],pad[k])
+    kop=[op(0)[1]]
+    def lopen(van,tot):
+        def d(q,i):
+            P,az=op(van+(tot-van)*q); kop[0]+=(((az-kop[0])%360+540)%360-180)*.16
+            if i%2==0: f.zet(P)
+            f.kompas(kop[0]+3*math.sin(i*.21))
+        return d
+    p.evaluate("PBApp.go('kaart')"); p.wait_for_timeout(1500); f.kompas(kop[0]); p.wait_for_timeout(500)
+    f.scene('kaart'); f.stap(14); f.tik(knop(p,'Volg de kaart','#card')); p.wait_for_timeout(2500); f.stap(40,wacht=40); T=L[-1]
+    f.stap(150,lopen(0,T*.62),45); f.stap(8); print('T kaart',p.locator('#guide').inner_text().replace('\n',' | '))
+    f.tik(knop(p,'Volg de pijl','#guide')); f.stap(18,wacht=20); f.stap(85,lopen(T*.62,T),40); f.zet(doel); f.stap(45,wacht=15); print('T gids',p.locator('#guide').inner_text().replace('\n',' | '))
     f.tik(knop(p,'Ik ben er','#guide')); f.stap(22); s=p.locator('#card .ster-rij button').nth(4); print('T sterren',s.is_visible())
     f.tik(s); p.wait_for_timeout(400); f.stap(45); f.klaar()
 def fiets(b):
@@ -80,7 +95,7 @@ def land(b):
         e=zacht(q); Z=a[2]+(z[2]-a[2])*e; w=(2**(a[2]-Z)-1)/(2**(a[2]-z[2])-1)
         p.evaluate("([x,y,z])=>PBApp.map.setView([x,y],z,{animate:false})",[a[0]+(z[0]-a[0])*w,a[1]+(z[1]-a[1])*w,Z])
     f.scene('land'); f.stap(6); f.stap(80,k,450); f.stap(40,wacht=60); f.klaar()
-WC0=plus((52.381972,4.629455),88,-42); FT=(52.38125,4.63690)
+WC0=plus((52.381972,4.629455),170,-60); FT=(52.38125,4.63690)
 with sync_playwright() as pw:
     b=pw.webkit.launch(); d=dict(pw.devices['iPhone 15']); d.pop('default_browser_type',None); d.pop('screen',None); d['viewport']={'width':393,'height':852}; Film.pw_iphone=d
     globals()[DEEL](b); json.dump(meta,open(f'uit/{DEEL}.json','w'))
