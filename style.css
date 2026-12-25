@@ -152,3 +152,7 @@ body.tekst{position:static;display:block;overflow:auto;height:auto}body.tekst a{
 .info-let{list-style:none;margin:12px auto 0;padding:10px 14px;border-radius:var(--r);background:var(--licht);color:var(--op-licht);font-size:var(--t2);display:grid;gap:6px}.info-let li{display:flex;gap:8px;align-items:center}.info-let .i,.info-let .i svg{width:20px;height:20px;flex:none}
 .keuze:has(>:nth-child(4):last-child){grid-template-columns:1fr 1fr}
 .keuze+.fout+.knop{margin-top:14px}
+/* in een tik weghalen of weggaan, met 'Zet terug' in de melding */
+.knop.knop-weg{background:none;box-shadow:inset 0 0 0 1.5px var(--rand);color:var(--rood)}.vr>.knop-weg{margin-bottom:12px}
+#toast:has(button){top:calc(130px + env(safe-area-inset-top));display:flex;align-items:center;gap:14px;padding-block:6px;text-align:left}#toast.aan:has(button){pointer-events:auto}#toast:not(.aan) button{display:none}
+#toast button{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#ffffff24;color:#fff;font:inherit;font-weight:700;white-space:nowrap}

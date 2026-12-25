@@ -30,7 +30,11 @@
   // Alleen voor VoiceOver. De laatste zin wint, zodat hij niet door elkaar praat.
   function say(text) { clearTimeout(sayTimer); $('spreek').textContent = ''; sayTimer = setTimeout(() => { $('spreek').textContent = text; }, 500); }
   const spoken = m => PB.formatDistance(m).replace(/ km$/, ' kilometer').replace(/ m$/, ' meter');
-  function toast(text) { const t = $('toast'); clearTimeout(toastTimer); clearTimeout(sayTimer); t.textContent = text; t.classList.add('aan'); toastTimer = setTimeout(() => { t.classList.remove('aan'); toastTimer = setTimeout(() => { t.textContent = ''; }, 300); }, 2500 + text.length * 70); }
+  function toast(text, knop, doe) {   // met een knop, zoals 'Zet terug', blijft hij langer staan
+    const t = $('toast'); clearTimeout(toastTimer); clearTimeout(sayTimer); t.textContent = text; t.classList.add('aan');
+    if (knop) t.replaceChildren(el('span', { textContent: text }), el('button', { type: 'button', textContent: knop, onclick: () => { t.classList.remove('aan'); t.textContent = ''; doe(); } }));
+    toastTimer = setTimeout(() => { t.classList.remove('aan'); toastTimer = setTimeout(() => { t.textContent = ''; }, 300); }, knop ? 8000 : 2500 + text.length * 70);
+  }
 
   // ---------- focus (VoiceOver en toetsenbord) ----------
   // Safari op iPhone geeft een aangetikte knop geen focus; daarom onthouden we de laatste tik.
