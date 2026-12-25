@@ -29,6 +29,10 @@ function voorWie(t) {
   return m ? { x: 'm' } : v ? { x: 'v' } : {};
 }
 
+const adres = t => { const s = text(t['addr:street'] || t['addr:place'], 50); return s && [s + (t['addr:housenumber'] ? ' ' + t['addr:housenumber'].trim().slice(0, 8) : ''), text(t['addr:city'], 40)].filter(Boolean).join(', '); };
+const site = s => { try { const u = new URL(/^https?:/i.test(s) ? s : 'https://' + s); return /^https?:$/.test(u.protocol) && /\.[a-z]{2,}$/i.test(u.hostname) && !u.username && u.href.length <= 120 ? u.href : undefined; } catch { return undefined; } };
+const dag = s => /^20[12]\d-[01]\d(-[0-3]\d)?$/.test(s || '') ? s : undefined;   // wanneer iemand voor het laatst ging kijken
+
 // OpenStreetMap-element -> [lat, lon, soorten, osm-id, weetjes], of null als de tags niet duidelijk genoeg zijn.
 export function fromOsm(e) {
   const t = e.tags || {}, lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
@@ -53,7 +57,11 @@ export function fromOsm(e) {
     a: wc && guests ? 'customers' : /^(customers|residents|permit)$/.test(t.access || '') ? t.access : undefined, v: wc && !los ? 1 : undefined, k: misschien ? +misschien : undefined,
     w: /^(yes|no|limited)$/.test(rol) ? rol : undefined, ...(wc && voorWie(t)), l: wc && /^(yes|limited|room|\d+)$/.test(luier || '') ? 1 : undefined,
     s: !wc && t.seasonal && t.seasonal !== 'no' ? 1 : undefined,
-    g: /locatie geschat/i.test(t.fixme || '') ? 1 : undefined
+    g: /locatie geschat/i.test(t.fixme || '') ? 1 : undefined,
+    p: adres(t), ...(misschien ? {} : {   // bij gewone cafés en restaurants laten we dit weg, dat maakt de lijst te groot
+      e: /^-?\d{1,2}$/.test(t.level || '') && t.level !== '0' ? +t.level : undefined, b: los ? text(t.operator, 50) : undefined, r: wc && /^(yes|hot|cold)$/.test(t.shower || '') ? 1 : undefined,
+      d: /[<>{}]/.test(t['description:nl'] || t.description || '') ? undefined : text(t['description:nl'] || t.description, 140), t: site(eerste(t.website, t['contact:website'])), m: dag(eerste(t['check_date:toilets'], t.check_date, t['survey:date']))
+    })
   };
   return [+lat.toFixed(6), +lon.toFixed(6), types.join(','), `${e.type}/${e.id}`, JSON.parse(JSON.stringify(i))];
 }
@@ -63,7 +71,7 @@ export function merge(rows) {
   const out = [], grid = raster(), ver = r => /^(bgt|gemeente)\//.test(r[3]), rank = r => (r[3].startsWith('bgt/') ? -300 : ver(r) ? -100 : 0) + (r[4].k ? -200 : r[4].v ? -50 : 0) + Object.keys(r[4]).length;
   for (const r of [...rows].sort((a, b) => rank(b) - rank(a))) {
     const p = { lat: r[0], lon: r[1], r }, m = ver(r) ? (r[2] === 'water' ? 40 : 25) : r[4].k ? 40 : r[4].v ? 20 : 3, er = grid.near(p).filter(o => o.r[2] === r[2] && PB.distance(o, p) < m).sort((a, b) => PB.distance(a, p) - PB.distance(b, p))[0];
-    if (er) { const i = er.r[4]; if (r[3].startsWith('gemeente/') && !er.r[3].startsWith('gemeente/')) { if (!i.f && !i.c) for (const k of ['f', 'c']) if (r[4][k]) i[k] = r[4][k]; for (const k of ['h', 'w', 'l', 'n']) if (!i[k] && r[4][k]) i[k] = r[4][k]; if (!i.x && r[4].x) { i.x = r[4].x; if (r[4].u) i.u = 1; } } continue; }
+    if (er) { const i = er.r[4]; if (r[3].startsWith('gemeente/') && !er.r[3].startsWith('gemeente/')) { if (!i.f && !i.c) for (const k of ['f', 'c']) if (r[4][k]) i[k] = r[4][k]; for (const k of ['h', 'w', 'l', 'n', 'p']) if (!i[k] && r[4][k]) i[k] = r[4][k]; if (!i.x && r[4].x) { i.x = r[4].x; if (r[4].u) i.u = 1; } } continue; }
     out.push(r); grid.add(p);
   }
   return out;

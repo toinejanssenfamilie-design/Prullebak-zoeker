@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fromBgtToilet, shrunk } from './bronnen.mjs';
 import { build, element, readOsm, split } from './haal.mjs';
 import { fromOsm, merge } from './plekken.mjs';
+import { lees as adres } from './straten.mjs';
 import { GEMEENTEN, dagtijden, lees } from './gemeenten.mjs';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -71,6 +72,14 @@ await ok('Den Haag en RIVM: tijden, prijs en kranen', () => {
   assert.equal(w.length, 2); assert.equal(w[0][2], 'water'); assert.equal(w[0][4].n, 'Nabij Markt 11, Maastricht'); assert.equal(w[1][4].n, undefined); assert.equal(PB.clean(w).length, 2);
   assert.equal(merge([[50.8502, 5.69, 'water', 'node/1', {}], ...w]).length, 2);   // 22 meter verder: dezelfde kraan
 });
+await ok('extra info: adres, website, verdieping en datum', () => {
+  const i = toilet({ amenity: 'toilets', 'addr:street': 'Grote Markt', 'addr:housenumber': '2', 'addr:city': 'Haarlem', level: '-1', website: 'www.haarlem.nl/wc', operator: 'Gemeente', check_date: '2025-06-01', description: 'Achter de kerk' })[4];
+  assert.deepEqual([i.p, i.e, i.t, i.b, i.m, i.d], ['Grote Markt 2, Haarlem', -1, 'https://www.haarlem.nl/wc', 'Gemeente', '2025-06-01', 'Achter de kerk']);
+  const slecht = toilet({ amenity: 'toilets', website: 'javascript:alert(1)', level: '0;1', check_date: 'gisteren', description: '<b>x</b>' })[4]; assert.deepEqual([slecht.t, slecht.e, slecht.m, slecht.d], [undefined, undefined, undefined, undefined]);
+  assert.equal(adres({ response: { docs: [{ straatnaam: 'Grote Markt', huis_nlt: '20', woonplaatsnaam: 'Haarlem', afstand: 5 }] } }), 'Grote Markt 20, Haarlem'); assert.equal(adres({ response: { docs: [] } }), null); assert.throws(() => adres({}));
+  const w = PBOpen.week('Mo-Fr 08:00-18:00; Sa 22:00-02:00'); assert.equal(w[0].uren, '08:00 tot 18:00'); assert.equal(w[5].uren, '22:00 tot 02:00'); assert.equal(w[6].uren, '');
+  assert.deepEqual(PBOpen.straks('Mo-Fr 08:00-18:00', new Date('2026-11-25T12:00')), { tot: '18:00' }); assert.deepEqual(PBOpen.straks('Mo-Fr 08:00-18:00', new Date('2026-11-25T06:00')), { om: '08:00' }); assert.deepEqual(PBOpen.straks('Mo-Su 22:00-02:00', new Date('2026-11-25T01:00')), { tot: '02:00' });
+});
 await ok('gemeenten: urinoir is voor heren, en een lege plek valt weg', () => {
   const r = lees(GEMEENTEN.find(g => g.id === 'haarlem-wc'), [{ p: { object: 'Toilet', type: 'Urinoir' }, lat: 52.39, lon: 4.63 }, { p: { object: 'Bank' }, lat: 52.39, lon: 4.64 }, { p: { object: 'Toilet' } }]);
   assert.equal(r.length, 1); assert.deepEqual(r[0][4], { x: 'm', u: 1 }); assert.equal(PB.clean(r).length, 1); assert.equal(PB.open(r[0]).source, 'gemeente');
@@ -84,7 +93,7 @@ let calls;
 async function run(dir, o = {}, at = now) {
   calls = []; const real = globalThis.fetch, log = console.log; console.log = () => {};
   globalThis.fetch = async url => { url = String(url); calls.push(url); return o.wc ? o.wc(url) : J({ features: [g('wc1', 5.3, 52.2, '2025-01-01T00:00:00Z'), g('bank', 5.3, 52.21, '2025-01-01T00:00:00Z', null, 'bank')], links: [] }); };
-  try { return await build({ dir, wait: 1, gemeenten: [], now: at, min: { osm: 500, wc: 1 }, osm: o.osm || (async () => osmRows(900)) }); } finally { globalThis.fetch = real; console.log = log; }
+  try { return await build({ dir, wait: 1, gemeenten: [], adressen: false, now: at, min: { osm: 500, wc: 1 }, osm: o.osm || (async () => osmRows(900)) }); } finally { globalThis.fetch = real; console.log = log; }
 }
 const count = (d, id) => Object.values(d.cells).flatMap(c => c.p).filter(r => PB.open(r).source === id).length, D1 = await dirNew(), good = await run(D1), later = new Date(+now + 7 * 864e5);
 await ok('bouw: bronnen en aantallen kloppen', () => { assert.deepEqual(good.index.sources.map(s => s.id), ['osm', 'bgt']); for (const s of good.index.sources) assert.equal(s.count, count(good, s.id)); assert.deepEqual(good.index.total, [901, 901, 0]); assert.deepEqual(good.index.tel, PB.TEL); });

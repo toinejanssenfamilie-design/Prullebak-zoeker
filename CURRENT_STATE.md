@@ -21,7 +21,9 @@ Pinloo = de vroegere Binloo. Prullenbakken, afvalhulp, spel, rondje en badges zi
 
 ## Nog open
 - **Lijsten uitgebreid (25 dec)**: Den Haag binnen (93, met tijden en prijs) en RIVM-waterkranen (3.319) staan in `scripts/gemeenten.mjs`. Stand: 10.181 toiletten, 16.330 cafés en restaurants (standaard uit), 3.811 waterkranen. Niet gebruikt: Zwolle (HogeNood) en Sittard-Geleen, want zonder open licentie. Zoekwerk staat op tak `pinloo-data`, niet naar main. Proeven: 70, 0 fout.
-- **Database live**: migratie `pinloo_tabellen` (nieuwe tabellen) is gedaan. De functies voor sterren, aanvullen en groepen (`pinloo_functies`) moeten nog: Supabase vraagt Toine om toestemming. Tot dan verbergt de app sterren en toont Vrienden "Komt er bijna aan" (`PBMens.nieuw`). Zodra de functies er zijn, gaat alles vanzelf aan.
+- **Database live (25 dec)**: `pinloo_toiletten` en `pinloo_vrienden` staan aan, met opruimtaak `groepen-opruimen`. Sterren, aanvullen en groepen werken nu. Nog niet met twee echte telefoons getest.
+- **Bediening (25 dec)**: vier knoppen onderin (Kaart, Mijn plek, Vrienden, Meer). De lijst met toiletten opent met de knop Lijst op de kaart (`go('toiletten')`). Het kaartje is kort; alles staat bij Meer info (`info(b)`, `A.addInfo`). Sterren op het kaartje alleen als je er staat.
+- **Adressen**: `scripts/straten.mjs` zoekt per plek het dichtstbijzijnde adres (PDOK), bewaard in `werk/straten.json`. Rijen hebben extra p q e b t d r m, zie `js/basis.js`.
 - `pinloo.nl` kopen (was vrij op 25 december), daarna CNAME, Google, Supabase, Creem en QR omzetten.
 - Creem: naam winkel/product naar Pinloo, account laten controleren, echte sleutel en webhook, iDEAL nakijken. KvK bellen na kerst.
 - Google-inlogscherm heet nog Binloo.

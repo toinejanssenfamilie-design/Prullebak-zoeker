@@ -29,10 +29,22 @@
     }
     return rules.length ? week : null;
   }
-  root.PBOpen = (h, now = new Date()) => {
+  const klok = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const PBOpen = root.PBOpen = (h, now = new Date()) => {
     if (typeof h !== 'string' || !h) return null; if (/^24\/7$/.test(h.trim())) return true;
     const w = read(h); if (!w || feest(now) && !w.ph) return null;
     const t = now.getHours() * 60 + now.getMinutes(), d = now.getDay();
     return (feest(now) ? w.ph : w[d]).some(([a, b]) => t >= a && t < b) || w[(d + 6) % 7].some(([, b]) => t + 1440 < b);
+  };
+  // Per dag wat er op het bordje zou staan, vanaf maandag: [{ dag: 1, uren: '08:00 tot 18:00' | '' (dicht) | 'altijd', nu }]. null als we het niet zeker weten.
+  PBOpen.week = (h, now = new Date()) => {
+    if (typeof h !== 'string' || !h || /^24\/7$/.test(h.trim())) return null; const w = read(h); if (!w) return null;
+    return [1, 2, 3, 4, 5, 6, 0].map(d => ({ dag: d, nu: d === now.getDay(), uren: w[d].some(([a, b]) => b - a >= 1440) ? 'altijd' : [...w[d]].sort((a, b) => a[0] - b[0]).map(([a, b]) => `${klok(a)} tot ${klok(b)}`).join(', ') }));
+  };
+  // Tot hoe laat nog open, of hoe laat weer open vandaag: { tot: '18:00' } of { om: '13:00' }.
+  PBOpen.straks = (h, now = new Date()) => {
+    if (PBOpen(h, now) === null || /^24\/7$/.test(h.trim())) return {}; const w = read(h), t = now.getHours() * 60 + now.getMinutes(), d = now.getDay();
+    const alle = [...(feest(now) ? w.ph : w[d]), ...w[(d + 6) % 7].map(([a, b]) => [a - 1440, b - 1440])], nu = alle.filter(([a, b]) => t >= a && t < b).sort((a, b) => b[1] - a[1])[0];
+    if (nu) return nu[1] - nu[0] >= 1440 ? {} : { tot: klok(nu[1]) }; const later = alle.filter(([a]) => a > t).sort((a, b) => a[0] - b[0])[0]; return later ? { om: klok(later[0]) } : {};
   };
 })(globalThis);

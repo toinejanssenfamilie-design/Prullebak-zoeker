@@ -9,6 +9,7 @@ import '../js/basis.js';
 import { getBgtToilets, shrunk } from './bronnen.mjs';
 import * as plek from './plekken.mjs';
 import { GEMEENTEN, haal } from './gemeenten.mjs';
+import { straten } from './straten.mjs';
 
 const headers = { 'User-Agent': 'Pinloo/5 (wekelijkse bouw van een statische website)', Accept: 'application/json' };
 const DAG = 864e5, warn = t => console.log('::warning::' + t);
@@ -51,13 +52,14 @@ export function split(rows) {
   return { cells, counts, total };
 }
 
-export async function build({ dir = 'werk', osm, now = new Date(), min = { osm: 5000, wc: 1 }, wait = 5000, gemeenten = GEMEENTEN } = {}) {
+export async function build({ dir = 'werk', osm, now = new Date(), min = { osm: 5000, wc: 1 }, wait = 5000, gemeenten = GEMEENTEN, adressen = true } = {}) {
   const opt = { headers, wait, tries: 5 }, o = { dir, now }; await mkdir(dir, { recursive: true });
-  const main = await source('osm6', min.osm, osm, o) || await source('osm5', min.osm, osm, o);   // de tweede is de lijst van voor een verandering in plekken.mjs
+  const main = await source('osm7', min.osm, osm, o) || await source('osm6', min.osm, osm, o);   // de tweede is de lijst van voor een verandering in plekken.mjs
   if (!main) throw new Error('Geen OpenStreetMap-lijst. We stoppen, dan blijft de live site zoals hij is.');
   const wc = await source('bgt-wc', min.wc, async () => ({ rows: await getBgtToilets(opt, now) }), o), lokaal = [];
   for (const g of gemeenten) { const d = await source('w-' + g.id, g.n * .6, async () => ({ rows: await haal(g, { ...opt, tries: 3 }) }), o); if (d) lokaal.push({ ...d, g }); }
   const rows = plek.merge([...main.rows, ...(wc?.rows || []), ...lokaal.flatMap(d => d.rows)]);
+  if (adressen) await straten(rows, { dir, headers });
   const wrong = rows.filter(r => PB.clean([r]).length !== 1); if (wrong.length) throw new Error('Verkeerde rij: ' + JSON.stringify(wrong.slice(0, 3)));
   const by = {}; for (const r of rows) { const s = PB.open(r).source; by[s] = (by[s] || 0) + 1; }
   const dates = { osm: main.date, bgt: wc?.date, gemeente: lokaal[0]?.date }, wie = [...new Set(lokaal.map(d => d.g.wie))].join(', ');

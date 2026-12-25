@@ -30,7 +30,7 @@
 @media(max-width:360px){[data-tekst=extra] .kaartje>.kop>img{display:none}}
 /* meer contrast: alles uit de bestaande kleuren, dus goed in licht en donker */
 :root[data-contrast=hoog][data-contrast]{--grijs:var(--inkt);--lijn:var(--rand);--rand:var(--inkt);--licht:var(--paneel);--op-licht:var(--inkt);--vlak:var(--paneel)}
-[data-contrast=hoog] :is(.knop:not(.hoofd),.chip,.rond,.kaartje,.lijst,.leegvak,.keuze,.veld,#search,#results,#locate,#status,.item .bol,#tabs [aria-current] .i,.schakel,#plek-balk,#toilet-erbij,.cijfers div,.xb-vak,.xb-badges li,.plek-keuze:not(.vijf) button,.plek-keuze.vijf){box-shadow:inset 0 0 0 2px var(--inkt)}
+[data-contrast=hoog] :is(.knop:not(.hoofd),.chip,.rond,.kaartje,.lijst,.leegvak,.keuze,.veld,#search,#results,#locate,#status,.item .bol,#tabs [aria-current] .i,.schakel,#plek-balk,#toilet-erbij,#lijst-knop,.cijfers div,.xb-vak,.xb-badges li,.plek-keuze:not(.vijf) button,.plek-keuze.vijf){box-shadow:inset 0 0 0 2px var(--inkt)}
 [data-contrast=hoog] :is(.chip,.keuze button,.schakel button,.plek-keuze button)[aria-pressed=true]{background:var(--inkt);color:var(--paneel)}
 [data-contrast=hoog] .view :is(.keuze,.schakel){background:var(--paneel)}
 [data-contrast=hoog] .keuze button{text-decoration:none}[data-contrast=hoog] [aria-pressed=true]:is(.chip,.keuze button){text-decoration:underline;text-underline-offset:4px}

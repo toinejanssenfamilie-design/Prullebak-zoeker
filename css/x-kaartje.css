@@ -4,11 +4,8 @@
 .kaartje>.kop .rond+.rond{margin-left:-4px}
 .kaartje .meet{align-items:baseline;gap:4px 8px;margin:12px 0}
 .kk-tel{margin-left:auto;font-size:var(--t2);font-variant-numeric:tabular-nums;white-space:nowrap}
-/* een grote knop, met de kaarten-app er klein naast */
-.kk-gaan{display:grid;grid-template-columns:1fr 54px;gap:8px}
-.kk-gaan .kk-kaarten{min-height:54px;padding:0;border-radius:14px}
 /* rij met kleine knoppen */
-.kk-rij{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px -8px -4px}
+.kk-rij{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px -8px -4px}
 .kk-rij .knop{flex-direction:column;gap:2px;min-height:52px;padding:4px 0;background:none;color:var(--op-licht);font-size:var(--t1);hyphens:none}
 .kk-rij .knop:disabled{opacity:.38}
 .kk-rij .knop:active{background:var(--vlak)}
@@ -27,6 +24,8 @@
 #guide .zeg{max-width:22em;margin-inline:auto;font-size:var(--t4);line-height:1.35;color:#ffffffe0}
 #guide .knoppen{gap:8px}#guide .rij{gap:8px;margin-top:0}
 #guide .rij .knop{min-height:48px}
+/* 'Ik ben er' pas als je er echt bent; eerder stoppen kan met het kruis */
+#guide:not(.er) .knop.hoofd{display:none}
 /* aangekomen: de pijl wordt een vinkje */
 #guide.er .ver{font-size:clamp(2rem,11.5vw,3rem);letter-spacing:-.02em}
 #guide.er .zeg{color:#fff}
@@ -43,7 +42,7 @@
 /* klein, liggend en grote letters */
 @media(max-width:340px){.kk-rij{gap:0}.kk-rij .knop{letter-spacing:-.02em}.kaartje>.kop img{width:40px;height:40px}}
 @media(max-height:620px){.kaartje .meet{margin:8px 0}.kk-rij{margin-top:4px}.kk-rij .knop{min-height:48px}.kk-keuzes{margin-inline:-12px}}
-@media(max-height:460px) and (orientation:landscape){.kk-gaan .hoofd,.kk-gaan .kk-kaarten{min-height:48px}.kk-rij .knop{min-height:46px}}
+@media(max-height:460px) and (orientation:landscape){.kaartje>.hoofd{min-height:48px}.kk-rij .knop{min-height:46px}}
 [data-tekst] .kk-rij{grid-template-columns:1fr 1fr;gap:4px;margin-inline:0}[data-tekst] .kk-rij .knop{flex-direction:row;gap:8px;min-height:48px;background:var(--licht)}
 [data-tekst=extra] .kk-keus{grid-auto-flow:row}
 [data-contrast=hoog] .kk-rij .knop{color:var(--inkt)}

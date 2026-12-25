@@ -22,6 +22,9 @@
     if ((r.right > W + 1 || r.left < -1) && !(p && rijtje(p))) fout('opzij', e, `van ${Math.round(r.left)} tot ${Math.round(r.right)}`);
   }
 
+  // op een breed scherm staat alles netjes in het midden
+  if (W > 900) for (const e of document.querySelectorAll('.view:not([hidden])>*')) { const r = e.getBoundingClientRect(); if (zicht(e) && Math.abs(r.left + r.right - e.parentElement.clientWidth) > 24) fout('scheef', e, `van ${Math.round(r.left)} tot ${Math.round(r.right)}`); }
+
   // 2. alles waar je op tikt
   const DOEL = 'button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=switch],[role=checkbox],[role=radio],[role=link],[role=menuitem]';
   const inTekst = e => e.tagName === 'A' && cs(e).display === 'inline' && [...e.parentElement.childNodes].some(n => n.nodeType === 3 && n.data.trim().length > 1);

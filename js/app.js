@@ -6,6 +6,7 @@
   const P = {
     omlaag: '<path d="m6 9.500 6 6 6-6"/>', zoek: '<circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>', kruis: '<path d="M6 6l12 12M18 6 6 18"/>', plek: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
     terug: '<path d="M19 12H5M11 6l-6 6 6 6"/>', kaart: '<path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/>', lijst: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>', hulp: '<circle cx="12" cy="12" r="9"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.500-1.300 1-1.300 2M12 17.200v.1"/>', meer: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    regels: '<path d="M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500v.1M4.500 12v.1M4.500 17.500v.1"/>', rolstoel: '<circle cx="10" cy="4.500" r="1.800"/><path d="M10 8.500v6h5.500l3 5.500M10 11h4.500M7.500 12.300a4.700 4.700 0 1 0 6.300 6.200"/>', luier: '<circle cx="12" cy="12" r="8.500"/><path d="M9 10.500v.1M15 10.500v.1M8.800 14.500a4 4 0 0 0 6.400 0M12 3.500c-1.500 1.200-1 3 .8 2.800"/>', verdieping: '<path d="M3.500 20h4.500v-5h4.500v-5H17V5h3.500"/>', huis: '<path d="M4 11 12 4l8 7v9.500h-5.500V15h-5v5.500H4z"/>',
     hart: '<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20z"/>', deel: '<path d="M12 15V3.500M8 7l4-4 4 4M6 11H5v9.500h14V11h-1"/>', gaan: '<path d="M20.500 3.500 3.500 10.700l7 2.800 2.800 7z"/>', volgende: '<path d="M5 12h14M13 6l6 6-6 6"/>', fout: '<path d="M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1"/>', plus: '<path d="M12 5v14M5 12h14"/>', min: '<path d="M5 12h14"/>', check: '<path d="m5 12.500 4.500 4.500L19.500 7"/>', telefoon: '<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M10.500 18.500h3"/>', slot: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', kies: '<path d="m8 9.500 4-4 4 4M8 14.500l4 4 4-4"/>', tandwiel: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', uit: '<path d="M13 4h7v7M20 4l-9 9M10 5H4v15h15v-6"/>', wc: '<path d="M6 3.500h5v8H6zM6 11.500h12.500c0 3.600-2.200 6-5 6.800V21H8.500v-3.200C7 16.300 6 14.200 6 11.500z"/>', druppel: '<path d="M12 3.500s6.500 7 6.500 11.300a6.500 6.500 0 0 1-13 0C5.500 10.500 12 3.500 12 3.500z"/>', persoon: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>', filter: '<path d="M4 6h16M7 12h10M10 18h4"/>', klok: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>', euro: '<path d="M17.500 6.200A7 7 0 1 0 17.500 17.800M4 10.300h9M4 13.700h8"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.1"/>', ster: '<path fill="currentColor" d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800l-5.400 2.900 1.100-6.100-4.500-4.200 6.100-.8z"/>', wis: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13.500h9l1-13.500M10 11v5.500M14 11v5.500"/>', kopie: '<rect x="8" y="8" width="12" height="12.500" rx="2.500"/><path d="M16 8V5.500A2 2 0 0 0 14 3.500H6a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h2"/>'
   };
   const PARSER = new DOMParser();
@@ -57,7 +58,7 @@
   // ---------- toestand ----------
   let bins = [], filter = Object.hasOwn(TYPES, store.soort) ? store.soort : 'wc', me = null, spot = null, chosen = null, order = [], tab = 'kaart', loadState = 'Toiletten laden…', dataDate = '', heading = null, guiding = false, watchId = null, target = null, plek = null;   // target: waar de wijzer heen loopt. plek: een eigen plek of een vriend
   const from = () => spot || me, NEAR = { wc: 'toilet', water: 'watertap' }, veel = () => filter === 'wc' ? 'toiletten' : 'watertappen';
-  const typeName = b => TYPES[b.types[0]].name, naam = b => b.i.n || typeName(b);
+  const typeName = b => TYPES[b.types[0]].name, straat = b => typeof b.i.p === 'string' ? b.i.p.split(',')[0].replace(/ \d+[ \w/-]*$/, '') : '', eigenNaam = b => !!(b.i.n || straat(b)), naam = b => b.i.n || straat(b) || typeName(b);
   // ---------- filters ---------- een toilet waarvan we iets niet weten, valt weg als je er wel op filtert
   const F = store.f, FILTERS = {
     nu:       ['Nu open', 'klok', b => PBOpen(b.i.h) === true],
@@ -98,7 +99,7 @@
   }
 
   // ---------- uitbreidingen (zie UITBREIDEN.md) ----------
-  const hooks = {}, moreParts = [], cardParts = [], startParts = []; let page = null;
+  const hooks = {}, moreParts = [], cardParts = [], infoParts = [], startParts = []; let page = null;
   const emit = (name, x) => (hooks[name] || []).forEach(f => { try { f(x); } catch (e) { console.error(name, e); } });
   const parts = (list, x) => [...list].sort((a, b) => a.order - b.order).map(p => { try { return p.make(x); } catch (e) { console.error(e); return null; } });
 
@@ -274,13 +275,10 @@
   }
   const kaartdelen = {
     tel: (i, n) => i >= 0 && n > 1 && el('span', { className: 'kk-tel', textContent: `${i + 1} van ${n}` }),
-    gaan(b, start) {   // een grote knop, met een kleine ernaast voor de kaarten-app
-      const a = link('', 'uit', mapsUrl(b)); a.lastChild.remove(); a.classList.add('kk-kaarten'); a.setAttribute('aria-label', 'Open in ' + mapsName()); a.title = mapsName();
-      return el('div', { className: 'kk-gaan' }, btn('Loop hierheen', 'gaan', start, 'hoofd'), a);
-    },
-    rij(i, n, stap, deel, meld) {
+    gaan: (b, start) => btn('Loop hierheen', 'gaan', start, 'hoofd'),
+    rij(i, n, stap, meer) {
       const v = btn('Vorige', 'terug', () => stap(-1)), w = btn('Volgende', 'volgende', () => stap(1)); v.dataset.blader = -1; w.dataset.blader = 1; v.disabled = i <= 0; w.disabled = n > 1 && i === n - 1;
-      return el('div', { className: 'kk-rij' }, v, w, btn('Delen', 'deel', deel), btn('Melden', 'fout', meld));
+      return el('div', { className: 'kk-rij' }, v, btn('Meer info', 'info', meer), w);
     },
     keuzes: (...k) => el('ul', { className: 'kk-keuzes' }, k),
     keuze(icon, title, sub, x) { const li = action(icon, title, sub, x); if (typeof x === 'string') { li.firstChild.target = '_blank'; li.firstChild.rel = 'noopener'; } return li; },
@@ -295,24 +293,16 @@
   }
   const cijfer = b => b.ster?.n ? b.ster.g.toFixed(1).replace('.', ',') : '', openNu = b => /^24\/7$/.test(b.i.h || '') ? 'Altijd open' : { true: 'Nu open', false: 'Nu dicht' }[PBOpen(b.i.h)] || '';
   const WIE = { m: 'Alleen voor heren', v: 'Alleen voor dames', b: 'Voor iedereen' };
-  const onder = b => !b.types.includes('wc') ? (b.i.n ? typeName(b) : TYPES.water.hint) : b.i.k === 2 ? 'Café of restaurant, toilet voor klanten' : b.i.k ? 'Hier is meestal een toilet' : b.i.a === 'customers' ? 'Alleen voor klanten' : b.i.v ? 'In een gebouw' : b.i.n ? 'Openbaar toilet' : TYPES.wc.hint;
-  function weetjes(b) {
-    const i = b.i, uit = [], open = PBOpen(i.h), van = k => b.van?.includes(k) ? ' (van een bezoeker)' : '';
-    if (cijfer(b)) uit.push(['ster', `${cijfer(b)} van 5 (${b.ster.n})`]);
-    if (open !== null && !/^24\/7$/.test(i.h)) uit.push([open ? 'check' : 'kruis', open ? 'Nu open' : 'Nu dicht']);
-    if (typeof i.h === 'string') uit.push(['klok', tijden(i.h) + van('h')]);
-    if (prijs(i)) uit.push(['euro', prijs(i) + van('f')]);
-    if (Object.hasOwn(WIE, i.x || '')) uit.push(['persoon', (i.u && i.x === 'm' ? 'Alleen urinoirs' : WIE[i.x]) + van('x')]);
-    const rol = { yes: 'Rolstoeltoegankelijk', limited: 'Deels rolstoeltoegankelijk', no: 'Niet rolstoeltoegankelijk' }; if (Object.hasOwn(rol, i.w || '')) uit.push([i.w === 'no' ? 'kruis' : 'check', rol[i.w]]);
-    if (i.l) uit.push(['check', 'Met verschoontafel']);
-    if (i.a === 'residents' || i.a === 'permit') uit.push(['slot', i.a === 'permit' ? 'Alleen met een pas' : 'Alleen voor bewoners']);
-    if (i.k) uit.push(['info', 'Niet nagekeken. Vraag even of het mag.']); else if (i.v) uit.push(['info', 'Binnen in dit gebouw. Vraag even of het mag.']);
-    if (i.o) uit.push(['info', 'Mogelijk verouderd' + (i.j ? ` (uit ${i.j})` : '')]);
-    if (i.s) uit.push(['info', 'Werkt niet het hele jaar']);
-    if (i.g) uit.push(['info', 'De plek op de kaart is geschat']);
-    return uit;
+  const onder = b => !b.types.includes('wc') ? (eigenNaam(b) ? typeName(b) : TYPES.water.hint) : b.i.k === 2 ? 'Café of restaurant, toilet voor klanten' : b.i.k ? 'Hier is meestal een toilet' : b.i.a === 'customers' ? 'Alleen voor klanten' : b.i.v ? 'In een gebouw' : TYPES.wc.hint;
+  // Op het kaartje alleen wat je moet weten voor je gaat lopen. De rest staat bij Meer info.
+  const openZin = b => { const o = PBOpen(b.i.h), s = PBOpen.straks(b.i.h); return /^24\/7$/.test(b.i.h || '') ? 'Altijd open' : o === null ? '' : o ? s.tot ? `Nu open tot ${s.tot}` : 'Nu open' : s.om ? `Nu dicht, open om ${s.om}` : 'Nu dicht'; };
+  function kort(b) {
+    const i = b.i, uit = [], o = openZin(b); if (cijfer(b)) uit.push(['ster', `${cijfer(b)} van 5 (${b.ster.n})`]);
+    if (o) uit.push([/^Nu dicht/.test(o) ? 'kruis' : 'klok', o]); if (prijs(i)) uit.push(['euro', prijs(i)]);
+    if (i.x === 'm' || i.x === 'v') uit.push(['persoon', i.u && i.x === 'm' ? 'Alleen urinoirs' : WIE[i.x]]); if (i.w === 'yes') uit.push(['check', 'Rolstoel']); if (i.l) uit.push(['check', 'Verschoontafel']);
+    if (i.k) uit.push(['info', 'Niet nagekeken. Vraag even of het mag.']); return uit;
   }
-  const weetLijst = b => { const w = weetjes(b); return w.length && el('ul', { className: 'plek-weet' }, w.map(([icoon, t]) => el('li', { className: /^(ster|kruis)$/.test(icoon) ? icoon : '' }, ic(icoon), el('span', { textContent: t })))); };
+  const weetLijst = b => { const w = kort(b); return w.length > 0 && el('ul', { className: 'plek-weet' }, w.map(([icoon, t]) => el('li', { className: /^(ster|kruis)$/.test(icoon) ? icoon : '' }, ic(icoon), el('span', { textContent: t })))); };
   function choose(b, keep, quiet) {   // quiet: laat de focus waar hij is
     const t = b.types.includes(filter) ? filter : b.types[0]; if (t !== filter) { filter = store.soort = t; save(); chips(); }
     const listed = keep && order.length; chosen = b; if (!keep || order.length < 2) { order = nearest(from() || b, filter, 12).map(x => x.b); if (!order.includes(b)) order.unshift(b); }
@@ -320,21 +310,42 @@
     setHash(at(b)); drawLine();
     const isSaved = store.saved.includes(b.id);
     $('card').replaceChildren(el('div', { className: 'kaartje' },
-      el('div', { className: 'kop' }, tile(looks(b)[0]), el('div', {}, el('h2', { textContent: naam(b), translate: b.i.n ? false : null }), el('p', { textContent: onder(b) })),
+      el('div', { className: 'kop' }, tile(looks(b)[0]), el('div', {}, el('h2', { textContent: naam(b), translate: eigenNaam(b) ? false : null }), el('p', { textContent: onder(b) })),
         round(isSaved ? 'Niet meer bewaren' : 'Bewaren', 'hart', () => { toggleSaved(b); choose(b, true, true); clearTimeout(sayTimer); $('card').querySelector('.rond').focus({ preventScroll: true }); }), round('Sluiten', 'kruis', home)),
       meet(b), weetLijst(b),
       kaartdelen.gaan(b, () => startGuide(b)),
-      kaartdelen.rij(order.indexOf(b), order.length, stap, () => share(b), () => problem(b)), parts(cardParts, b)));
+      kaartdelen.rij(order.indexOf(b), order.length, stap, () => info(b)), parts(cardParts, b)));
     $('card').querySelector('.rond').classList.toggle('aan', isSaved);
     document.body.classList.add('gekozen-bak');
     draw(); emit('choose', b);
     if (!quiet) land($('card').querySelector('h2'));
     if (from() && (!quiet || listed)) say(`${quiet ? naam(b) + ', ' : ''}${spoken(PB.distance(from(), b))}`);
   }
+  // ---------- alles over een plek ----------
+  const DAG = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+  function info(b) {
+    openPage(naam(b), v => {
+      b = bins.find(x => x.id === b.id) || b; const i = b.i, wc = b.types.includes('wc'), week = PBOpen.week(i.h), zin = openZin(b), p = from(), vanB = k => b.van?.includes(k) ? ' (van een bezoeker)' : '';
+      const rij = (icoon, titel, waarde, vast) => el('li', {}, ic(icoon), el('span', { textContent: titel }), waarde instanceof Node ? waarde : el('b', { className: waarde ? '' : 'weet-niet', textContent: waarde || 'Nog niet bekend', translate: vast ? false : null }));
+      const rol = { yes: 'Ja', limited: 'Deels', no: 'Nee' }, toegang = i.a === 'residents' ? 'Alleen voor bewoners' : i.a === 'permit' ? 'Alleen met een pas' : i.k || i.a === 'customers' ? 'Voor klanten' : i.v ? 'In een gebouw' : 'Openbaar';
+      let host = ''; try { host = /^https?:/.test(i.t) ? new URL(i.t).hostname.replace(/^www\./, '') : ''; } catch { /* kapotte link */ }
+      const adres = i.p && el('b', {}, i.q ? el('span', { textContent: 'Bij ' }) : '', el('span', { textContent: i.p, translate: false })), t = i.m && new Date(i.m), n = i.o ? 'Mogelijk verouderd' + (i.j ? ` (uit ${i.j})` : '') : '';
+      const let_ = [i.k ? 'Niet nagekeken. Vraag even of het mag.' : i.v ? 'Binnen in dit gebouw. Vraag even of het mag.' : '', n, i.s ? 'Werkt niet het hele jaar' : '', i.g ? 'De plek op de kaart is geschat' : ''].filter(Boolean);
+      v.append(...[el('p', { className: 'uitleg info-onder' }, el('span', { textContent: onder(b) }), p && el('span', { textContent: PB.formatDistance(PB.distance(p, b)) + ', ' + walk(PB.distance(p, b)) })),
+        ...parts(infoParts, b).filter(Boolean),
+        let_.length > 0 && el('ul', { className: 'info-let' }, let_.map(x => el('li', {}, ic('info'), el('span', { textContent: x })))),
+        wc && el('h3', { textContent: 'Openingstijden' }), wc && el('div', { className: 'info-vak' }, zin && el('p', { className: 'info-nu' + (/^Nu dicht/.test(zin) ? ' dicht' : ''), textContent: zin }), week ? el('ul', { className: 'info-week' }, week.map(d => el('li', { className: d.nu ? 'nu' : '' }, el('span', { textContent: DAG[d.dag] }), el('span', { textContent: d.uren === 'altijd' ? 'hele dag' : d.uren || 'dicht' })))) : zin !== 'Altijd open' && el('p', i.h ? { textContent: tijden(i.h) } : { className: 'weet-niet', textContent: 'Nog niet bekend' }), vanB('h') && el('p', { className: 'weet-niet', textContent: 'Van een bezoeker' })),
+        el('h3', { textContent: 'Goed om te weten' }), el('ul', { className: 'info-vak info-rijen' }, [rij('plek', 'Adres', adres), ...(wc ? [rij('euro', 'Prijs', prijs(i) && prijs(i) + vanB('f')), rij('persoon', 'Voor wie', Object.hasOwn(WIE, i.x || '') ? (i.u && i.x === 'm' ? 'Alleen urinoirs' : WIE[i.x]) + vanB('x') : ''), rij('slot', 'Toegang', toegang), rij('rolstoel', 'Rolstoel', Object.hasOwn(rol, i.w || '') ? rol[i.w] : ''), rij('luier', 'Verschoontafel', i.l ? 'Ja' : '')] : []),
+          Number.isInteger(i.e) && rij('verdieping', 'Verdieping', String(i.e), true), i.r && rij('druppel', 'Douche', 'Ja'), typeof i.b === 'string' && rij('huis', 'Van', i.b, true), typeof i.d === 'string' && rij('info', 'Extra', i.d, true), host && rij('uit', 'Website', el('a', { href: i.t, target: '_blank', rel: 'noopener noreferrer', textContent: host, translate: false }))]),
+        el('ul', { className: 'lijst pijlen xl-los' }, [action('deel', 'Stuur naar iemand', 'Een link naar deze plek', () => share(b)), (() => { const li = action('uit', 'Open in ' + mapsName(), 'Met de route ernaartoe', mapsUrl(b)); li.firstChild.target = '_blank'; li.firstChild.rel = 'noopener'; return li; })(), action('fout', 'Er klopt iets niet', 'Kapot, dicht of weg', () => { go('kaart'); choose(b, true, true); problem(b); })]),
+        el('p', { className: 'uitleg onder', textContent: `Bron: ${PB.SOURCES[b.source]?.name || 'een bezoeker van Pinloo'}` }), t && !isNaN(t) && el('p', { className: 'uitleg', textContent: `Iemand keek hier in ${t.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' })}.` }),
+        el('div', { className: 'xl-vast' }, btn('Loop hierheen', 'gaan', () => { go('kaart'); choose(b, true, true); startGuide(b); }, 'hoofd'))].filter(Boolean));
+    });
+  }
   function toggleSaved(b) {
     const i = store.saved.indexOf(b.id);
     if (i < 0) { store.saved.push(b.id); store.where[b.id] = [b.lat, b.lon]; } else { store.saved.splice(i, 1); delete store.where[b.id]; }
-    save(); if (i < 0) navigator.storage?.persist?.().catch(() => {}); emit('saved'); toast(i < 0 ? 'Bewaard. Je vindt hem bij Toiletten.' : 'Niet meer bewaard.');
+    save(); if (i < 0) navigator.storage?.persist?.().catch(() => {}); emit('saved'); toast(i < 0 ? 'Bewaard. Je vindt hem in de lijst.' : 'Niet meer bewaard.');
   }
   // Een plek verder of terug. x-gebaren.js laat het kaartje dan opzij schuiven (PBApp.blader).
   function stap(k) {
@@ -540,7 +551,7 @@
   }
   const kant = p => from() && PB.wind(PB.bearing(from(), p));
   const binSub = (b, d) => [d == null ? 'Bekijk op de kaart' : walk(d).replace(' lopen', ''), d != null && kant(b), b.meld ? 'kapot of dicht gemeld' : openNu(b).toLowerCase(), prijs(b.i).toLowerCase(), b.i.x && b.i.x !== 'b' && { m: 'heren', v: 'dames' }[b.i.x], b.restricted && (b.i.k ? 'niet nagekeken' : 'voor klanten')].filter(Boolean).join(', ');
-  const binItem = (b, d) => Object.assign(el('li', {}, el('button', { type: 'button', className: 'item', onclick: () => { choose(b); show(from() ? [from(), b] : [b], 17); } }, tile(b.types.includes('wc') ? b.restricted ? 'wc-klant' : 'wc' : 'water'), el('span', { className: 't' }, el('b', { textContent: naam(b), translate: b.i.n ? false : null }), el('small', { textContent: binSub(b, d) })), el('span', { className: 'm' }, d != null && el('span', { className: 'mt', textContent: PB.formatDistance(d) }), cijfer(b) && el('small', { className: 'mster' }, ic('ster'), cijfer(b))))), { bak: b });
+  const binItem = (b, d) => Object.assign(el('li', {}, el('button', { type: 'button', className: 'item', onclick: () => { choose(b); show(from() ? [from(), b] : [b], 17); } }, tile(b.types.includes('wc') ? b.restricted ? 'wc-klant' : 'wc' : 'water'), el('span', { className: 't' }, el('b', { textContent: naam(b), translate: eigenNaam(b) ? false : null }), el('small', { textContent: binSub(b, d) })), el('span', { className: 'm' }, d != null && el('span', { className: 'mt', textContent: PB.formatDistance(d) }), cijfer(b) && el('small', { className: 'mster' }, ic('ster'), cijfer(b))))), { bak: b });
   // Grijze regels zolang de lijst nog komt. Zo springt er straks niets.
   const skelet = (n = 5) => el('div', { className: 'lijst xl-skelet' }, el('span', { className: 'weg', textContent: 'Even zoeken…' }), Array.from({ length: n }, () => el('div', { className: 'item', 'aria-hidden': 'true' }, el('i'), el('span', { className: 't' }, el('b'), el('small')))));
 
@@ -553,7 +564,7 @@
   function viewNear(v) {
     const p = from(), there = p && inArea(p), wc = filter === 'wc';
     nearLive = { at: p && { lat: p.lat, lon: p.lon } };
-    v.append(el('h2', { textContent: TYPES[filter].plural }), el('p', { className: 'uitleg', textContent: spot ? `Bij ${spot.name}` : 'Het dichtst bij jou' }), el('div', { className: 'chipsrij' }, chipRij(render)));
+    v.append(el('div', { className: 'terug' }, round('Terug naar de kaart', 'terug', () => go('kaart')), el('h2', { textContent: TYPES[filter].plural })), el('p', { className: 'uitleg', textContent: spot ? `Bij ${spot.name}` : 'Het dichtst bij jou' }), el('div', { className: 'chipsrij' }, chipRij(render)));
     if (spot) v.append(btn('Zoek bij mijn locatie', 'plek', () => { clearSpot(); home(); render(); }));
     const vak = (text, ...knop) => el('div', { className: 'leegvak' }, el('p', { textContent: text }), ...knop);
     const mislukt = doe => vak('Laden lukt nu niet. Controleer je internet.', btn('Probeer opnieuw', 'volgende', doe, 'hoofd'));
@@ -657,12 +668,12 @@
         action('slot', 'Privacy en contact', 'Wat er met je locatie gebeurt', 'privacy.html')),
       el('p', { className: 'uitleg meer-voet', textContent: `${count(PBLijst.total('wc'))} toiletten en ${count(PBLijst.total('water'))} watertappen in Nederland${dataDate ? ', bijgewerkt op ' + dataDate : ''}. Er kunnen er ontbreken of weg zijn.` })].filter(Boolean));
   }
-  const TABS = [['kaart', 'Kaart', 'kaart'], ['toiletten', 'Toiletten', 'wc', viewNear], ['meer', 'Meer', 'meer', viewMore]];   // uitbreidingen zetten er met addTab een bij
+  const TABS = [['kaart', 'Kaart', 'kaart'], ['toiletten', 'Toiletten', 'wc', viewNear, true], ['meer', 'Meer', 'meer', viewMore]];   // uitbreidingen zetten er met addTab een bij. true: geen eigen knop onderin, hoort bij de kaart
   function render() { stay($('view'), paint); layers(); }
   function paint() { const t = TABS.find(x => x[0] === tab), v = $('view'); v.hidden = !t[3]; v.replaceChildren(); if (page) { v.hidden = false; v.append(el('div', { className: 'terug' }, round('Terug', 'terug', closePage), el('h2', { textContent: page.title }))); page.make(v); } else if (t[3]) t[3](v); }
   function openPage(title, make) { const a = mine($('view')); page = page?.title === title ? { ...page, make } : { title, make, y: $('view').scrollTop, back: a ? nameOf(a) : '', prev: page }; render(); $('view').scrollTop = 0; land($('view').querySelector('h2')); }
   function closePage() { const back = page?.back, y = page?.y || 0; page = page?.prev || null; render(); $('view').scrollTop = y; if (!refocus($('view'), back)) land($('view').querySelector('h2')); }
-  function tabs() { stay($('tabs'), () => $('tabs').replaceChildren(...TABS.map(([id, name, icon]) => el('button', { type: 'button', 'aria-current': tab === id ? 'page' : null, onclick: () => go(id) }, ic(icon), name)))); }
+  function tabs() { stay($('tabs'), () => $('tabs').replaceChildren(...TABS.filter(t => !t[4]).map(([id, name, icon]) => el('button', { type: 'button', 'aria-current': tab === id || id === 'kaart' && TABS.find(t => t[0] === tab)?.[4] ? 'page' : null, onclick: () => go(id) }, ic(icon), name)))); }
   // Elke tab onthoudt hoe ver je was. Tik je nog eens op de tab waar je al bent, dan ga je naar boven.
   const rol = {};
   function go(id) {
@@ -697,6 +708,7 @@
   }
 
   // ---------- start ----------
+  $('lijst-knop').onclick = () => go('toiletten');
   document.querySelectorAll('[data-i]').forEach(e => e.replaceWith(ic(e.dataset.i)));
   $('locate').onclick = () => { clearSpot(); const b = $('locate'); b.classList.add('bezig'); locate().finally(() => b.classList.remove('bezig')).then(p => { if (chosen) { drawLine(); choose(chosen, true, true); } if (inArea(p)) map.setView([p.lat, p.lon], 17); else toast('Je bent buiten Nederland.'); }, e => toast(e.message)); };
   map.on('moveend', () => { draw(); loadView(); const c = map.getCenter(); store.view = [+c.lat.toFixed(4), +c.lng.toFixed(4), +map.getZoom().toFixed(1)]; clearTimeout(viewTimer); viewTimer = setTimeout(save, 600); }); map.on('click', () => { const lijst = !$('results').hidden || document.activeElement === $('q'); hideResults(); $('q').blur(); if (!lijst) tikNaast(); });
@@ -739,7 +751,7 @@
     setOwn(o) { store.saved = o.saved; store.where = o.where; savedDone = false; save(); if (chosen) choose(chosen, true, true); if (tab === 'toiletten') render(); },   // na bijwerken uit je account
     addIcon(name, svg) { P[name] ??= svg; },
     addMore(order, make) { moreParts.push({ order, make }); if (tab === 'meer') render(); },
-    addCard(order, make) { cardParts.push({ order, make }); },
+    addCard(order, make) { cardParts.push({ order, make }); }, addInfo(order, make) { infoParts.push({ order, make }); }, info,   // op het kaartje, en bij Meer info
     addStart(order, make) { startParts.push({ order, make }); this.freshStart(); }, freshStart() { if (!busy && !chosen && $('card').querySelector('.start')) stay($('card'), tekenStart); },   // grote knop op de kaart
     addTab(i, id, name, icon, make) { TABS.splice(i, 0, [id, name, icon, make]); tabs(); }, get tabs() { return TABS.map(t => t[0]); },
     data(name, start) {   // eigen opslag per uitbreiding

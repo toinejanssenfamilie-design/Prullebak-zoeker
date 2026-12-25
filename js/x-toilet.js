@@ -7,20 +7,24 @@
   const erbij = b => A.me && Date.now() - A.me.at < 120000 && A.me.acc <= DICHT && PB.distance(A.me, b) <= DICHT;
   const vers = b => PBLijst.bins.find(x => x.id === b.id) || b;
   A.addIcon('pen', '<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM14 6.500 17.500 10"/>');
-  let open = null, bezig = false;
+  let open = [], bezig = false;   // het vak op het kaartje (alleen als je er bent) en dat bij Meer info
 
   function vul() {
-    if (!open) return; const { box } = open, b = vers(open.b), mijn = b.ster?.mijn || 0, hier = erbij(b), stand = [b.id, mijn, b.ster?.n, hier, bezig, M.nieuw].join(); if (stand === open.stand) return; open.stand = stand;
+    open = open.filter(o => o.box.isConnected || !o.gezien); for (const o of open) vulEen(o);
+  }
+  function vulEen(open) {
+    const { box, altijd } = open, b = vers(open.b); if (box.isConnected) open.gezien = true; const mijn = b.ster?.mijn || 0, hier = erbij(b), stand = [b.id, mijn, b.ster?.n, hier, bezig, M.nieuw].join(); if (stand === open.stand) return; open.stand = stand;
     const tekst = bezig ? 'Even bezig…' : mijn ? 'Jouw sterren. Bedankt!' : hier ? 'Hoe schoon is het hier?' : b.ster?.n ? 'Sterren geven kan als je er bent.' : 'Nog geen sterren. Geef ze als je er bent.';
-    box.hidden = M.nieuw === false; box.replaceChildren(el('div', { className: 'ster-rij', role: 'group', 'aria-label': 'Hoe schoon is het hier?' }, [1, 2, 3, 4, 5].map(n => el('button', { type: 'button', className: n <= (mijn || Math.round(b.ster?.g || 0)) ? mijn ? 'aan mijn' : 'aan' : '', 'aria-label': n === 1 ? '1 ster' : `${n} sterren`, 'aria-pressed': String(n === mijn), onclick: () => geef(b, n === mijn ? 0 : n) }, ic('ster')))),
+    box.hidden = M.nieuw === false || !altijd && !hier && !mijn; box.replaceChildren(el('div', { className: 'ster-rij', role: 'group', 'aria-label': 'Hoe schoon is het hier?' }, [1, 2, 3, 4, 5].map(n => el('button', { type: 'button', className: n <= (mijn || Math.round(b.ster?.g || 0)) ? mijn ? 'aan mijn' : 'aan' : '', 'aria-label': n === 1 ? '1 ster' : `${n} sterren`, 'aria-pressed': String(n === mijn), onclick: () => geef(b, n === mijn ? 0 : n) }, ic('ster')))),
       el('span', { className: 'ster-t', role: 'status', textContent: tekst }), el('button', { type: 'button', className: 'ster-pen', onclick: () => pagina(vers(open.b)) }, ic('pen'), el('span', { textContent: 'Aanvullen' })));
   }
   async function geef(b, n) {
     if (bezig) return; if (n && !erbij(b)) { try { await A.locate(); } catch (e) { return A.toast(e.message); } if (!erbij(b)) return A.toast('Sterren geven kan alleen als je bij het toilet staat.'); }
     bezig = true; vul(); try { await M.ster(b, n, A.me); A.toast(n ? 'Bedankt! Anderen zien je sterren.' : 'Je sterren zijn weg.'); } catch (e) { A.toast(e.message); }
-    bezig = false; if (A.chosen?.id === b.id) A.choose(vers(b), true, true);
+    bezig = false; if (A.depth) vul(); else if (A.chosen?.id === b.id) A.choose(vers(b), true, true);
   }
-  A.addCard(3, b => { if (!b.types.includes('wc') || !M.can(b)) return null; open = { b, box: el('div', { className: 'ster-vak' }), stand: '' }; vul(); return open.box; });
+  const maak = altijd => b => { if (!b.types.includes('wc') || !M.can(b)) return null; const o = { b, altijd, box: el('div', { className: 'ster-vak' + (altijd ? ' info-vak' : '') }), stand: '' }; open.push(o); vulEen(o); return o.box; };
+  A.addCard(3, maak(false)); A.addInfo(1, maak(true));
   A.on('place', vul); addEventListener('binloo-nieuw', vul); PBLijst.on(() => setTimeout(vul));
 
   // ---------- aanvullen ----------

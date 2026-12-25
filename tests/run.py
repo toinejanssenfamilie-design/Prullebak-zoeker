@@ -23,7 +23,7 @@ from playwright.sync_api import sync_playwright
 
 # Alle teksten waar de proeven op klikken of naar kijken. Verandert een knop? Pas het hier aan.
 N = dict(
-    dichtst=r'^(Toilet|Water) zoeken', start=r'^Loop hierheen', volgende=r'^Volgende', delen=r'^Delen', fout=r'^Melden', bewaar=r'^Bewaren', bewaard=r'^Niet meer bewaren', sluit=r'^Sluiten', terug=r'^Terug',
+    dichtst=r'^(Toilet|Water) zoeken', start=r'^Loop hierheen', volgende=r'^Volgende', delen=r'^Stuur naar iemand', fout=r'^Er klopt iets niet', info=r'^Meer info', bewaar=r'^Bewaren', bewaard=r'^Niet meer bewaren', sluit=r'^Sluiten', terug=r'^Terug',
     er=r'^Ik ben er', stop=r'^Stop', mijn_plek=r'^Ga naar mijn locatie', wis=r'^Zoeken wissen', gebruik_plek=r'^Gebruik mijn locatie', opnieuw=r'^Probeer opnieuw', instellingen=r'^Instellingen')
 # Teksten die je moet kunnen lezen (regex, hoofdletters maken niet uit).
 Z = dict(geen_ja='Geen toestemming', niet_gevonden='niet te vinden', te_lang='te lang', geen_gps='kan je locatie niet bepalen', bezig='locatie zoeken', buiten='buiten Nederland', buiten_lijst='buiten Nederland', in_beeld=r'in beeld|Geen toiletten', laden='laden', laden_fout='laden lukt nu niet',
@@ -33,7 +33,7 @@ Z = dict(geen_ja='Geen toestemming', niet_gevonden='niet te vinden', te_lang='te
 BEKEND_SCHERM = [
 ]
 IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
-SCHERMEN = {'klein': dict(w=320, h=568), 'laag_donker': dict(w=390, h=660, donker=True), 'gewoon': dict(w=390, h=760), 'liggend': dict(w=760, h=360), 'iphone_rand': dict(w=390, h=844, rand=(47, 34), ua=IPHONE)}
+SCHERMEN = {'klein': dict(w=320, h=568), 'laag_donker': dict(w=390, h=660, donker=True), 'gewoon': dict(w=390, h=760), 'liggend': dict(w=760, h=360), 'laptop': dict(w=1200, h=760), 'iphone_rand': dict(w=390, h=844, rand=(47, 34), ua=IPHONE)}
 
 PROEVEN = []
 import os; FOTO = Path(os.environ['PB_FOTO']) if os.environ.get('PB_FOTO') else None   # map voor eigen foto's
@@ -44,7 +44,9 @@ def proef(f=None, *, bekend=None, naam=None):
 def knop(p, naam, binnen=None): return (binnen or p).get_by_role('button', name=re.compile(N.get(naam, naam))).filter(visible=True).first
 def kaartje(p): return p.locator('#card')
 def gids(p): return p.locator('#guide').filter(visible=True)
-def tab(p, naam): p.get_by_role('navigation', name='Menu').get_by_role('button', name=re.compile('^' + naam)).click()
+def tab(p, naam):
+    if naam == 'Toiletten': tab(p, 'Kaart'); p.evaluate("PBApp.go('toiletten')"); return   # de lijst hoort bij de kaart; de knop Lijst heeft zijn eigen proef
+    p.get_by_role('navigation', name='Menu').get_by_role('button', name=re.compile('^' + naam)).click()
 def soort(p, naam): p.evaluate('t => { PBApp.zetSoort(t); PBApp.home(); }', naam)
 THEMA = dict(donker='Donker', licht='Licht', auto='Automatisch')
 def keuze(p, naam, waarde): p.locator('#view').get_by_label(naam, exact=True).select_option(label=waarde)
@@ -119,7 +121,7 @@ def bouw_en_bestanden(t):
 def rondgang(t, scherm):
     p = t.open(**scherm); wacht_plek(t, p); t.keur(p, 'start')
     knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p); t.keur(p, 'kaartje')
-    knop(p, 'fout', kaartje(p)).click(); t.keur(p, 'wat is er mis'); knop(p, 'terug', kaartje(p)).click(); kaartje(p).get_by_role('button', name='Aanvullen').click(); t.keur(p, 'aanvullen'); tab(p, 'Kaart')
+    knop(p, 'info', kaartje(p)).click(); t.keur(p, 'meer info'); p.evaluate("document.querySelector('#view').scrollTop = 1e6"); t.keur(p, 'meer info onderaan'); knop(p, 'fout', p.locator('#view')).click(); t.keur(p, 'wat is er mis'); knop(p, 'terug', kaartje(p)).click(); knop(p, 'info', kaartje(p)).click(); p.locator('#view').get_by_role('button', name='Aanvullen').click(); t.keur(p, 'aanvullen'); tab(p, 'Kaart')
     # het langste kaartje: alles wat we kunnen weten, met een lange naam
     p.evaluate("PBApp.choose({ lat: 52.3821, lon: 4.6375, types: ['wc'], id: 'node/99999999999', restricted: true, source: 'bgt', ster: { g: 3.5, n: 12, mijn: 0 }, van: ['h'], i: { n: 'Openbaar toilet Kleverparkwegbrug bij de Bibliotheek', h: 'Mo-Fr 08:00-18:00; Sa 10:00-17:00; Su 12:00-17:00', c: '0.70', f: 'yes', x: 'v', w: 'limited', l: 1, v: 1, a: 'customers', o: 1, j: 2014, g: 1 } })"); t.keur(p, 'lang kaartje')
     p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'node/1'))")
@@ -482,14 +484,24 @@ WC = "(id) => PBApp.bins.find(b => b.id === id)"
 def dichtste_en_volgende(t):
     p = t.open(); wacht_plek(t, p); k = kaartje(p); knop(p, 'dichtst', k).click(); r = dichtst(THUIS, n=4); wacht_bak(t, p, r[0][3]); t.zeg('65 m' in k.inner_text() and '1 van' in k.inner_text(), 'afstand of teller'); t.zeg('Café Proef' not in k.inner_text(), 'klantentoilet is de dichtste')
     for x in r[1:]: knop(p, 'volgende', k).click(); wacht_bak(t, p, x[3], 'volgende')
-    t.gelijk(k.locator('.kk-rij button').all_inner_texts(), ['Vorige', 'Volgende', 'Delen', 'Melden'], 'knoppen'); knop(p, 'delen', k).click(); t.wacht(p, "__t.share.length === 1 && /#plek=\\w+\\/\\d+@52/.test(__t.share[0].url)", 'delen')
-    knop(p, 'sluit', k).click(); soort(p, 'water'); knop(p, 'dichtst', k).click(); wacht_bak(t, p, dichtst(THUIS, 'water')[0][3], 'water'); t.zeg('Watertap' in k.inner_text() and not k.locator('.ster-vak').count(), 'kaartje van een watertap')
+    t.gelijk(k.locator('.kk-rij button').all_inner_texts(), ['Vorige', 'Meer info', 'Volgende'], 'knoppen'); knop(p, 'info', k).click(); knop(p, 'delen', p.locator('#view')).click(); t.wacht(p, "__t.share.length === 1 && /#plek=\\w+\\/\\d+@52/.test(__t.share[0].url)", 'delen')
+    knop(p, 'terug', p.locator('#view')).click(); t.zeg(k.is_visible(), 'kaartje weg na meer info'); knop(p, 'sluit', k).click(); soort(p, 'water'); knop(p, 'dichtst', k).click(); wacht_bak(t, p, dichtst(THUIS, 'water')[0][3], 'water'); t.zeg('Watertap' in k.inner_text() and not k.locator('.ster-vak').count(), 'kaartje van een watertap')
 
 @proef
 def weetjes(t):
     t.mens['sterren'] = {'node/2': {'a': 4, 'b': 3}}; p = t.open(); wacht_plek(t, p); k = kaartje(p); kies = lambda i: p.evaluate("id => PBApp.choose(PBApp.bins.find(b => b.id === id))", i)
-    kies('node/1'); x = k.inner_text(); t.zeg(all(w in x for w in ('Altijd open', 'Gratis', 'Rolstoeltoegankelijk', 'Met verschoontafel')), f'weetjes: {x}'); kies('node/2'); t.lees(p, '3,5 van 5 .2.'); x = k.inner_text(); t.zeg(all(w in x for w in ('Toilet Grote Markt', 'Kost € 0,70', 'Voor iedereen')), f'weetjes: {x}')
-    for i, w in (('node/3', 'Alleen urinoirs'), ('way/4', 'Alleen voor dames'), ('node/91', 'Alleen voor klanten'), ('node/93', 'Niet nagekeken'), ('way/92', 'Binnen in dit gebouw')): kies(i); t.zeg(w in k.inner_text(), f'{i}: {w}')
+    kies('node/1'); x = k.inner_text(); t.zeg(all(w in x for w in ('Altijd open', 'Gratis', 'Rolstoel', 'Verschoontafel')), f'weetjes: {x}'); kies('node/2'); t.lees(p, '3,5 van 5 .2.'); x = k.inner_text(); t.zeg(all(w in x for w in ('Toilet Grote Markt', 'Kost € 0,70')), f'weetjes: {x}')
+    for i, w in (('node/3', 'Alleen urinoirs'), ('way/4', 'Alleen voor dames'), ('node/91', 'Alleen voor klanten'), ('node/93', 'Niet nagekeken'), ('way/92', 'In een gebouw')): kies(i); t.zeg(w in k.inner_text(), f'{i}: {w}')
+
+@proef
+def meer_info(t):
+    """Alles over een toilet: adres als naam, de week, en wat we niet weten staat er eerlijk bij."""
+    p = t.open(); wacht_plek(t, p); k = kaartje(p); v = p.locator('#view'); p.locator('#lijst-knop').click(); v.locator('.item').first.wait_for(); t.gelijk(p.locator('#tabs button').all_inner_texts(), ['Kaart', 'Mijn plek', 'Vrienden', 'Meer'], 'knoppen onderin'); t.gelijk(p.locator('#tabs [aria-current]').inner_text(), 'Kaart', 'lijst hoort bij de kaart'); knop(p, 'terug', v).click(); t.gelijk(p.evaluate('PBApp.tab'), 'kaart', 'terug uit de lijst')
+    kies = lambda x: p.evaluate("x => PBApp.choose({ lat: 52.3821, lon: 4.6375, types: ['wc'], id: 'node/99999999999', source: 'osm', ...x })", x)
+    kies({'i': {'p': 'Grote Markt 20, Haarlem', 'q': 1, 'h': 'Mo-Fr 08:00-18:00; Sa 10:00-17:00', 'e': -1, 'b': 'Gemeente Haarlem', 't': 'https://www.voorbeeld.nl/wc', 'd': '<b>Achter de kerk</b>', 'm': '2025-06-01'}}); t.zeg(k.locator('h2').inner_text() == 'Grote Markt', 'straat is geen naam'); knop(p, 'info', k).click()
+    for w in ('Bij Grote Markt 20, Haarlem', 'maandag', '08:00 tot 18:00', 'zondag', 'Nog niet bekend', 'Gemeente Haarlem', 'voorbeeld.nl', '-1', 'juni 2025', 'Bron: OpenStreetMap', '<b>Achter de kerk</b>'): t.lees(p, w)
+    t.gelijk(v.locator('.info-week li').count(), 7, 'dagen'); t.gelijk(v.locator('.info-week .nu').count(), 1, 'vandaag'); t.keur(p, 'veel info'); knop(p, 'start', v).click(); gids(p).wait_for()
+    p = t.open(); wacht_plek(t, p); p.evaluate("PBApp.choose({ lat: 52.3821, lon: 4.6375, types: ['wc'], id: 'node/99999999999', source: 'osm', i: { t: 'javascript:alert(1)' } })"); t.zeg(not re.search(r'^0$', kaartje(p).inner_text(), re.M), 'losse 0 op het kaartje'); knop(p, 'info', kaartje(p)).click(); t.gelijk(p.locator('#view a[href^=javascript]').count(), 0, 'gevaarlijke link')
 
 @proef
 def filters(t):
@@ -503,14 +515,14 @@ def filters(t):
 
 @proef
 def sterren_geven(t):
-    p = t.open(); wacht_plek(t, p); k = kaartje(p); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'node/2'))"); t.lees(p, 'Geef ze als je er bent'); k.get_by_role('button', name='4 sterren').click(); t.lees(p, 'alleen als je bij het toilet staat'); t.zeg(not any(n == 'binloo_ster' for n, _ in t.mens['vragen']), 'sterren van ver')
+    p = t.open(); wacht_plek(t, p); k = kaartje(p); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'node/2'))"); t.zeg(not k.locator('.ster-vak').is_visible(), 'sterren op het kaartje terwijl je ver weg bent'); knop(p, 'info', k).click(); t.lees(p, 'Geef ze als je er bent'); p.locator('#view').get_by_role('button', name='4 sterren').click(); t.lees(p, 'alleen als je bij het toilet staat'); t.zeg(not any(n == 'binloo_ster' for n, _ in t.mens['vragen']), 'sterren van ver')
     p = t.open(geo=PLEKKEN[1][:2]); wacht_plek(t, p); k = kaartje(p); knop(p, 'dichtst', k).click(); wacht_bak(t, p, 'node/2'); t.lees(p, 'Hoe schoon is het hier'); k.get_by_role('button', name='4 sterren').click(); t.lees(p, 'Jouw sterren'); t.lees(p, '4,0 van 5'); t.gelijk(k.locator('.ster-rij .mijn').count(), 4, 'sterren'); t.keur(p, 'sterren gegeven'); a = next(a for n, a in t.mens['vragen'] if n == 'binloo_ster'); t.gelijk(sorted(a), ['p_accuracy', 'p_device', 'p_lat', 'p_lon', 'p_ster', 'p_target', 'p_user_lat', 'p_user_lon'], 'wat we sturen')
     k.get_by_role('button', name='4 sterren').click(); t.lees(p, 'Je sterren zijn weg'); t.gelijk(t.mens['sterren']['node/2'], {}, 'sterren blijven'); t.mens['fout'] = 'TE_VAAK'; t.mag += ['status of 400']; k.get_by_role('button', name='1 ster', exact=True).click(); t.lees(p, 'al vaak gedaan')
 
 @proef
 def aanvullen(t):
-    p = t.open(geo=PLEKKEN[7][:2]); wacht_plek(t, p); k = kaartje(p); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'way/92'))"); k.get_by_role('button', name='Aanvullen').click(); v = p.locator('#view'); knop(p, '^Bewaar', v).click(); t.lees(p, 'minstens één ding'); v.get_by_role('group', name='Voor wie?').get_by_role('button', name='Dames').click(); v.get_by_role('button', name='Betaald').click(); v.get_by_label('Prijs in euro').fill('12'); knop(p, '^Bewaar', v).click(); t.lees(p, 'tot 10 euro'); v.get_by_label('Prijs in euro').fill('0,50'); v.get_by_role('button', name='Van tot').click(); v.get_by_label('Open tot').fill('22:00'); t.keur(p, 'aanvullen gevuld'); knop(p, '^Bewaar', v).click()
-    t.lees(p, 'Zo weten anderen het ook'); t.gelijk(list(t.mens['infos']['way/92'].values())[0], {'voor': 'v', 'prijs': 50, 'open': '08:00-22:00'}, 'verstuurd'); t.lees(p, 'Kost € 0,50 .van een bezoeker.'); t.lees(p, 'Open: 08:00 tot 22:00 .van een bezoeker.'); t.lees(p, 'Alleen voor dames .van een bezoeker.')
+    p = t.open(geo=PLEKKEN[7][:2]); wacht_plek(t, p); k = kaartje(p); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'way/92'))"); v = p.locator('#view'); knop(p, 'info', k).click(); v.get_by_role('button', name='Aanvullen').click(); knop(p, '^Bewaar', v).click(); t.lees(p, 'minstens één ding'); v.get_by_role('group', name='Voor wie?').get_by_role('button', name='Dames').click(); v.get_by_role('button', name='Betaald').click(); v.get_by_label('Prijs in euro').fill('12'); knop(p, '^Bewaar', v).click(); t.lees(p, 'tot 10 euro'); v.get_by_label('Prijs in euro').fill('0,50'); v.get_by_role('button', name='Van tot').click(); v.get_by_label('Open tot').fill('22:00'); t.keur(p, 'aanvullen gevuld'); knop(p, '^Bewaar', v).click()
+    t.lees(p, 'Zo weten anderen het ook'); t.gelijk(list(t.mens['infos']['way/92'].values())[0], {'voor': 'v', 'prijs': 50, 'open': '08:00-22:00'}, 'verstuurd'); knop(p, 'info', k).click(); t.lees(p, 'Kost € 0,50 .van een bezoeker.'); t.lees(p, '08:00 tot 22:00'); t.lees(p, 'Van een bezoeker'); t.lees(p, 'Alleen voor dames .van een bezoeker.')
     t.mens['infos'] = {'node/1': {'x': {'voor': 'm', 'prijs': 300, 'open': '09:00-10:00'}}}; p = t.open(); wacht_plek(t, p); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'node/1'))"); t.lees(p, 'Alleen voor heren'); t.zeg('Gratis' in kaartje(p).inner_text() and 'Altijd open' in kaartje(p).inner_text(), 'een bezoeker overschrijft wat we zeker weten')
 
 @proef
@@ -520,7 +532,7 @@ def toevoegen_en_bevestigen(t):
 
 @proef
 def er_nog_en_kapot(t):
-    p = t.open(geo=PLEKKEN[0][:2]); wacht_plek(t, p); k = kaartje(p); knop(p, 'dichtst', k).click(); wacht_bak(t, p, 'node/1'); t.lees(p, 'Is het er nog'); t.keur(p, 'is het er nog'); knop(p, 'fout', k).click(); t.keur(p, 'melden'); k.get_by_role('button', name='Kapot of dicht').click(); t.lees(p, 'gemeld vandaag'); k.get_by_role('button', name='Weer goed').click(); t.wacht(p, "!PBApp.chosen.meld", 'melding blijft')
+    p = t.open(geo=PLEKKEN[0][:2]); wacht_plek(t, p); k = kaartje(p); knop(p, 'dichtst', k).click(); wacht_bak(t, p, 'node/1'); t.lees(p, 'Is het er nog'); t.keur(p, 'is het er nog'); knop(p, 'info', k).click(); knop(p, 'fout', p.locator('#view')).click(); t.keur(p, 'melden'); k.get_by_role('button', name='Kapot of dicht').click(); t.lees(p, 'gemeld vandaag'); k.get_by_role('button', name='Weer goed').click(); t.wacht(p, "!PBApp.chosen.meld", 'melding blijft')
     k.get_by_role('button', name='Weg', exact=True).click(); t.lees(p, 'Bedankt voor het doorgeven'); t.wacht(p, "PBApp.bins.find(b => b.id === 'node/1').gone", 'toilet blijft staan'); t.mens['meld'] = {'node/2': {'x': 'kapot', 'y': 'kapot'}}; t.mens['votes'] = {}; p = t.open(geo=PLEKKEN[1][:2]); wacht_plek(t, p); t.wacht(p, "PBApp.bins.some(b => b.meld)", 'geen melding'); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p); t.zeg(gekozen(p) != 'node/2', 'kapot toilet is de dichtste'); t.lees(p, 'kapot of dicht. Dit is de volgende')
 
 @proef
@@ -676,7 +688,7 @@ def pbapp_afspraken(t):
     weg = p.evaluate("'el btn link round tile ic addIcon addMore addCard openPage closePage action bins me from chosen filter nearest ready choose show find go toast send copy on data home render typeName tab'.split(' ').filter(k => !(k in PBApp))"); t.zeg(not weg, f'PBApp mist {weg}')
     t.gelijk(p.evaluate("""() => { const g = []; for (const n of ['place', 'choose', 'theme']) PBApp.on(n, () => g.push(n)); window.__g = g; const d = PBApp.data('proef', { x: 1 }); d.v.x = 2; d.save(); return PBApp.data('proef', { x: 1, y: 3 }).v; }"""), {'x': 2, 'y': 3}, 'PBApp.data')
     p.evaluate("PBApp.addMore(1, () => [PBApp.el('ul', { className: 'lijst' }, PBApp.action('check', 'Proefregel', 'Uitleg', () => PBApp.openPage('Proefpagina', v => v.append(PBApp.el('p', { textContent: '<b>gewoon</b>' }), PBApp.btn('Knop', 'check', () => {}, 'hoofd')))))])"); p.evaluate("PBApp.addCard(1, b => PBApp.el('p', { textContent: 'Proef ' + b.id }))")
-    knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p); t.zeg('Proef node/1' in kaartje(p).inner_text(), 'addCard werkt niet'); knop(p, 'start', kaartje(p)).click(); knop(p, 'er', gids(p)).click(); t.sluit_melding(p)
+    knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p); t.zeg('Proef node/1' in kaartje(p).inner_text(), 'addCard werkt niet'); knop(p, 'start', kaartje(p)).click(); knop(p, 'stop', gids(p)).click(); t.sluit_melding(p)
     tab(p, 'Meer'); p.locator('#view').get_by_role('button', name=re.compile('Proefregel')).click(); t.zeg('<b>gewoon</b>' in p.locator('#view').inner_text(), 'openPage of el maakt van tekst code'); t.keur(p, 'proefpagina'); knop(p, 'terug', p.locator('#view')).click(); instelling(p, 'donker')
     t.gelijk(sorted(p.evaluate('[...new Set(__g)]')), ['choose', 'theme'], 'gebeurtenissen'); p.context.set_geolocation({'latitude': 52.3814, 'longitude': 4.6369}); t.wacht(p, "__g.includes('place')", 'gebeurtenis place komt niet')
     tab(p, 'Kaart'); knop(p, 'sluit', kaartje(p)).click(); t.mag += [r'kapotte uitbreiding']; p.evaluate("PBApp.on('choose', () => { throw new Error('kapotte uitbreiding'); }); PBApp.addMore(2, () => { throw new Error('kapotte uitbreiding'); }); PBApp.addCard(2, () => { throw new Error('kapotte uitbreiding'); })"); tab(p, 'Kaart'); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, None, 'een kapotte uitbreiding stopt de app'); tab(p, 'Meer'); t.zeg(p.locator('#view').inner_text().count('Privacy'), 'een kapotte uitbreiding maakt Meer leeg')

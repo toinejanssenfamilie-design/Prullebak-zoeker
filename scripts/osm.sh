@@ -3,7 +3,7 @@
 # Eén keer per week is genoeg: is de bewaarde lijst nog vers, dan slaan we dit over.
 set -euo pipefail
 mkdir -p werk
-if [ -f werk/osm6.json ] && node -e "process.exit(Date.now()-new Date(JSON.parse(require('fs').readFileSync('werk/osm6.json')).at)<6*864e5?0:1)"; then echo 'OSM-lijst is nog vers.'; exit 0; fi
+if [ -f werk/osm7.json ] && node -e "process.exit(Date.now()-new Date(JSON.parse(require('fs').readFileSync('werk/osm7.json')).at)<6*864e5?0:1)"; then echo 'OSM-lijst is nog vers.'; exit 0; fi
 command -v osmium >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq osmium-tool >/dev/null; }
 T=$(mktemp -d)
 curl -fsSL --retry 6 --retry-delay 20 --retry-all-errors -A 'Pinloo/5 (wekelijkse bouw)' -o "$T/nl.osm.pbf" https://download.geofabrik.de/europe/netherlands-latest.osm.pbf
