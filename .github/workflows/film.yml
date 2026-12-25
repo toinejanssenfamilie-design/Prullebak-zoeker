@@ -1,0 +1,16 @@
+name: Film
+on: { push: { branches: [film] } }
+permissions: { contents: write }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { deel: [wc, fiets, vrienden, land] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright && python3 -m playwright install --with-deps webkit >/dev/null
+      - run: sudo apt-get install -y -q fonts-inter ffmpeg >/dev/null; mkdir -p uit; python3 opname.py ${{ matrix.deel }}
+      - if: always()
+        run: |
+          git config user.name film; git config user.email film@users.noreply.github.com
+          git checkout -q --orphan film-${{ matrix.deel }}; git rm -rfq --cached . ; git add -f uit; git commit -qm uitkomst; git push -qf origin film-${{ matrix.deel }}
