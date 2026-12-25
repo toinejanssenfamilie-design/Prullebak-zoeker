@@ -13,6 +13,7 @@ Pinloo = de vroegere Binloo. Prullenbakken, afvalhulp, spel, rondje en badges zi
 ## Hoe het in elkaar zit
 - `js/basis.js` (PB), `js/gegevens.js` (PBLijst), `js/mens.js` (PBMens), `js/app.js` (PBApp, hart van de app). Uitbreidingen `js/x-*.js`: toilet (sterren, aanvullen), terug (Mijn plek), vrienden, plus, account, gegevens (kopie en wissen), check, toevoegen, route, stem, welkom, snel, gebaren, bronnen.
 - Nieuwe functie? `A.addTab` (tabblad), `A.addStart` (grote knop op de kaart), `A.addCard` (kaartje), `A.addMore` (Meer). Zie UITBREIDEN.md.
+- Eigen adres: pinloo.nl (OVHcloud, DNS naar GitHub Pages). Het oude adres stuurt door.
 - Kleuren: `tokens.css`. Plaatjes: `python3 scripts/beeld.py`.
 - Gegevens: `scripts/osm.sh` + `scripts/haal.mjs` maken `data/`. Weetjes per rij staan uitgelegd in `js/basis.js`.
 - Database: `database/schema.sql` (mag vaker worden uitgevoerd). Namen beginnen nog met `binloo_`.
