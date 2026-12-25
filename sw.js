@@ -5,7 +5,7 @@
 'use strict';
 const LIJST = {};
 const VERSIE = '';
-const VOOR = 'prullenbak-', NAAM = VOOR + 'app-' + VERSIE, DATA = VOOR + 'data', KAART = VOOR + 'kaart';
+const VOOR = 'pinloo-', OUD = 'prullenbak-', NAAM = VOOR + 'app-' + VERSIE, DATA = VOOR + 'data', KAART = VOOR + 'kaart';
 const WEEK = 8 * 864e5;
 const adres = pad => new URL(pad, registration.scope).href;
 const klopt = async (buf, hash) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map(b => b.toString(16).padStart(2, '0')).join('') === hash;
@@ -36,10 +36,9 @@ async function zetKlaar() {
   const oude = await Promise.all(namen.map(n => caches.open(n))), rij = Object.keys(LIJST);
   // Eén fout bestand en de hele versie gaat niet door. De oude blijft dan gewoon werken.
   await Promise.all(Array.from({ length: 6 }, async () => { while (rij.length) await haalBestand(rij.shift(), nieuw, oude); }));
-  // De lijst met bakken is fijn om te hebben, maar houdt een nieuwe versie niet tegen.
+  // De lijst met toiletten is fijn om te hebben, maar houdt een nieuwe versie niet tegen.
   try {
     const url = adres('data/index.json'), data = await caches.open(DATA);
-    for (const oud of ['data/bakken.json', 'data/plekken.json']) await data.delete(adres(oud));
     if (!await data.match(url)) {
       try { await haalGegevens(url); } catch { for (const c of oude) { const r = await c.match(url); if (r) await data.put(url, r); } }
     }
@@ -47,7 +46,7 @@ async function zetKlaar() {
 }
 self.addEventListener('install', e => { if (VERSIE) e.waitUntil(zetKlaar()); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  if (VERSIE) for (const n of await caches.keys()) if (n.startsWith(VOOR) && n !== NAAM && n !== DATA && n !== KAART) await caches.delete(n);
+  if (VERSIE) for (const n of await caches.keys()) if (n.startsWith(OUD) || n.startsWith(VOOR) && n !== NAAM && n !== DATA && n !== KAART) await caches.delete(n);
   await self.clients.claim();
 })()));
 self.addEventListener('message', e => {
@@ -87,7 +86,7 @@ async function navigatie(e, pad) {
     if (open.length < 2) {
       geprobeerd = true;   // één keer, dus nooit een eindeloze lus
       registration.waiting.postMessage('neem-over');
-      return new Response('<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Binloo</title><noscript><meta http-equiv="refresh" content="0"></noscript><script>setTimeout(() => location.reload(), 30)</script>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      return new Response('<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Pinloo</title><noscript><meta http-equiv="refresh" content="0"></noscript><script>setTimeout(() => location.reload(), 30)</script>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
   }
   const doel = [pad || 'index.html', pad + '.html'].find(p => Object.hasOwn(LIJST, p));

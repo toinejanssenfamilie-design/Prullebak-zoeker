@@ -14,9 +14,6 @@
 .kk-rij .knop:active{background:var(--vlak)}
 .kk-rij .i,.kk-rij .i svg{width:22px;height:22px}
 .kaartje>.kk-rij+*:not(:empty){margin-top:12px}
-/* wat we van een toilet weten */
-#plek-kaart .plek-weet{gap:6px 16px;margin:0 0 12px;max-height:7.5em;overflow:auto;font-size:var(--t2)}
-.plek-weet li.nee,.plek-weet li.nee .i{color:var(--grijs)}
 /* Melden */
 .kk-meld{margin-top:12px}.kk-meld p{color:var(--grijs);font-size:var(--t2)}
 .kk-keus{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:8px}
@@ -35,8 +32,8 @@
 #guide.er .zeg{color:#fff}
 #guide.er .pijl svg{display:none}
 #guide.er .pijl{animation:kk-er .5s cubic-bezier(.3,1.5,.5,1)}
-#guide.er .pijl::after{content:"";width:21%;aspect-ratio:1/2;border:solid var(--op-geel);border-width:0 clamp(9px,2.6vw,14px) clamp(9px,2.6vw,14px) 0;border-radius:3px;transform:translateY(-12%) rotate(45deg);animation:kk-vink .4s .12s backwards ease-out}
-#guide.er .pijl::before{content:"";inset:0;border-radius:50%;background:none;-webkit-mask:none;mask:none;box-shadow:0 0 0 3px var(--geel);animation:kk-golf 1.1s .1s 2 ease-out both}
+#guide.er .pijl::after{content:"";width:21%;aspect-ratio:1/2;border:solid var(--op-warm);border-width:0 clamp(9px,2.6vw,14px) clamp(9px,2.6vw,14px) 0;border-radius:3px;transform:translateY(-12%) rotate(45deg);animation:kk-vink .4s .12s backwards ease-out}
+#guide.er .pijl::before{content:"";inset:0;border-radius:50%;background:none;-webkit-mask:none;mask:none;box-shadow:0 0 0 3px var(--warm);animation:kk-golf 1.1s .1s 2 ease-out both}
 #guide.er .x-route{display:none}
 #guide.er .rij{grid-template-columns:1fr}#guide.er .rij a{display:none}
 @keyframes kk-er{from{transform:scale(.82)}}

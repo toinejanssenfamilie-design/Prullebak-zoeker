@@ -106,11 +106,11 @@
   // ---------- toestand en tekenen ----------
   let active = null, state = '', group = null, asking = false;   // state: '' | bezig | aan | af | mis
   const LABEL = { '': 'Route via straten', bezig: 'Route zoeken…', af: 'Nieuwe route', mis: 'Route opnieuw proberen' };
-  // Waar het nu over gaat: het doel van de wijzer, de gekozen bak of het gekozen toilet.
-  const nu = () => A.target || A.chosen || window.PBPlekken?.gekozen || null, zelfde = (a, b) => !!a && !!b && a.id === b.id;
+  // Waar het nu over gaat: het doel van de wijzer, het gekozen toilet.
+  const nu = () => A.target || A.chosen || null, zelfde = (a, b) => !!a && !!b && a.id === b.id;
   function clear() {
     if (stop) { stop.signal.dropped = true; stop.abort(); stop = null; }
-    job++; active = null; state = ''; group?.remove(); group = null; A.hideLine('route', false); window.PBPlekken?.lijn();
+    job++; active = null; state = ''; group?.remove(); group = null; A.hideLine('route', false);
   }
   function drawRoute(p) {
     group?.remove(); group = A.mapLayer();
@@ -118,14 +118,14 @@
     group.line(r.pts, { color: A.css('--actie'), width: 7, edge: A.css('--paneel') });
     if (PB.distance(p, first) > 6) add([p, first], 5, '1 10');
     if (PB.distance(last, bin) > 6) add([last, bin], 5, '1 10');
-    A.hideLine('route', true); window.PBPlekken?.lijn();
+    A.hideLine('route', true);
   }
   const mins = w => Math.max(1, Math.round(active.r.duration * w.left / active.r.total / 60 / (A.tempo || 1)));   // ook hier jouw loopsnelheid
   function refresh() {   // kaartje en wijzer bijwerken
     const p = A.from, b = nu();
     if (active && zelfde(active.bin, b) && p && (state === 'aan' || state === 'af')) {
       const w = where(p); state = w ? 'aan' : 'af'; A.hideLine('route', !!w);
-      if (w) { const m = document.querySelector(A.chosen ? '#card .meet' : '#plek-kaart .meet'), tel = m?.querySelector('.kk-tel'); m?.replaceChildren(el('b', { textContent: PB.formatDistance(w.left) }), el('span', { textContent: `± ${mins(w)} min via straten` }), ...(tel ? [tel] : [])); }
+      if (w) { const m = document.querySelector('#card .meet'), tel = m?.querySelector('.kk-tel'); m?.replaceChildren(el('b', { textContent: PB.formatDistance(w.left) }), el('span', { textContent: `± ${mins(w)} min via straten` }), ...(tel ? [tel] : [])); }
     }
     document.querySelectorAll('.x-route').forEach(host => { if (host.dataset.state !== state) fill(host); });
   }
@@ -135,7 +135,7 @@
     if (inGuide ? state === 'aan' : state === '') return host.replaceChildren();   // op het kaartje blijft het rustig: de knop staat in de wijzer
     if (state === 'aan') return host.replaceChildren(
       el('p', {}, 'Route: OSRM van FOSSGIS, © OpenStreetMap. ', el('a', { href: 'https://www.openstreetmap.org/fixthemap', target: '_blank', rel: 'noopener', textContent: 'Fout melden' })),
-      round('Route verbergen', 'kruis', () => { clear(); if (A.chosen) A.choose(A.chosen, true); else window.PBPlekken?.opnieuw(); }));
+      round('Route verbergen', 'kruis', () => { clear(); if (A.chosen) A.choose(A.chosen, true); }));
     const b = btn(LABEL[state], 'route', () => start(nu())); b.disabled = state === 'bezig';
     host.replaceChildren(b);
   }
@@ -163,21 +163,20 @@
     } finally { if (no === job) stop = null; }
   }
 
-  // ---------- wijzer: naar de volgende bocht in plaats van recht naar de bak ----------
+  // ---------- wijzer: naar de volgende bocht in plaats van recht naar de plek ----------
   function steer(me, b) {
     if (!active || !zelfde(active.bin, b)) return null;
-    const plek = !b.id || !A.chosen;
     const w = where(me);
-    if (!w) return { to: b, say: plek ? 'Je bent van de route af. De pijl wijst recht naar de plek.' : 'Je bent van de route af. De pijl wijst recht naar de bak.' };
+    if (!w) return { to: b, say: 'Je bent van de route af. De pijl wijst recht naar de plek.' };
     const next = active.r.bends.find(x => x.p.s > w.s + 8);
-    if (!next || next.end) return next && next.p.s - w.s > 20 ? { to: next.p, left: w.left, say: 'Volg de pijl. Je bent er bijna.' } : { to: b, left: w.left, say: plek ? 'Volg de pijl. De plek is vlakbij.' : 'Volg de pijl. De bak is vlakbij.' };
+    if (!next || next.end) return next && next.p.s - w.s > 20 ? { to: next.p, left: w.left, say: 'Volg de pijl. Je bent er bijna.' } : { to: b, left: w.left, say: 'Volg de pijl. De plek is vlakbij.' };
     const name = next.name ? ': ' + next.name : '', near = next.p.s - w.s < 25;
     return { to: next.p, left: w.left, say: next.side ? (near ? `Nu ${next.side}${name}.` : `Loop tot de bocht. Dan ${next.side}${name}.`) : 'Volg de pijl. Let op het verkeer.' };
   }
   if (A.steer) {
     A.steer(steer);
     A.on('guide', b => {
-      if (!b) return;
+      if (!b || /^vriend\//.test(b.id)) return;   // waar een vriend is, sturen we nooit naar een andere dienst
       const host = el('div', { className: 'x-route in-wijzer' }); document.querySelector('#guide .knoppen')?.before(host);
       const usable = active && zelfde(active.bin, b) && where(A.me);
       if (!usable && state !== 'bezig') { if (active) clear(); if (mem.v.ok && PB.distance(A.me, b) > OFF) start(b); }

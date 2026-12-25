@@ -1,4 +1,4 @@
-// Account: een naam en een wachtwoord, of Google als dat aanstaat. Niet verplicht. Je bewaarde bakken, telling en badges staan dan op al je telefoons.
+// Account: een naam en een wachtwoord, of Google als dat aanstaat. Niet verplicht. Je bewaarde toiletten staan dan op al je telefoons, en Plus hoort bij je account.
 // De sessie zelf zit in js/sessie.js. Een wachtwoord of herstelcode komt nooit in de opslag van het toestel.
 (function () {
   'use strict';
@@ -14,18 +14,15 @@
   // ---------- bijwerken ----------
   let ik = S.user?.id || null, bezig = null, weer = false, stand = '', stil = 0;   // stand: '', bezig, ok of fout
   const basis = () => { try { const o = JSON.parse(localStorage.getItem(BASIS)); return o && o.id === S.user?.id ? o : {}; } catch { return {}; } };
-  // Samenvoegen. Weggooien telt altijd op. Een bewaarde bak verdwijnt als hij de vorige keer nog op beide plekken stond en nu ergens weg is.
+  // Samenvoegen. Een bewaard toilet verdwijnt als het de vorige keer nog op beide plekken stond en nu ergens weg is.
   async function gelijk() {
     const id = S.user?.id; if (!id || !await S.token()) return false;
     const ver = await PBMens.call('binloo_account'); if (S.user?.id !== id) return false;   // ondertussen uitgelogd
     const hier = PBKopie.read(), daar = PBKopie.clean(ver), vorige = basis().bewaard, oud = new Set(Array.isArray(vorige) ? vorige : []);
     const weg = id => oud.has(id) && !(hier.bewaard.includes(id) && daar.bewaard.includes(id)), bewaard = [...new Set([...hier.bewaard, ...daar.bewaard])].filter(id => !weg(id));
-    const log = new Map(daar.weggegooid); for (const [t, k] of hier.weggegooid) if (k || !log.has(t)) log.set(t, k);
-    const uit = PBKopie.clean({ app: 'prullenbak-zoeker', versie: 1, weggegooid: [...log].sort((a, b) => a[0] - b[0]), bewaard, waar: Object.fromEntries(bewaard.map(id => [id, hier.waar[id] || daar.waar[id]]).filter(x => x[1])),
-      mee: Object.fromEntries(Object.keys(hier.mee).map(k => [k, Math.max(hier.mee[k], daar.mee[k])])) });
-    const zelfde = (a, b) => JSON.stringify([a.weggegooid, [...a.bewaard].sort(), a.mee]) === JSON.stringify([b.weggegooid, [...b.bewaard].sort(), b.mee]);
-    if (!zelfde(uit, hier)) PBKopie.put(uit);
-    if (!ver || !zelfde(uit, daar)) await PBMens.call('binloo_account_save', { p_data: uit });
+    const waar = Object.fromEntries(bewaard.map(id => [id, hier.waar[id] || daar.waar[id]]).filter(x => x[1])), zelfde = b => JSON.stringify([...bewaard].sort()) === JSON.stringify([...b.bewaard].sort());
+    if (!zelfde(hier)) PBKopie.put({ bewaard, waar });
+    if (!zelfde(daar)) await PBMens.call('binloo_account_save', { p_data: { ...(ver && typeof ver === 'object' ? ver : {}), toiletten: bewaard, toiletplek: waar } });   // wat de oude app er bewaarde, blijft staan
     if (S.user?.id !== id) return false;
     try { localStorage.setItem(BASIS, JSON.stringify({ id, bewaard, op: Date.now() })); } catch { /* vol */ }
     return true;
@@ -57,7 +54,7 @@
   function rij() {
     const u = S.user;
     return u ? el('li', {}, el('button', { type: 'button', className: 'item', onclick: heen }, letter(u), el('span', { className: 't' }, el('b', { translate: false, textContent: u.name || u.mail }), el('small', { textContent: onder() }))))
-      : A.action('persoon', S.naamKan ? 'Inloggen of account maken' : 'Inloggen', 'Bewaarde bakken en badges op al je telefoons', heen);
+      : A.action('persoon', S.naamKan ? 'Inloggen of account maken' : 'Inloggen', 'Voor Plus en je bewaarde toiletten', heen);
   }
   const vulRij = ul => { ul.hidden = !kan(); ul.replaceChildren(...(kan() ? [rij()] : [])); return ul; };
   const onder = () => code ? 'Bewaar je herstelcode' : stand === 'fout' ? 'Bijwerken lukt nu niet' : 'Je bent ingelogd';
@@ -119,7 +116,7 @@
 
   function buiten() {
     if (scherm === 'vergeten' && S.naamKan) return vergeten();
-    host.append(el('p', { className: 'uitleg', textContent: 'Met een account staan je bewaarde bakken, je telling en je badges op al je telefoons. Het hoeft niet: de app werkt ook zonder.' }), zonderNet());
+    host.append(el('p', { className: 'uitleg', textContent: 'Met een account staan je bewaarde toiletten op al je telefoons. Ook heb je het nodig voor Plus. Verder werkt alles zonder.' }), zonderNet());
     if (S.naamKan) metNaam(); else host.append(melding());
     if (google) host.append(S.naamKan ? el('p', { className: 'xa-of', textContent: 'of' }) : '', btn('Ga verder met Google', 'persoon', () => S.login().catch(() => A.toast('Inloggen lukt niet in deze browser.')), S.naamKan ? '' : 'hoofd'),
       el('p', { className: 'xa-hulp', textContent: 'Heb je nog geen account? Dan maken we er een. We krijgen je naam, je e-mailadres en je profielfoto van Google, niet je wachtwoord.' }));
@@ -151,7 +148,7 @@
     host.append(el('div', { className: 'xa-vak xa-codevak' }, el('span', { className: 'xa-rondje', 'aria-hidden': 'true' }, ic('xa-sleutel')), el('h3', { 'data-kop': '', textContent: codeKop }),
       el('p', { textContent: 'Bewaar je herstelcode. Wachtwoord vergeten? Dan kom je alleen met deze code weer binnen. Wij kunnen hem niet opzoeken.' }),
       el('p', { className: 'xa-code', translate: false }, code.split('-').map((d, i, a) => el('span', { textContent: d + (i < a.length - 1 ? '-' : '') }))),
-      btn('Kopieer', 'xb-kopie', () => A.copy(code, 'Gekopieerd. Bewaar de code op een veilige plek.'), 'hoofd'), btn('Ik heb hem bewaard', 'check', () => { code = null; vul(true); rijBij(); })));
+      btn('Kopieer', 'kopie', () => A.copy(code, 'Gekopieerd. Bewaar de code op een veilige plek.'), 'hoofd'), btn('Ik heb hem bewaard', 'check', () => { code = null; vul(true); rijBij(); })));
   }
 
   function toonStand() {
@@ -159,18 +156,17 @@
     if (!status?.isConnected) return;
     status.textContent = stand === 'bezig' ? 'Even bijwerken…' : stand === 'fout' ? 'Bijwerken lukt nu niet. We proberen het later nog eens.' : wanneer(); status.nextSibling.disabled = stand === 'bezig'; tel();
   }
-  const keer = n => n === 1 ? '1 keer' : `${n} keer`;
-  function tel() { const d = PBKopie.read(); [String(d.bewaard.length), keer(d.weggegooid.length), String(PBKopie.badges)].forEach((t, i) => { tellers[i].textContent = t; }); }
+  function tel() { [String(PBKopie.read().bewaard.length), window.PBPlus?.heeft() ? 'Ja' : 'Nee'].forEach((t, i) => { tellers[i].textContent = t; }); }
   function binnen() {
     const u = S.user, regel = (icoon, t) => { const m = el('span', { className: 'm' }); tellers.push(m); return el('li', { className: 'item' }, el('span', { className: 'bol' }, ic(icoon)), el('span', { className: 't' }, el('b', { textContent: t })), m); };
     tellers = []; status = el('p', { role: 'status' });
-    const lijst = el('ul', { className: 'lijst' }, regel('hart', 'Bewaarde bakken'), regel('xb-wis', 'Weggegooid'), regel('xb-veel', 'Badges'));
+    const lijst = el('ul', { className: 'lijst' }, regel('hart', 'Bewaarde toiletten'), regel('pl-ster', 'Pinloo Plus'));
     host.append(el('div', { className: 'xa-kop' }, letter(u), el('div', {}, el('h3', { translate: false, 'data-kop': '', textContent: u.name || u.mail }), u.mail && u.name ? el('p', { textContent: u.mail, translate: false }) : el('p', { textContent: 'Je bent ingelogd' }))),
       melding(), el('h3', { className: 'groepkop', textContent: 'In je account' }), lijst,
       el('div', { className: 'xa-stand' }, status, el('button', { type: 'button', className: 'xa-tekst', onclick: bij }, ic('xa-bij'), el('span', { textContent: 'Nu bijwerken' }))),
       el('p', { className: 'xa-hulp', textContent: 'Dit gaat vanzelf als je de app opent of iets verandert. Je instellingen blijven op dit toestel.' }));
     if (u.soort === 'naam') host.append(el('h3', { className: 'groepkop', textContent: 'Beveiliging' }), el('ul', { className: 'lijst' }, uitklap('wachtwoord', 'slot', 'Wachtwoord wijzigen', 'Andere telefoons worden uitgelogd', wijzig), uitklap('code', 'xa-sleutel', 'Nieuwe herstelcode', 'Je oude code werkt dan niet meer', nieuweCode)));
-    host.append(el('h3', { className: 'groepkop', textContent: 'Uitloggen of stoppen' }), el('ul', { className: 'lijst' }, uitklap('uit', 'xa-uit', 'Uitloggen', 'Alleen op dit toestel', loguit), uitklap('weg', 'xb-wis', 'Verwijder mijn account', 'Met alles wat erin staat', weghalen)));
+    host.append(el('h3', { className: 'groepkop', textContent: 'Uitloggen of stoppen' }), el('ul', { className: 'lijst' }, uitklap('uit', 'xa-uit', 'Uitloggen', 'Alleen op dit toestel', loguit), uitklap('weg', 'wis', 'Verwijder mijn account', 'Met alles wat erin staat', weghalen)));
     toonStand();
   }
   // Regel die eronder opengaat. Er is er steeds één open.
@@ -197,18 +193,18 @@
   function eruit(tekst) { ik = code = null; stand = bericht = open = naam = ''; scherm = 'in'; PBMens.fresh(); dispatchEvent(new Event('binloo-account')); if (kan() || !gevraagd) vul(true); else A.closePage(); rijBij(); A.toast(tekst); }
   function loguit() {
     const mis = el('p', { className: 'xa-fout', role: 'alert' });
-    return [el('p', { textContent: 'Wil je dit toestel ook leegmaken? Doe dat als het niet je eigen telefoon is. Je bewaarde bakken, telling, badges, onthouden plekken en instellingen gaan dan weg van dit toestel. In je account blijft alles staan, behalve je onthouden plekken en instellingen.' }), mis,
+    return [el('p', { textContent: 'Wil je dit toestel ook leegmaken? Doe dat als het niet je eigen telefoon is. Je bewaarde toiletten, onthouden plekken en instellingen gaan dan weg van dit toestel. In je account blijven je bewaarde toiletten en Plus staan.' }), mis,
       doeknop('Alleen uitloggen', 'xa-uit', async () => { ik = null; S.logout(); eruit('Je bent uitgelogd.'); }, 'hoofd'),
-      doeknop('Uitloggen en leegmaken', 'xb-wis', async () => {
+      doeknop('Uitloggen en leegmaken', 'wis', async () => {
         mis.textContent = ''; if (!await bij()) { if (S.user) mis.textContent = 'We kunnen je account nu niet bijwerken. Daarom maken we dit toestel nog niet leeg. Probeer het later nog eens.'; return; }
         let weg = false; ik = null; await PBKopie.wipe(() => { weg = true; try { sessionStorage.setItem(MELDING, 'Je bent uitgelogd en dit toestel is leeg.'); } catch { /* dan zonder melding */ } history.replaceState(null, '', location.pathname + location.search); location.reload(); });
-        if (!weg) eruit('Je bent uitgelogd, maar leegmaken lukte niet. Probeer het bij Jouw resultaten.');
+        if (!weg) eruit('Je bent uitgelogd, maar leegmaken lukte niet. Probeer het bij Instellingen, Mijn gegevens.');
       }, 'xa-rood')];
   }
-  const weghalen = () => [el('p', { textContent: 'Je account en alles wat erbij hoort gaan weg. Wat op dit toestel staat, blijft. Je kunt dit niet terugdraaien.' }), btn('Nee, behoud mijn account', null, () => host.querySelector('[data-uitklap=weg]').click()), doeknop('Ja, verwijder mijn account', 'xb-wis', async () => {
+  const weghalen = () => [el('p', { textContent: 'Je account en alles wat erbij hoort gaan weg. Wat op dit toestel staat, blijft. Je kunt dit niet terugdraaien.' }), btn('Nee, behoud mijn account', null, () => host.querySelector('[data-uitklap=weg]').click()), doeknop('Ja, verwijder mijn account', 'wis', async () => {
     try { if (!await S.token()) throw new Error('Dat lukt nu niet. Controleer je internet.'); await PBMens.call('binloo_account_delete'); } catch (e) { return A.toast(e.message); }
     ik = null; S.forget(); try { localStorage.removeItem(BASIS); } catch { /* geen opslag */ } eruit('Je account is verwijderd.');
-  }, 'xb-rood')];
+  }, 'knop-rood')];
 
   // ---------- start ----------
   A.addMore(1, () => [vulRij(el('ul', { className: 'lijst pijlen xa-rij' }))]);
@@ -217,8 +213,7 @@
   const nagaan = async () => { const was = S.naamKan; google = await S.available(); const nu = await S.naamBestaat(); gevraagd = true; rijBij(); if (!S.user && !code && !naam && (was !== nu || google)) vul(); };
   Promise.resolve(A.ready).catch(() => {}).then(() => setTimeout(nagaan, 800));
   S.back.then(() => { const n = S.note; if (n) A.toast(n); if (!S.user) return; if (n) erIn(); else bij(); });
-  A.on('thrown', () => { if (S.user) setTimeout(bij, 500); }); A.on('saved', () => { if (S.user) bij(); });
-  addEventListener('binloo-mee', () => { if (S.user) setTimeout(bij, 500); });
+  addEventListener('binloo-plus', () => { if (status?.isConnected) tel(); }); A.on('saved', () => { if (S.user) bij(); });
   document.addEventListener('visibilitychange', () => { if (S.user && !document.hidden && Date.now() - stil > 60000) bij(); });
   // In- of uitgelogd in een ander tabblad.
   addEventListener('storage', e => { if ((e.key === 'pb_x_sessie' || e.key === null) && (S.user?.id || null) !== ik && !code) { ik = S.user?.id || null; stand = ''; vul(); rijBij(); if (ik) bij(); } });

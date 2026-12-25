@@ -19,7 +19,7 @@
   function toonNet(tekst, kort) { offTekst.replaceChildren(el('span', { className: 'lang', textContent: tekst || '' }), el('span', { className: 'kort', textContent: kort || '' })); offPil.hidden = !tekst; }
   // HEAD gaat altijd echt naar internet, nooit naar de bewaarde versie.
   const bereik = () => fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(() => true, () => false);
-  function isWeg() { if (!weg) { weg = true; A.ready.then(() => { if (weg) toonNet(A.bins.length ? 'Geen internet. Bakken waar je al eerder keek, werken wel.' : 'Geen internet. Er zijn nog geen bakken bewaard.', 'Geen internet'); }); } }
+  function isWeg() { if (!weg) { weg = true; A.ready.then(() => { if (weg) toonNet(A.bins.length ? 'Geen internet. Toiletten waar je al eerder keek, werken wel.' : 'Geen internet. Er zijn nog geen toiletten bewaard.', 'Geen internet'); }); } }
   function isTerug() {
     toonNet(''); if (weg) toast('Je hebt weer internet.'); weg = false;
     if (tegelFouten) { tegelFouten = 0; map.eachLayer(l => { if (l instanceof L.TileLayer) l.redraw(); }); }
@@ -75,19 +75,19 @@
     if (!await bereik()) { k.disabled = false; return toast('Dit kan alleen met internet.'); }
     try {
       for (const r of await SW?.getRegistrations() || []) if (r.scope === basis) await r.unregister();
-      for (const n of await caches.keys()) if (n.startsWith('prullenbak-')) await caches.delete(n);
+      for (const n of await caches.keys()) if (/^(pinloo|prullenbak)-/.test(n)) await caches.delete(n);
     } catch { /* geen opslag */ }
     d.v.mislukt = 0; d.save(); location.replace(basis + '?opnieuw=' + Date.now());
   }
   function herstelPagina(v) {
-    v.append(el('div', { className: 'snelvak' }, el('p', { textContent: 'Werkt iets niet? Dan halen we alles opnieuw op van internet.' }), el('p', { textContent: 'Je bewaarde bakken, je teller en je instellingen blijven staan.' }), btn('Herstel nu', 'ververs', herstel, 'hoofd')));
+    v.append(el('div', { className: 'snelvak' }, el('p', { textContent: 'Werkt iets niet? Dan halen we alles opnieuw op van internet.' }), el('p', { textContent: 'Je bewaarde toiletten, je plekken en je instellingen blijven staan.' }), btn('Herstel nu', 'ververs', herstel, 'hoofd')));
   }
 
   // ---------- acties in de link: ?doe=zoek ----------
-  const SOORT = { zoek: 'straat', prullenbak: 'straat', glas: 'glas', papier: 'papier', plastic: 'plastic', container: 'container' };
+  const SOORT = { zoek: 'wc', toilet: 'wc', water: 'water' }, TAB = { terug: 'plek', vrienden: 'vrienden', dichtbij: 'toiletten' };
   function doe(wat) {
     if (Object.hasOwn(SOORT, wat)) return A.ready.then(() => A.find(SOORT[wat]));
-    if (wat === 'afval') A.go('hulp'); else if (wat === 'dichtbij') A.go('dichtbij');
+    if (Object.hasOwn(TAB, wat)) A.go(TAB[wat]);
   }
   const u = new URL(location.href), wat = u.searchParams.get('doe');
   if (wat != null || u.searchParams.has('opnieuw')) {
@@ -105,13 +105,13 @@
   const stappen = l => el('ol', { className: 'snelstappen' }, l.map(t => el('li', { textContent: t })));
   const kopie = (tekst, pad) => btn(tekst, 'deel', () => A.copy(basis + pad, 'Link gekopieerd.'));
   function snelPagina(v) {
-    v.append(el('p', { className: 'uitleg', textContent: 'Eén tik en je ziet de dichtstbijzijnde prullenbak.' }),
+    v.append(el('p', { className: 'uitleg', textContent: 'Eén tik en je ziet het dichtstbijzijnde toilet.' }),
       el('h3', { textContent: 'Op je iPhone-beginscherm' }), el('div', { className: 'snelvak' },
         stappen([los ? 'Kopieer de link en plak hem in Safari.' : 'Open de snelknop-pagina in Safari.', 'Tik op de deelknop. Zie je die niet? Tik eerst op de drie puntjes.', 'Kies Zet op beginscherm.', 'Laat Open als webapp aan staan.', 'Tik op Voeg toe.']),
         los ? kopie('Kopieer de link', 'snelknop.html') : el('a', { className: 'knop hoofd', href: 'snelknop.html' }, A.ic('bliksem'), el('span', { textContent: 'Open snelknop-pagina' }))),
       el('h3', { textContent: 'In de app Opdrachten' }), el('div', { className: 'snelvak' },
         stappen(['Kopieer een link hieronder.', 'Open Opdrachten en tik op de plus.', 'Zoek op URL en kies Open URL’s.', 'Plak de link en bewaar de opdracht.', 'Tik bij Details op Zet op beginscherm.']),
-        el('div', { className: 'snelrij' }, kopie('Prullenbak', '?doe=zoek'), kopie('Glasbak', '?doe=glas'), kopie('Afvalhulp', '?doe=afval'))),
+        el('div', { className: 'snelrij' }, kopie('Toilet', '?doe=zoek'), kopie('Drinkwater', '?doe=water'), kopie('Mijn plek', '?doe=terug'))),
       el('h3', { textContent: 'Op Android' }), el('div', { className: 'snelvak' }, el('p', { textContent: 'Installeer de app. Houd daarna het icoon ingedrukt om te kiezen.' })));
   }
 

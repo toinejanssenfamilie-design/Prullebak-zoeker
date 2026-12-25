@@ -17,40 +17,31 @@ CORS = {'Access-Control-Allow-Origin': '*'}
 
 
 # ---------- vaste gegevens ----------
-def maak_bakken():
+def maak_plekken():
     r = random.Random(20)
     m = lambda n, o: (round(THUIS[0] + n / 111195, 6), round(THUIS[1] + o / 111195 / math.cos(math.radians(THUIS[0])), 6))
-    rij = lambda n, o, t, i, bew=0, hond=0: [*m(n, o), t, i, bew, hond]
-    b = [rij(60, 20, 'straat', 'node/1'), rij(-90, 40, 'straat', 'node/2'), rij(10, 130, 'straat', 'node/3'), rij(150, -100, 'straat', 'way/4'),
-         rij(100, 90, 'glas', 'node/11'), rij(-160, 30, 'papier', 'node/12'), rij(40, -170, 'plastic', 'node/13'), rij(-60, -120, 'container', 'node/14'), rij(220, 60, 'glas,papier', 'node/15'),
-         rij(8, 5, 'straat', 'node/90', 0, 1),       # hondenpoep: heel dichtbij, mag nooit de dichtstbijzijnde zijn
-         rij(12, -9, 'container', 'node/91', 1, 0)]  # alleen bewoners: idem
-    soort = ['straat', 'straat', 'straat', 'glas', 'papier', 'plastic', 'container', 'onbekend', 'glas,papier']
+    rij = lambda y_, x_, t, i, **w: [*m(y_, x_), t, i, w]
+    b = [rij(60, 20, 'wc', 'node/1', f='no', w='yes', h='24/7', l=1), rij(-90, 40, 'wc', 'node/2', c='0.70', f='yes', h='Mo-Su 00:00-24:00', n='Toilet Grote Markt', x='b'), rij(10, 130, 'wc', 'node/3', f='no', x='m', u=1), rij(150, -100, 'wc', 'way/4', x='v'),
+         rij(100, 90, 'water', 'node/11', f='no'), rij(-160, 30, 'water', 'node/12'),
+         rij(12, -9, 'wc', 'node/91', a='customers', n='Café Proef', v=1),          # heel dichtbij, maar nooit de dichtstbijzijnde
+         rij(-60, -120, 'wc', 'way/92', n='Bibliotheek', v=1), rij(20, 60, 'wc', 'node/93', a='customers', n='Tankstation', v=1, k=1)]
     for i in range(1500):
-        b.append([round(r.uniform(52.31, 52.45), 6), round(r.uniform(4.50, 4.71), 6), r.choice(soort), f'node/{1000 + i}', int(r.random() < .03), int(r.random() < .03)])
+        b.append([round(r.uniform(52.31, 52.45), 6), round(r.uniform(4.50, 4.71), 6), r.choice(['wc', 'wc', 'wc', 'water']), f'node/{1000 + i}', {'a': 'customers', 'v': 1} if r.random() < .2 else {}])
     return b
-BAKKEN = maak_bakken()
-LIJST = {'date': '2026-12-22T21:21:12Z', 'bins': BAKKEN}
-PLEKKEN = [[52.3819, 4.6294, 'wc', 'node/901', {'f': 'no', 'w': 'yes'}], [52.3830, 4.6400, 'wc', 'node/906', {'a': 'customers', 'n': 'Café Proef'}], [52.3850, 4.6450, 'wc', 'way/907', {'n': 'Bibliotheek', 'v': 1}], [52.3872, 4.6369, 'water', 'node/902', {'f': 'no'}],
-           [52.3792, 4.6459, 'textiel', 'node/903', {}], [52.3892, 4.6459, 'batterij', 'node/904', {'b': 1}], [52.388256, 4.65518, 'milieustraat', 'node/905', {'n': 'Milieuplein Haarlem'}]]
-TEL = ['straat', 'container', 'glas', 'papier', 'plastic', 'onbekend', 'hond', 'alles', 'wc', 'wcvrij', 'water', 'textiel', 'batterij', 'milieustraat', 'statiegeld']
+PLEKKEN = maak_plekken()
+LIJST = {'date': '2026-12-22T21:21:12Z', 'plekken': PLEKKEN}
+TEL = ['wc', 'wcvrij', 'water']
 def knip(lijst):
     """Zelfde indeling als scripts/haal.mjs: een overzicht en een bestand per vakje."""
     vak = lambda r: f'{math.floor(r[0] * 20 + 1e-9)}_{math.floor(r[1] * 12.5 + 1e-9)}'; v = {}
-    for k, rijen in (('b', lijst.get('bins') or []), ('p', lijst.get('places', PLEKKEN) if lijst.get('bins') else [])):
-        for r in rijen: v.setdefault(vak(r) if all(isinstance(x, (int, float)) for x in r[:2]) else vak((*THUIS,)), {'b': [], 'p': []})[k].append(r)
+    for r in lijst.get('plekken') or []: v.setdefault(vak(r) if all(isinstance(x, (int, float)) for x in r[:2]) else vak((*THUIS,)), {'p': []})['p'].append(r)
     cellen = {}
     for k, c in v.items():
         n = dict.fromkeys(TEL, 0)
-        for r in c['b']:
-            if len(r) > 5 and r[4]: continue
-            if len(r) > 5 and r[5]: n['hond'] += 1; continue
-            n['alles'] += 1
-            for t in r[2].split(','): n[t] = n.get(t, 0) + 1
-        for r in c['p']: n[r[2]] += 1; n['wcvrij'] += r[2] == 'wc' and r[4].get('a') != 'customers'
+        for r in c['p']:
+            if r[2] in n: n[r[2]] += 1; n['wcvrij'] += r[2] == 'wc' and r[4].get('a') != 'customers'
         cellen[k] = [n[t] for t in TEL]
-    telling = {'osm': sum(len(c['b']) for c in v.values())}
-    return {'date': lijst.get('date', 'x'), 'total': [sum(c[i] for c in cellen.values()) for i in range(len(TEL))], 'cells': cellen, 'sources': [{'id': 'osm', 'count': telling['osm'], 'date': lijst.get('date', 'x')}]}, v
+    return {'date': lijst.get('date', 'x'), 'tel': TEL, 'total': [sum(c[i] for c in cellen.values()) for i in range(len(TEL))], 'cells': cellen, 'sources': [{'id': 'osm', 'count': sum(len(c['p']) for c in v.values()), 'date': lijst.get('date', 'x')}]}, v
 STRAAT = {'type': 'weg', 'id': 'weg-1', 'weergavenaam': 'Kleverparkweg, Haarlem', 'centroide_ll': 'POINT(4.6300 52.3950)'}
 CODE = {'type': 'weg', 'id': 'weg-2', 'weergavenaam': '<img src=x onerror=alert(1)>, Haarlem', 'centroide_ll': 'POINT(4.6310 52.3950)'}
 VER = {'type': 'weg', 'id': 'weg-3', 'weergavenaam': 'Meir, Antwerpen', 'centroide_ll': 'POINT(3.1 50.60)'}
@@ -63,13 +54,13 @@ def richting(a, b):
     r = math.radians; y = math.sin(r(b[1] - a[1])) * math.cos(r(b[0]))
     x = math.cos(r(a[0])) * math.sin(r(b[0])) - math.sin(r(a[0])) * math.cos(r(b[0])) * math.cos(r(b[1] - a[1]))
     return (math.degrees(math.atan2(y, x)) + 360) % 360
-def dichtst(p, soort='straat', n=1):
-    k = [b for b in BAKKEN if not b[4] and (b[5] if soort == 'hond' else not b[5] and (soort == 'alles' or soort in b[2].split(',')))]
+def dichtst(p, soort='wc', n=1):
+    k = [b for b in PLEKKEN if b[2] == soort and b[4].get('a') != 'customers']
     return sorted(k, key=lambda b: afstand(p, b))[:n]
 
 
 def maak_tegel():
-    """Grijze tegel met straten, 256x256. Bewust zonder felle kleuren: dan vallen de bakken op."""
+    """Grijze tegel met straten, 256x256. Bewust zonder felle kleuren: dan vallen de spelden op."""
     rijen = b''.join(b'\0' + bytes(v for x in range(256) for v in ((250, 250, 250) if x % 64 < 7 or y % 64 < 7 else (226, 226, 222))) for y in range(256))
     stuk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
     return b'\x89PNG\r\n\x1a\n' + stuk(b'IHDR', struct.pack('>IIBBBBB', 256, 256, 8, 2, 0, 0, 0)) + stuk(b'IDAT', zlib.compress(rijen, 9)) + stuk(b'IEND', b'')
@@ -195,7 +186,7 @@ class Proef:
         c.set_default_timeout(WACHT); self.ctx.append(c)
         c.add_init_script(STUBS % {'geen_delen': str(geen_delen).lower()})
         if eigen_geo: c.add_init_script(GEO % {'geo': 'undefined' if eigen_geo == 'geen' else 'geo'})
-        opslag = {'pb_x_welkom': '{"gezien":true}', 'pb_v2': json.dumps({'view': [*THUIS, 16]}), **(opslag or {})}
+        opslag = {'pb_x_welkom': '{"gezien":true}', 'pb_v3': json.dumps({'view': [*THUIS, 16]}), **(opslag or {})}
         if opslag: c.add_init_script(f"try {{ if (!sessionStorage.getItem('__o')) {{ sessionStorage.setItem('__o', 1); for (const [k, v] of Object.entries({json.dumps(opslag)})) localStorage.setItem(k, v); }} }} catch {{}}")
         if init: c.add_init_script(init)
         p = c.new_page(); p.pb = dict(w=w, h=h, boven=0, onder=0, naam=f'{w}x{h}' + (' donker' if donker else ''))
@@ -287,34 +278,28 @@ class Proef:
         """Doet de functies uit database/schema.sql na, zonder de limieten."""
         m = self.mens; m['vragen'].append((naam, a)); klaar = lambda x=None: r.fulfill(json=x, headers=CORS); mis = lambda c: r.fulfill(status=400, json={'message': c}, headers=CORS)
         if m['fout'] and naam != 'binloo_area': return mis(m['fout'])
-        if naam == 'binloo_plus' or naam.startswith('binloo_team') or naam == 'binloo_spel_stijl':
-            in_nl = r.request.headers.get('authorization') == 'Bearer sleutel'; sp = m.setdefault('spel', {'ik': None, 'bakken': {}}); team = m.get('team')
-            if naam == 'binloo_team_top': return klaar([{'plek': 1, 'aantal': 4, 'naam': 'Kampioen', 'mine': False}])
-            if not in_nl: return mis('NIET_INGELOGD')
-            if naam == 'binloo_plus': return klaar(m.get('plus', False))
-            if naam in ('binloo_spel_stijl', 'binloo_team_maak') and not m.get('plus'): return mis('GEEN_PLUS')
-            if naam == 'binloo_spel_stijl': sp['ik'] |= {'teken': a['p_teken'], 'stijl': a['p_stijl']}; return klaar(sp['ik'] | {'aantal': 0})
-            if naam == 'binloo_team_uit': m['team'] = None; return klaar()
-            if naam == 'binloo_team_erbij' and a['p_code'].upper().replace('-', '') != 'ABCD2345': return klaar({'fout': 'CODE_FOUT'})
-            if naam != 'binloo_team': m['team'] = {'naam': a.get('p_naam', 'Kampioen'), 'code': 'ABCD2345', 'baas': True, 'leden': [{'naam': sp['ik']['naam'], 'kleur': 1, 'teken': 0, 'stijl': 0, 'aantal': 1, 'mine': True}]}
-            return klaar(m.get('team'))
-        if naam.startswith('binloo_spel'):
-            sp = m.setdefault('spel', {'ik': None, 'bakken': {}}); in_nl = r.request.headers.get('authorization') == 'Bearer sleutel'
-            if not in_nl and naam not in ('binloo_spel_kaart', 'binloo_spel_top'): return mis('NIET_INGELOGD')
-            tel = lambda: sum(b['n'] == sp['ik']['naam'] for b in sp['bakken'].values()); ik = lambda: sp['ik'] and sp['ik'] | {'aantal': tel()}
-            if naam == 'binloo_spel_mee':
-                if a['p_naam'].lower() == 'bezet': return mis('SPELNAAM_BEZET')
-                sp['ik'] = {'naam': a['p_naam'], 'kleur': a['p_kleur']}
-            if naam in ('binloo_spel_mee', 'binloo_spel_ik'): return klaar(ik())
-            if naam == 'binloo_spel_stop': sp['bakken'] = {t: b for t, b in sp['bakken'].items() if b['n'] != sp['ik']['naam']}; sp['ik'] = None; return klaar()
-            if naam == 'binloo_spel_pak':
-                oud = sp['bakken'].get(a['p_target']); ander = oud and oud['n'] != sp['ik']['naam']
-                sp['bakken'][a['p_target']] = {'t': a['p_target'], 'lat': a['p_lat'], 'lon': a['p_lon'], 'n': sp['ik']['naam'], 'k': sp['ik']['kleur']}
-                return klaar({'nieuw': not oud or bool(ander), 'van': oud['n'] if ander else None, 'aantal': tel()})
-            mijn = lambda n: bool(in_nl and sp['ik'] and sp['ik']['naam'] == n)
-            if naam == 'binloo_spel_kaart': return klaar([b | {'mine': mijn(b['n'])} for b in sp['bakken'].values()])
-            namen = sorted({b['n'] for b in sp['bakken'].values()}, key=lambda n: -sum(b['n'] == n for b in sp['bakken'].values()))
-            return klaar({'spelers': len(namen), 'lijst': [{'plek': i + 1, 'naam': n, 'kleur': next(b['k'] for b in sp['bakken'].values() if b['n'] == n), 'aantal': sum(b['n'] == n for b in sp['bakken'].values()), 'mine': mijn(n)} for i, n in enumerate(namen)]})
+        in_nl = r.request.headers.get('authorization') == 'Bearer sleutel'
+        if naam == 'binloo_plus': return klaar(m.get('plus', False)) if in_nl else mis('NIET_INGELOGD')
+        if naam.startswith('binloo_groep'):
+            g = m.get('groep'); d = a['p_device']; nu = __import__('datetime').datetime.now(__import__('datetime').timezone.utc)
+            if naam == 'binloo_groep_maak':
+                if not in_nl: return mis('NIET_INGELOGD')
+                if not m.get('plus'): return mis('GEEN_PLUS')
+                g = m['groep'] = {'code': 'ABCD2345', 'uren': a['p_uren'], 'maker': d, 'punt': None, 'leden': [{'d': d, 'naam': a['p_naam']}]}
+            if naam == 'binloo_groep_erbij':
+                if not g or a['p_code'].upper().replace(' ', '') != g['code']: return klaar({'fout': 'GROEP_WEG'})
+                g['leden'].append({'d': d, 'naam': a['p_naam']})
+            if naam == 'binloo_groep_uit':
+                if g: g['leden'] = [x for x in g['leden'] if x['d'] != d]
+                if a.get('p_alles'): m['groep'] = None
+                return klaar()
+            ik = next((x for x in g['leden'] if x['d'] == d), None) if g else None
+            if not ik: return klaar(None)
+            if naam == 'binloo_groep_punt': g['punt'] = {'lat': a['p_lat'], 'lon': a['p_lon']} if a.get('p_lat') is not None else None
+            if naam == 'binloo_groep' and a.get('p_stil'): ik['lat'] = None
+            if naam == 'binloo_groep' and a.get('p_lat') is not None: ik.update(lat=a['p_lat'], lon=a['p_lon'], acc=a['p_accuracy'], gezien=nu.isoformat())
+            return klaar({'code': g['code'], 'tot': (nu + __import__('datetime').timedelta(hours=g['uren'])).isoformat(), 'nu': nu.isoformat(), 'baas': g['maker'] == d, 'punt': g['punt'],
+                          'leden': [{'nr': i, 'naam': x['naam'], 'ik': x['d'] == d, 'lat': x.get('lat'), 'lon': x.get('lon'), 'acc': x.get('acc'), 'gezien': x.get('gezien') and (x['gezien'] if isinstance(x['gezien'], str) else (nu - __import__('datetime').timedelta(seconds=x['gezien'])).isoformat())} for i, x in enumerate(g['leden'])]})
         if naam.startswith('binloo_account'):
             if r.request.headers.get('authorization') != 'Bearer sleutel': return mis('NIET_INGELOGD')
             if naam == 'binloo_account': return klaar(m.get('account'))
@@ -326,7 +311,9 @@ class Proef:
             in_ = lambda x: a['min_lat'] <= x['lat'] <= a['max_lat'] and a['min_lon'] <= x['lon'] <= a['max_lon']
             return klaar({'spots': [{k: s[k] for k in ('id', 'type', 'lat', 'lon', 'ok')} | {'mine': s['d'] == a['p_device'] and a['p_device'] is not None} for s in m['spots'] if in_(s)],
                           'votes': [{'t': t, 'er': sum(not g for g in v.values()), 'weg': sum(v.values()), 'on': '2026-12-20', 'mine': None if a['p_device'] not in v else 'weg' if v[a['p_device']] else 'er'} for t, v in m['votes'].items()],
-                          'reports': [{'t': t, 'vol': list(v.values()).count('vol'), 'kapot': list(v.values()).count('kapot'), 'on': __import__('datetime').date.today().isoformat(), 'mine': v.get(a['p_device'])} for t, v in m.setdefault('meld', {}).items()]})
+                          'reports': [{'t': t, 'vol': list(v.values()).count('vol'), 'kapot': list(v.values()).count('kapot'), 'on': __import__('datetime').date.today().isoformat(), 'mine': v.get(a['p_device'])} for t, v in m.setdefault('meld', {}).items()],
+                          'sterren': [{'t': t, 'g': round(sum(v.values()) / len(v), 1), 'n': len(v), 'mijn': v.get(a['p_device'])} for t, v in m.setdefault('sterren', {}).items() if v],
+                          'infos': [{'t': t, **list(v.values())[-1], 'n': len(v), 'mijn': v.get(a['p_device'])} for t, v in m.setdefault('infos', {}).items()]})
         if naam == 'binloo_add': m['spots'].append({'id': 100 + len(m['spots']), 'type': a['p_type'], 'lat': a['p_lat'], 'lon': a['p_lon'], 'ok': False, 'd': a['p_device']}); return klaar(m['spots'][-1]['id'])
         s = next((s for s in m['spots'] if s['id'] == a.get('p_id')), None)
         if naam == 'binloo_confirm': s['ok'] = True
@@ -334,6 +321,10 @@ class Proef:
         if naam == 'binloo_report':
             if a['p_kind'] == 'goed': m['meld'].pop(a['p_target'], None)
             else: m['meld'].setdefault(a['p_target'], {})[a['p_device']] = a['p_kind']
+        if naam == 'binloo_ster':
+            w = m.setdefault('sterren', {}).setdefault(a['p_target'], {}); w.pop(a['p_device'], None)
+            if a['p_ster']: w[a['p_device']] = a['p_ster']
+        if naam == 'binloo_aanvul': m.setdefault('infos', {}).setdefault(a['p_target'], {})[a['p_device']] = {'voor': a['p_voor'], 'prijs': a['p_prijs'], 'open': a['p_open']}
         if naam == 'binloo_vote': m['votes'].setdefault(a['p_target'], {})[a['p_device']] = a['p_gone']
         return klaar()
     def luister(self, p):
@@ -358,7 +349,7 @@ class Proef:
             k.first.click(); p.wait_for_timeout(80)
 
     def sluit_melding(self, p):
-        """Sluit een losse melding (bijvoorbeeld een nieuwe badge) die over de knoppen ligt."""
+        """Sluit een losse melding die over de knoppen ligt."""
         p.wait_for_timeout(60); p.evaluate("[...document.querySelectorAll('button[aria-label^=Sluit]')].filter(b => b.checkVisibility() && !b.closest('#card,#view,#guide,#map,dialog,[role=dialog]')).forEach(b => b.click())"); p.wait_for_timeout(30)
 
     # --- hulpjes

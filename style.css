@@ -1,5 +1,5 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--hond:#6b3f1d;--tab:max(62px,calc(29px + 1.9rem));--veilig:env(safe-area-inset-bottom)}
+:root{--tab:max(62px,calc(29px + 1.9rem));--veilig:env(safe-area-inset-bottom)}
 html{font-size:106.25%}/* 17px, groeit mee met de instelling van het toestel */
 @supports(font:-apple-system-body) and (-webkit-touch-callout:none){html{font:-apple-system-body}}
 html,body{height:100%;overscroll-behavior:none}
@@ -18,23 +18,23 @@ h2{margin:0;font-size:1.294rem;line-height:1.2;letter-spacing:-.01em}h3{margin:2
 .leaflet-top{top:calc(138px + env(safe-area-inset-top))}
 #stage .leaflet-control-attribution a{display:inline-block;min-height:24px;line-height:24px}
 #stage .leaflet-control-attribution.bron-dicht{width:44px;height:44px;margin-left:4px;padding:0;border:10px solid transparent;background-clip:padding-box;border-radius:50%;overflow:hidden;font-size:0;text-align:center;cursor:pointer}.bron-dicht *{display:none!important}#stage .leaflet-control-attribution.bron-dicht::after{content:'i';font:italic 700 14px/24px Georgia,serif}
-#zoom{grid-column:2;display:grid;gap:8px;justify-items:center}#zoom .rond{background:var(--paneel);color:var(--actie);box-shadow:var(--zacht)}.gekozen-bak #zoom{display:none}#zoom{grid-row:1}#bak-erbij{grid-row:2}#status{grid-row:3}#locate{grid-row:3;grid-column:2;justify-self:end}.gekozen-bak #kiesrij{display:none}#rondjebalk{grid-row:4}#card,#plek-kaart{grid-row:5}@media(pointer:coarse){#zoom{display:none}}
-/* Het aantal bakken is alleen voor de schermlezer; een melding als 'Geen bakken hier' zie je wel. */
+#zoom{grid-column:2;display:grid;gap:8px;justify-items:center}#zoom .rond{background:var(--paneel);color:var(--actie);box-shadow:var(--zacht)}.gekozen-bak #zoom{display:none}#zoom{grid-row:1}#toilet-erbij{grid-row:2}#status{grid-row:3}#locate{grid-row:3;grid-column:2;justify-self:end}.gekozen-bak #kiesrij{display:none}#card{grid-row:5}@media(pointer:coarse){#zoom{display:none}}
+/* Het aantal toiletten is alleen voor de schermlezer; een melding als 'Geen toiletten hier' zie je wel. */
 #status.stil{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
-.leaflet-marker-icon:focus-visible{outline:3px solid #fff;outline-offset:0;box-shadow:0 0 0 6px #14261f;border-radius:12px}
+.leaflet-marker-icon:focus-visible{outline:3px solid #fff;outline-offset:0;box-shadow:0 0 0 6px #17152b;border-radius:12px}
 /* boven */
 #top{position:absolute;z-index:10;top:0;left:0;right:0;padding-top:calc(10px + env(safe-area-inset-top));pointer-events:none}
 #top>*{pointer-events:auto}
 #search{display:flex;align-items:center;gap:10px;height:52px;margin:0 16px;padding:0 4px 0 16px;border-radius:14px;background:var(--paneel);box-shadow:var(--zacht);color:var(--grijs)}
 #q{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--inkt);-webkit-appearance:none;appearance:none}
-#q::placeholder,.veld input::placeholder,.xb-doos textarea::placeholder{color:var(--grijs);opacity:1}#q::-webkit-search-cancel-button{display:none}
+#q::placeholder,.veld input::placeholder,.gg-vak textarea::placeholder{color:var(--grijs);opacity:1}#q::-webkit-search-cancel-button{display:none}
 #clear{display:grid;place-items:center;width:44px;height:44px;border:0;background:none}
 #results{list-style:none;margin:8px 16px 0;padding:4px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--zacht);max-height:min(46vh,calc(var(--zicht,100vh) - 84px - env(safe-area-inset-top)));overflow:auto;overscroll-behavior:contain}
 #results button{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:6px 12px;border:0;border-radius:12px;background:none;text-align:left}#results button:active{background:var(--vlak)}
 #results .leeg{padding:12px}
 #kiesrij{display:flex;gap:8px;padding:8px 16px 12px;overflow-x:auto;scrollbar-width:none}#kiesrij::-webkit-scrollbar{display:none}#kiesrij[hidden]{display:none}#chips{display:contents}.kies{padding-right:10px}.kies .i,.kies .i svg{width:20px;height:20px}
 .chip{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 15px 0 8px;border:0;border-radius:22px;background:var(--paneel);box-shadow:var(--zacht);font-weight:600;font-size:var(--t2)}
-.chip img{width:29px;height:29px}.chip.tekst{padding-left:15px}.chip[aria-pressed=true]{background:var(--groen);color:var(--op-groen);box-shadow:inset 0 0 0 2px var(--actie)}
+.chip img{width:29px;height:29px}.chip.tekst{padding-left:15px}.chip[aria-pressed=true]{background:var(--merk);color:var(--op-merk);box-shadow:inset 0 0 0 2px var(--actie)}
 /* onder */
 #bottom{position:absolute;z-index:9;left:0;right:0;bottom:0;padding:0 16px 16px;pointer-events:none;display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px}
 #bottom>*{pointer-events:auto}
@@ -56,7 +56,7 @@ h2{margin:0;font-size:1.294rem;line-height:1.2;letter-spacing:-.01em}h3{margin:2
 .meet{display:flex;align-items:baseline;gap:10px;margin:12px 2px 14px;flex-wrap:wrap}.meet b{font-size:2rem;line-height:1;letter-spacing:-.02em}.meet span{color:var(--grijs)}
 .let{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--wacht-vlak)}
 /* menu */
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);height:calc(var(--tab) + var(--veilig));padding-bottom:var(--veilig);background:var(--paneel);border-top:1px solid var(--lijn);z-index:20;order:1}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);height:calc(var(--tab) + var(--veilig));padding-bottom:var(--veilig);background:var(--paneel);border-top:1px solid var(--lijn);z-index:20;order:1}
 #tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--grijs);font-size:min(.78rem,6.6vw);font-weight:600}
 #tabs .i{width:52px;height:29px;padding:2px 14px;border-radius:15px}#tabs [aria-current]{color:var(--actie);box-shadow:inset 0 3px var(--actie)}#tabs [aria-current] .i{background:var(--licht);color:var(--op-licht)}
 /* schermen */
@@ -71,23 +71,22 @@ h2{margin:0;font-size:1.294rem;line-height:1.2;letter-spacing:-.01em}h3{margin:2
 .leegvak{padding:26px 20px;border-radius:var(--r);background:var(--paneel);text-align:center}.leegvak .knop{margin-top:16px}
 .veld{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;margin-bottom:16px;border-radius:14px;background:var(--paneel);color:var(--grijs)}.veld input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--inkt)}
 .open{padding:0 14px 14px 69px}.open .knop{margin-top:12px}
-.cijfers{display:grid;grid-template-columns:repeat(auto-fit,minmax(4.9rem,1fr));gap:10px}.cijfers div{padding:16px 8px;border-radius:20px;background:var(--groen);color:var(--op-groen);text-align:center}.cijfers b{display:block;font-size:1.882rem;line-height:1.1}.cijfers span{font-size:.824rem}
+
 .keuze{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.1rem,1fr));gap:4px;padding:4px;border-radius:16px;background:var(--paneel)}.keuze.twee{grid-template-columns:1fr 1fr}.keuze button{min-height:46px;border:0;border-radius:13px;background:none;font-weight:600}.keuze [aria-pressed=true]{background:var(--actie);color:var(--op-actie)}
 /* wijzer */
-#guide{position:absolute;inset:0;z-index:16;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 20px calc(18px + var(--veilig));background:#0b4f3c;color:#fff;text-align:center;overflow:auto}
+#guide{position:absolute;inset:0;z-index:16;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 20px calc(18px + var(--veilig));background:#4033c7;color:#fff;text-align:center;overflow:auto}
 #guide .boven{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:560px;font-weight:600}#guide .rond{background:#ffffff24;color:#fff}
 #guide .pijl{display:grid;place-items:center;width:min(58vw,34vh,280px);aspect-ratio:1;border-radius:50%;background:#ffffff1c;box-shadow:inset 0 0 0 2px #ffffff40}
 #guide .pijl svg{width:62%;height:62%;transition:transform .2s linear}
 #guide .ver{font-size:clamp(2.824rem,17vw,4.47rem);font-weight:700;line-height:1;letter-spacing:-.03em}#guide .zeg{font-size:1.118rem;margin-top:8px;min-height:2.8em}
-#guide .knoppen{width:100%;max-width:560px;display:grid;gap:10px}#guide .knop{background:#ffffff24;color:#fff}#guide .knop.hoofd{background:#ffd23f;color:#14261f}
-#guide.er .pijl{background:#ffd23f;color:#14261f}
+#guide .knoppen{width:100%;max-width:560px;display:grid;gap:10px}#guide .knop{background:#ffffff24;color:#fff}#guide .knop.hoofd{background:#ff7a3d;color:#17152b}
+#guide.er .pijl{background:#ff7a3d;color:#17152b}
 /* kaartpunten */
 .pin{display:flex;justify-content:center}.pin img{width:48px;height:48px;flex:none;margin:0 -5px}.pin.gekozen{transform:scale(1.22);transform-origin:50% 96%;animation:kies .3s cubic-bezier(.3,1.5,.5,1);filter:drop-shadow(0 3px 5px #0006)}.pin.klaar{transform:none;transition:transform .2s ease-out}@keyframes kies{from{transform:scale(1)}}
-.bakken-zacht :is(.groep,.pin:not(.gekozen)){opacity:.4}
 .groep{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:2.5px solid #fff;color:#fff;font-weight:700;font-size:0.941rem;box-shadow:0 1px 5px #0005}
 .kijkt{position:absolute;left:50%;top:50%;margin:-50px;width:100px;height:100px;background:radial-gradient(circle,#1769e000 12px,#1769e0a6 13px,#1769e000 48px);clip-path:polygon(50% 50%,20% 0,80% 0);transition:transform .15s linear}
 .ik{border-radius:50%;background:var(--ik);border:3px solid #fff;box-shadow:0 0 0 1px #0b3f8f40,0 2px 6px #0005}.spot{border-radius:50%;background:#b3261e;border:4px solid #fff;box-shadow:0 2px 8px #0006}
-#toast{position:fixed;z-index:50;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:460px;padding:13px 20px;border-radius:18px;background:#14261f;color:#fff;border:1px solid #ffffff40;box-shadow:var(--zacht);opacity:0;transform:translateY(-16px);transition:.22s;pointer-events:none;text-align:center}#toast.aan{opacity:1;transform:none}
+#toast{position:fixed;z-index:50;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));margin:auto;width:fit-content;max-width:460px;padding:13px 20px;border-radius:18px;background:#17152b;color:#fff;border:1px solid #ffffff40;box-shadow:var(--zacht);opacity:0;transform:translateY(-16px);transition:.22s;pointer-events:none;text-align:center}#toast.aan{opacity:1;transform:none}
 article{max-width:680px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 40px}article h2{margin-top:24px}article p+p{margin-top:12px}article li+li{margin-top:8px}
 body.tekst{position:static;display:block;overflow:auto;height:auto}body.tekst a{color:var(--link);display:inline-block;padding:11px 0}
 .vier{display:grid;grid-template-columns:repeat(auto-fit,minmax(3.6rem,1fr));gap:8px;margin-top:8px}.vier .knop{flex-direction:column;gap:3px;min-height:60px;padding:6px 2px;font-size:.794rem}
@@ -105,3 +104,36 @@ body.tekst{position:static;display:block;overflow:auto;height:auto}body.tekst a{
 #guide.zonder .pijl svg{opacity:.3}#guide:not(.er) .knop.hoofd{background:#ffffff24;color:#fff}
 .view .onder{margin-top:14px}
 @media(max-width:360px){.kop{gap:8px}.kop h2{font-size:1.176rem}}
+
+/* ---------- begin op de kaart: twee grote knoppen ---------- */
+.start{display:grid;grid-template-columns:1fr 1fr;gap:10px;animation:op .3s ease-out}
+.start>button{position:relative;display:grid;align-content:space-between;justify-items:start;gap:10px;min-height:104px;padding:14px 16px;border:0;border-radius:var(--r-blad);box-shadow:var(--zacht);font-family:var(--kopletter);font-weight:700;font-size:var(--t4);line-height:1.15;letter-spacing:-.01em;text-align:left;transition:transform .15s ease-out}
+.start>button:active{transform:scale(.97)}.start>button:only-child{grid-column:1/-1}
+.start .i,.start .i svg{width:34px;height:34px}.start span{min-width:0;overflow-wrap:break-word}
+.start-wc{background:var(--wc);color:#fff}.start-wc.water{background:var(--water)}
+.start-terug{background:var(--warm);color:var(--op-warm)}.start-terug b{position:absolute;right:14px;top:16px;padding:3px 9px;border-radius:99px;background:#ffffffb8;color:#2b1000;font-size:var(--t2);font-variant-numeric:tabular-nums}
+@media(max-width:340px){.start>button{padding:12px;font-size:var(--t3)}}
+@media(max-height:620px){.start>button{min-height:84px;padding:12px 14px}.start .i,.start .i svg{width:28px;height:28px}}
+/* chips op de kaart */
+#kiesrij .chip{min-height:44px;padding:0 15px 0 10px}#kiesrij .i,#kiesrij .i svg,.chipsrij .chip .i,.chipsrij .chip .i svg{width:20px;height:20px}
+/* wat we van een toilet weten */
+.plek-weet{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:7px;max-height:11.500em;overflow:auto;font-size:var(--t2)}
+.plek-weet li{display:flex;gap:6px;align-items:center;padding:5px 11px 5px 8px;border-radius:14px;background:var(--vlak)}.plek-weet span:last-child{min-width:0;overflow-wrap:anywhere}
+.plek-weet .i,.plek-weet .i svg{width:18px;height:18px}.plek-weet .i{color:var(--actie)}.plek-weet .kruis,.plek-weet .kruis .i{color:var(--grijs)}.plek-weet .ster .i{color:var(--ster)}
+.item .m{display:grid;justify-items:end;gap:2px}.mster{display:flex!important;align-items:center;gap:3px;color:var(--ster)!important;font-weight:700}.mster .i,.mster .i svg{width:14px;height:14px}
+/* sterren */
+.ster-vak{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 8px;margin-top:12px;padding-top:8px;border-top:1px solid var(--lijn)}
+.ster-rij{display:flex;margin-left:-6px}.ster-rij button{display:grid;place-items:center;width:38px;height:44px;padding:0;border:0;background:none;color:var(--lijn)}.ster-rij button svg{stroke:var(--rand);stroke-width:1.4}.ster-rij .aan{color:color-mix(in srgb,var(--ster) 45%,var(--paneel))}.ster-rij .mijn{color:var(--ster)}.ster-rij .aan svg{stroke:var(--ster)}.ster-rij .i,.ster-rij .i svg{width:27px;height:27px}.ster-rij button:active{transform:scale(1.2)}
+.ster-t{grid-column:1/-1;font-size:var(--t1);color:var(--grijs)}.ster-pen{grid-row:1;grid-column:2;justify-self:end;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 9px;border:0;border-radius:20px;background:var(--licht);color:var(--op-licht);font-weight:600;font-size:var(--t2)}.ster-pen .i,.ster-pen .i svg{width:18px;height:18px}
+.tijd-rij{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:8px}.tijd-rij .veld,.keuze+.veld{margin:0}.keuze+.veld{margin-top:8px}
+.fout{margin-top:8px;color:var(--rood);font-weight:600}.fout:empty{display:none}.knop.knop-rood{background:var(--rood);color:var(--op-rood)}
+.plek-keuze{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.plek-keuze button{display:flex;align-items:center;gap:10px;min-height:64px;padding:8px 12px;border:1.5px solid transparent;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust);font-weight:600;text-align:left}.plek-keuze img{width:38px;height:38px;flex:none}
+.plek-keuze [aria-pressed=true]{border-color:var(--actie);background:var(--licht);color:var(--op-licht)}
+/* toilet toevoegen */
+#toilet-erbij{grid-column:2;justify-self:end;display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:var(--paneel);color:var(--actie);box-shadow:var(--zacht)}#bottom:has(.kaartje) #toilet-erbij{display:none}
+.toevoeg-stappen{list-style:none;margin:0;padding:16px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust);display:grid;gap:16px}
+.toevoeg-stappen li{display:flex;gap:12px}.toevoeg-stappen li>div{min-width:0}.toevoeg-stappen small{display:block;margin-top:2px;font-size:var(--t2);color:var(--grijs)}
+.toevoeg-stappen .nr{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--licht);color:var(--op-licht);font-weight:600}.toevoeg-stappen .goed{color:var(--actie);font-weight:600}
+/* jouw gegevens */
+.gg-vak{padding:16px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust)}.gg-vak h3{margin:0 0 6px}.gg-vak .knop{margin-top:10px}.gg-vak textarea{display:block;width:100%;margin-top:12px;padding:12px;border:1px solid var(--rand);border-radius:var(--r-knop);background:var(--vlak);color:var(--inkt);font:16px/1.35 ui-monospace,monospace;resize:vertical}

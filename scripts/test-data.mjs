@@ -1,0 +1,85 @@
+// Test zonder internet: node scripts/test-data.mjs     Alle voorbeelden zijn verzonnen testgevallen.
+import assert from 'node:assert/strict';
+import { fromBgtToilet, shrunk } from './bronnen.mjs';
+import { build, element, readOsm, split } from './haal.mjs';
+import { fromOsm, merge } from './plekken.mjs';
+import { GEMEENTEN, lees } from './gemeenten.mjs';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+const now = new Date('2026-12-23T12:00:00Z');
+const ok = (name, f) => Promise.resolve().then(f).then(() => console.log('OK  ', name), e => { console.log('FOUT', name, e.message); process.exitCode = 1; });
+const g = (id, lon, lat, tijdstip_registratie, eind_registratie = null, plus_type = 'openbaar toilet') => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { lokaal_id: id, plus_type, status: 'bestaand', relatieve_hoogteligging: 0, tijdstip_registratie, eind_registratie } });
+const toilet = (tags, id = 1, lat = 52.1, lon = 5.1) => fromOsm({ type: 'node', id, lat, lon, tags }), weet = t => toilet(t)?.[4];
+
+await ok('BGT: alleen toiletten die nog gelden, met jaar', () => {
+  assert.deepEqual(fromBgtToilet(g('a', 4.6, 52.4, '2015-08-19T12:40:10Z'), now)[4], { j: 2015, o: 1 }); assert.equal(fromBgtToilet(g('a', 4.6, 52.4, '2025-01-01T00:00:00Z'), now)[4].o, undefined);
+  assert.equal(fromBgtToilet(g('a', 4.6, 52.4, '2015-01-01T00:00:00Z', '2022-01-01T00:00:00Z'), now), null); assert.equal(fromBgtToilet(g('a', 4.6, 52.4, '2015-01-01T00:00:00Z', null, 'bank'), now), null);
+  assert.match(fromBgtToilet(g('a', 4.6, 52.4, '2025-01-01T00:00:00Z'), now)[3], /^bgt\/\d+$/);
+});
+await ok('krimp', () => { const old = { count: 1000, date: '2026-12-20' }; assert.equal(shrunk(600, old, now), true); assert.equal(shrunk(800, old, now), false); assert.equal(shrunk(600, { count: 1000, date: '2026-09-01' }, now), false); assert.equal(shrunk(1, null, now), false); });
+await ok('toiletten: los, in een gebouw, voor klanten, privé', () => {
+  assert.deepEqual(weet({ amenity: 'toilets', fee: 'no' }), { f: 'no' }); assert.equal(toilet({ amenity: 'toilets', access: 'private' }), null); assert.equal(weet({ amenity: 'toilets', access: 'customers' }).a, 'customers');
+  assert.deepEqual(weet({ amenity: 'library', toilets: 'yes', name: 'Bieb', wheelchair: 'yes' }), { n: 'Bieb', v: 1 }); assert.equal(weet({ amenity: 'restaurant', toilets: 'yes', name: 'Eten' }).a, 'customers');
+  assert.equal(weet({ amenity: 'cafe', toilets: 'yes', 'toilets:access': 'yes', name: 'Koffie' }).a, undefined); assert.equal(weet({ shop: 'books', toilets: 'customers', name: 'Boek' }).a, 'customers'); assert.equal(toilet({ amenity: 'school', toilets: 'yes', name: 'School' }), null);
+  assert.equal(weet({ amenity: 'cafe', 'toilets:wheelchair': 'yes' }).a, 'customers'); assert.equal(toilet({ amenity: 'cafe', 'toilets:wheelchair': 'no' }), null); assert.equal(toilet({ shop: 'shoes', name: 'X', 'toilets:wheelchair': 'yes' }), null); assert.equal(toilet({ amenity: 'toilets', disused: 'yes' }), null);
+});
+await ok('toiletten: voor wie, prijs, tijden en verschoontafel', () => {
+  assert.equal(weet({ amenity: 'toilets', male: 'yes' }).x, 'm'); assert.equal(weet({ amenity: 'toilets', female: 'yes' }).x, 'v'); assert.equal(weet({ amenity: 'toilets', male: 'yes', female: 'yes' }).x, 'b'); assert.equal(weet({ amenity: 'toilets', unisex: 'yes' }).x, 'b');
+  assert.deepEqual(weet({ amenity: 'toilets', 'toilets:position': 'urinal' }), { x: 'm', u: 1 }); assert.equal(weet({ amenity: 'toilets', 'toilets:position': 'urinal;seated' }).x, undefined); assert.equal(weet({ amenity: 'toilets' }).x, undefined);
+  assert.deepEqual(weet({ amenity: 'toilets', charge: '0.70 EUR' }), { f: 'yes', c: '0.70 EUR' }); assert.equal(weet({ amenity: 'toilets', fee: 'no', charge: '0.70' }).c, undefined); assert.equal(weet({ amenity: 'library', toilets: 'yes', name: 'B', fee: 'yes' }).f, undefined);
+  assert.equal(weet({ amenity: 'cafe', toilets: 'yes', name: 'C', opening_hours: 'Mo-Su 08:00-22:00', 'toilets:opening_hours': '24/7' }).h, '24/7'); assert.equal(weet({ amenity: 'toilets', changing_table: 'yes' }).l, 1); assert.equal(weet({ amenity: 'toilets', changing_table: 'no' }).l, undefined);
+});
+await ok('waar meestal een toilet is, met een duidelijk label', () => {
+  for (const t of [{ amenity: 'fast_food', brand: "McDonald's", name: "McDonald's" }, { shop: 'department_store', brand: 'HEMA', name: 'HEMA' }, { amenity: 'library', name: 'Bibliotheek' }, { amenity: 'fuel', name: 'Shell', shop: 'convenience' }, { shop: 'mall', name: 'Hoog Catharijne' }]) { const w = weet(t); assert.equal(w?.k, 1, JSON.stringify(t)); assert.equal(w.a, 'customers'); assert.equal(PB.open(toilet(t)).restricted, true); }
+  for (const t of [{ amenity: 'fuel', name: 'Tango', shop: 'yes' }, { amenity: 'fuel', name: 'Shell', automated: 'yes', shop: 'yes' }, { amenity: 'fuel', name: 'Shell' }, { amenity: 'fast_food', name: 'Snackbar Jan' }, { shop: 'department_store', brand: 'HEMA', name: 'HEMA', toilets: 'no' }, { shop: 'garden_centre', name: 'Kwekerij Jansen' }, { amenity: 'library' }]) assert.equal(toilet(t), null, JSON.stringify(t));
+  assert.equal(weet({ amenity: 'library', name: 'Bieb', toilets: 'yes' }).k, undefined);
+});
+await ok('water', () => { assert.equal(toilet({ amenity: 'drinking_water' })[2], 'water'); assert.equal(toilet({ man_made: 'water_tap' }), null); assert.equal(toilet({ amenity: 'fountain', drinking_water: 'yes' })[2], 'water'); });
+await ok('samenvoegen: dubbele weg, en wat de gemeente weet gaat mee', () => {
+  const a = toilet({ amenity: 'toilets' }), b = toilet({ amenity: 'library', toilets: 'yes', name: 'Bieb' }, 2, 52.1001), c = [52.1002, 5.1, 'wc', 'bgt/9', { o: 1 }], d = [52.1001, 5.1, 'wc', 'gemeente/5', { f: 'yes', c: '0.50', h: '24/7', x: 'm', u: 1 }], k = toilet({ amenity: 'library', name: 'Bieb' }, 3, 52.1002);
+  const uit = merge([k, c, d, b, a]); assert.deepEqual(uit.map(r => r[3]), ['node/1']); assert.deepEqual(uit[0][4], { f: 'yes', c: '0.50', h: '24/7', x: 'm', u: 1 }); assert.equal(merge([c]).length, 1); assert.equal(merge([a, toilet({ amenity: 'toilets' }, 9, 52.1001)]).length, 2);
+});
+await ok('osmium-regels: punt, vlak en relatie', () => {
+  const vlak = id => JSON.stringify({ id, geometry: { type: 'Polygon', coordinates: [[[5, 52], [5.2, 52], [5.2, 52.2], [5, 52]]] }, properties: { a: 'b' } });
+  assert.deepEqual(element('\x1e' + vlak('a10')), { type: 'way', id: 5, lat: 52.1, lon: 5.1, tags: { a: 'b' } }); assert.equal(element(vlak('a11')).type, 'relation'); assert.equal(element(vlak('w7')).id, 7);
+});
+await ok('osmium-lijst lezen', async () => { const r = await readOsm([JSON.stringify({ id: 'n5', geometry: { type: 'Point', coordinates: [5, 52] }, properties: { amenity: 'toilets' } }), JSON.stringify({ id: 'n6', geometry: { type: 'Point', coordinates: [5, 52] }, properties: { amenity: 'waste_basket' } }), '']); assert.deepEqual(r, [[52, 5, 'wc', 'node/5', {}]]); });
+await ok('vakjes: alles komt precies één keer terug en de telling klopt', () => {
+  const rows = Array.from({ length: 500 }, (_, i) => [50.8 + (i * 37 % 270) / 100, 3.5 + (i * 53 % 360) / 100, i % 5 ? 'wc' : 'water', 'node/' + i, i % 5 === 1 ? { a: 'customers' } : {}]), { cells, counts, total } = split(rows);
+  assert.equal(Object.values(cells).reduce((s, c) => s + c.p.length, 0), 500);
+  for (const [k, c] of Object.entries(cells)) for (const r of c.p) { const v = PB.vakRand(k); assert.ok(r[0] >= v.south - 1e-6 && r[0] < v.north + 1e-6 && r[1] >= v.west - 1e-6 && r[1] < v.east + 1e-6, k + ' ' + r); }
+  assert.deepEqual(total, [400, 300, 100]); assert.equal(Object.keys(counts).length, Object.keys(cells).length);
+});
+await ok('slechte rijen vallen weg', () => { assert.equal(PB.clean([[52, 5, 'wc', 'node/1', {}], [52, 5, 'straat', 'node/2', {}], ['x', 5, 'wc', 'node/3'], [52, 5, 'wc', '<b>/1'], null, [10, 5, 'wc', 'node/4']]).length, 1); });
+
+await ok('openingstijden: nu open of niet', async () => {
+  await import('../js/open.js'); const at = (s) => new Date(s), wo = '2026-12-23T', za = '2026-12-19T', zo = '2026-12-20T', kerst = '2026-12-25T';
+  for (const [h, t, want] of [['24/7', wo + '03:00', true], ['Mo-Fr 08:00-18:00; Sa 10:00-17:00', wo + '08:00', true], ['Mo-Fr 08:00-18:00; Sa 10:00-17:00', wo + '18:00', false], ['Mo-Fr 08:00-18:00; Sa 10:00-17:00', za + '16:59', true], ['Mo-Fr 08:00-18:00, Sa 10:00-17:00', za + '09:00', false], ['Mo-Fr 08:00-18:00', zo + '12:00', false],
+    ['Fr-Mo 10:00-12:00,13:00-15:00', zo + '12:30', false], ['Fr-Mo 10:00-12:00, 13:00-15:00', zo + '14:00', true], ['Mo-Sa 20:00-02:00', zo + '01:00', true], ['Mo-Sa 20:00-02:00', zo + '21:00', false], ['08:00-22:00; We off', wo + '12:00', false], ['Mo-Su 07:00-23:00; PH off', wo + '12:00', true], ['Mo-Su', wo + '12:00', true], ['Mo-Su 07:00-23:00; PH off', kerst + '12:00', false], ['Mo-Fr 08:00-18:00', kerst + '12:00', null], ['24/7', kerst + '12:00', true],
+    ['Apr-Oct: 08:00-20:00', wo + '12:00', null], ['sunrise-sunset', wo + '12:00', null], ['Mo-Fr 08:00+', wo + '12:00', null], ['', wo + '12:00', null], ['dagelijks', wo + '12:00', null], [undefined, wo + '12:00', null]]) assert.equal(PBOpen(h, at(t)), want, h + ' ' + t);
+});
+
+await ok('gemeenten: elke lijst heeft een eigen naam en https-adres', () => { assert.equal(new Set(GEMEENTEN.map(g => g.id)).size, GEMEENTEN.length); for (const g of GEMEENTEN) { assert.match(g.arcgis || g.geojson, /^https:/); assert.ok(g.wie && g.n); } });
+await ok('gemeenten: urinoir is voor heren, en een lege plek valt weg', () => {
+  const r = lees(GEMEENTEN.find(g => g.id === 'haarlem-wc'), [{ p: { object: 'Toilet', type: 'Urinoir' }, lat: 52.39, lon: 4.63 }, { p: { object: 'Bank' }, lat: 52.39, lon: 4.64 }, { p: { object: 'Toilet' } }]);
+  assert.equal(r.length, 1); assert.deepEqual(r[0][4], { x: 'm', u: 1 }); assert.equal(PB.clean(r).length, 1); assert.equal(PB.open(r[0]).source, 'gemeente');
+});
+
+// ---------- de hele bouw, met nagemaakte servers ----------
+const J = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
+const osmRows = n => ({ rows: Array.from({ length: n }, (_, i) => [52.0 + (i % 100) * .003, 4.5 + Math.floor(i / 100) * .004, 'wc', 'node/' + (i + 1), {}]), date: '2026-12-23T10:00:00Z' });
+const dirNew = () => mkdtemp(path.join(tmpdir(), 'pinloo-'));
+let calls;
+async function run(dir, o = {}, at = now) {
+  calls = []; const real = globalThis.fetch, log = console.log; console.log = () => {};
+  globalThis.fetch = async url => { url = String(url); calls.push(url); return o.wc ? o.wc(url) : J({ features: [g('wc1', 5.3, 52.2, '2025-01-01T00:00:00Z'), g('bank', 5.3, 52.21, '2025-01-01T00:00:00Z', null, 'bank')], links: [] }); };
+  try { return await build({ dir, wait: 1, gemeenten: [], now: at, min: { osm: 500, wc: 1 }, osm: o.osm || (async () => osmRows(900)) }); } finally { globalThis.fetch = real; console.log = log; }
+}
+const count = (d, id) => Object.values(d.cells).flatMap(c => c.p).filter(r => PB.open(r).source === id).length, D1 = await dirNew(), good = await run(D1), later = new Date(+now + 7 * 864e5);
+await ok('bouw: bronnen en aantallen kloppen', () => { assert.deepEqual(good.index.sources.map(s => s.id), ['osm', 'bgt']); for (const s of good.index.sources) assert.equal(s.count, count(good, s.id)); assert.deepEqual(good.index.total, [901, 901, 0]); assert.deepEqual(good.index.tel, PB.TEL); });
+await ok('bouw: binnen een week niets opnieuw ophalen', async () => { const d = await run(D1, { osm: () => { throw new Error('mag niet'); } }); assert.equal(calls.length, 0); assert.equal(count(d, 'osm'), 900); });
+await ok('bouw: bron stuk na een week, de oude lijst blijft', async () => { const d = await run(D1, { osm: async () => { throw new Error('weg'); }, wc: () => J('', 500) }, later); assert.deepEqual(d.index.total, [901, 901, 0]); });
+await ok('bouw: verdacht kleine lijst geweigerd', async () => { const d = await run(D1, { osm: async () => osmRows(550) }, later); assert.equal(count(d, 'osm'), 900); });
+await ok('bouw: geen OSM en geen oude lijst, dan stoppen zodat de live site blijft', async () => { await assert.rejects(run(await dirNew(), { osm: async () => { throw new Error('weg'); } }), /Geen OpenStreetMap-lijst/); });
+await ok('bouw: vreemde vervolglink geweigerd', async () => { const d = await run(await dirNew(), { wc: () => J({ features: [g('wc1', 5.3, 52.2, '2025-01-01T00:00:00Z')], links: [{ rel: 'next', href: 'https://fout.test/?cursor=a' }] }) }); assert.equal(count(d, 'bgt'), 0); assert.ok(!calls.some(c => c.includes('fout.test'))); });

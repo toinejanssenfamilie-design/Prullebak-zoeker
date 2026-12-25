@@ -1,17 +1,17 @@
-// Hoe de kaart eruitziet: rustige kleuren in het groen van de app, licht en donker.
+// Hoe de kaart eruitziet: rustige, lichte kleuren zodat de spelden opvallen, licht en donker.
 // Lagen volgens het open OpenMapTiles-schema (openmaptiles.org/schema), tegels van OpenFreeMap.
 (function () {
   'use strict';
-  // Weinig kleuren: grond, water, groen en straat. Zo vallen de bakken het meest op.
+  // Weinig kleuren: grond, water, groen en straat. Zo vallen de spelden het meest op.
   const LICHT = {
-    land: '#edece5', groen: '#cbe6be', bos: '#c4e0b9', zand: '#f3ebd3', water: '#9fd2ea', huis: '#e2e0d7',
-    straat: '#ffffff', straatrand: '#cfcdc2', weg: '#ffffff', wegrand: '#bdbbad', snel: '#ffe3a0', snelrand: '#e0c274',
-    pad: '#ffffff', plein: '#faf9f5', spoor: '#c3c8c3', tekst: '#26352e', bij: '#46554e', rand: '#ffffff', watertekst: '#3a7d99', groentekst: '#3f7c4c'
+    land: '#f1f0f5', groen: '#d3e8c8', bos: '#cbe2bf', zand: '#f5eedb', water: '#a5d5f2', huis: '#e4e2ec',
+    straat: '#ffffff', straatrand: '#d3d0df', weg: '#ffffff', wegrand: '#c2bed3', snel: '#ffe1b8', snelrand: '#e8bd84',
+    pad: '#ffffff', plein: '#faf9fd', spoor: '#c6c3d2', tekst: '#2a2740', bij: '#55516c', rand: '#ffffff', watertekst: '#2f74a0', groentekst: '#4a7a45'
   };
   const DONKER = {
-    land: '#1a2621', groen: '#1d3629', bos: '#1b3b29', zand: '#2d2c22', water: '#123b4e', huis: '#22302a',
-    straat: '#3d5149', straatrand: '#131d19', weg: '#50685d', wegrand: '#131d19', snel: '#6d6645', snelrand: '#16201b',
-    pad: '#35473f', plein: '#27362f', spoor: '#43564e', tekst: '#dfe9e4', bij: '#b4c5bd', rand: '#15201b', watertekst: '#7fbad3', groentekst: '#86c296'
+    land: '#1c1a28', groen: '#20352a', bos: '#1f3829', zand: '#2e2b26', water: '#153a56', huis: '#272437',
+    straat: '#444059', straatrand: '#13111d', weg: '#58536f', wegrand: '#13111d', snel: '#74603f', snelrand: '#17131f',
+    pad: '#3a3650', plein: '#2b283b', spoor: '#4a4660', tekst: '#e7e5f2', bij: '#bdb9d0', rand: '#171523', watertekst: '#84bde4', groentekst: '#8fc295'
   };
   // Letters komen van het toestel zelf (geen lettertypen downloaden). De eerste naam bepaalt alleen de dikte.
   const VET = ['Kaart Semibold', '-apple-system', 'system-ui', 'Roboto', 'Arial'], GEWOON = ['Kaart Medium', '-apple-system', 'system-ui', 'Roboto', 'Arial'];

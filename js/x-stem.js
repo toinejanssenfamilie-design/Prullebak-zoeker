@@ -10,7 +10,7 @@
     return `${Math.max(5, m >= 100 ? Math.round(m / 10) * 10 : Math.round(m / 5) * 5)} meter`;
   }
   // draai: graden tussen waar je heen kijkt en waar je naartoe gaat. null = geen kompas.
-  function kant(draai, wind, wat = 'De bak') {
+  function kant(draai, wind, wat = 'De plek') {
     if (draai == null) return `${wat} is in het ${wind}.`;
     const r = ((draai % 360) + 540) % 360 - 180, a = Math.abs(r), z = r < 0 ? 'links' : 'rechts';
     return `${wat} is ${a <= 25 ? 'recht voor je' : a <= 70 ? `schuin ${z} voor je` : a <= 115 ? `${z} van je` : a <= 155 ? `schuin ${z} achter je` : 'achter je'}.`;
@@ -137,7 +137,7 @@
   function stand() {
     const me = A.me, b = A.target; if (!me || !b) return null;
     const naar = PB.bearing(me, b);
-    return { d: PB.distance(me, b), acc: me.acc || 0, er: guide.classList.contains('er'), draai: A.heading ? naar - A.heading.deg : null, wind: PB.wind(naar), wat: b.id === A.chosen?.id ? 'De bak' : 'De plek', oud: Date.now() - me.at > 30000 };
+    return { d: PB.distance(me, b), acc: me.acc || 0, er: guide.classList.contains('er'), draai: A.heading ? naar - A.heading.deg : null, wind: PB.wind(naar), wat: 'De plek', oud: Date.now() - me.at > 30000 };
   }
   function tel() {
     if (!actief() || blok) return;

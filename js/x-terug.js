@@ -1,10 +1,11 @@
-// Breng me terug (Plus): onthoud waar je fiets, auto of tent staat en laat de pijl je terugbrengen.
+// Breng me terug (eigen tab "Mijn plek"): onthoud waar je fiets, auto of tent staat en laat de pijl je terugbrengen.
 // Alles staat alleen op dit toestel. Alleen als je zelf een plek deelt, staat hij in de link (achter het hekje, dus de server ziet hem niet).
 (function () {
   'use strict';
   const A = window.PBApp, P = window.PBPlus; if (!A || !P) return;
-  const { el, btn, ic } = A, NAAM = 'Breng me terug', MAX = 10, $ = id => document.getElementById(id);
+  const { el, btn, ic } = A, NAAM = 'Breng me terug', MAX = 10, ruimte = () => plekken.length < (P.heeft() ? MAX : 1), $ = id => document.getElementById(id);
   const S = { fiets: ['Fiets', 'Je fiets'], auto: ['Auto', 'Je auto'], tent: ['Tent', 'Je tent'], slapen: ['Slaapplek', 'Je slaapplek'], afspreken: ['Afspreekpunt', 'Jullie afspreekpunt'], anders: ['Andere plek', 'Je plek'] };
+  const NAAR = { fiets: 'Naar mijn fiets', auto: 'Naar mijn auto', tent: 'Naar mijn tent', slapen: 'Naar mijn slaapplek', afspreken: 'Naar ons punt', anders: 'Naar mijn plek' };
   A.addIcon('tr-terug', '<path d="M9 5 4 10l5 5M4.500 10H14a5.500 5.500 0 0 1 0 11h-3"/>');
   A.addIcon('tr-fiets', '<circle cx="5.500" cy="16" r="3.700"/><circle cx="18.500" cy="16" r="3.700"/><path d="M5.500 16 9 8.500h6.500l3 7.500M9 8.500l3.500 7.500H5.500M12.500 16l3-7.500M7.500 6.500h3M15.500 8.500 14.800 6H17"/>');
   A.addIcon('tr-auto', '<path d="M3.500 17v-4.500L5.500 7A2 2 0 0 1 7.400 5.500h9.200A2 2 0 0 1 18.500 7l2 5.500V17zM3.500 12.500h17M5.500 17v2M18.500 17v2M7 14.800v.1M17 14.800v.1"/>');
@@ -23,18 +24,16 @@
 
   // ---------- op de kaart ----------
   const laag = A.mapLayer(); let gast = null, richt = null;   // gast: plek die iemand je stuurde
-  const pil = el('button', { type: 'button', id: 'terug-pil', hidden: true, onclick: () => { A.go('meer'); hoofd(); if (plekken.length === 1) detail(plekken[0]); else if (!plekken.length) nieuw(); } }); $('bottom').append(pil);
+  // De tweede grote knop op de kaart: onthouden, of terug naar wat je onthield.
+  const tegel = () => { const p = plekken[0], d = p && ver(p); return el('button', { type: 'button', className: 'start-terug', onclick: () => { if (plekken.length === 1) loop(p, S[p.s][1]); else { hoofd(); if (!p) nieuw(); } } }, ic(p ? 'tr-' + p.s : 'tr-terug'), el('span', { textContent: p ? plekken.length > 1 ? 'Mijn plekken' : NAAR[p.s] : 'Plek onthouden' }), d && plekken.length === 1 && el('b', { textContent: d })); };
   const speld = (s, k = '') => el('span', { className: 'tr-speld' + k }, ic('tr-' + s));
   function kaart() {
-    laag.clear(); const lijst = P.heeft() ? plekken : [];
-    for (const p of lijst) if (richt?.p !== p) laag.marker(p, speld(p.s), { size: 44, anchor: [22, 44], title: S[p.s][1], top: 800, onclick: () => { A.go('meer'); hoofd(); detail(p); } });
+    laag.clear(); for (const p of plekken) if (richt?.p !== p) laag.marker(p, speld(p.s), { size: 44, anchor: [22, 44], title: S[p.s][1], top: 800, onclick: () => { hoofd(); detail(p); } });
     if (gast) laag.marker(gast, speld(gast.s, ' gast'), { size: 44, anchor: [22, 44], title: 'Gedeelde plek', top: 810, onclick: () => ontvang(gast) });
-    pilBij();
+    A.freshStart();
   }
-  function pilBij() {
-    pil.hidden = !P.heeft(); if (pil.hidden) return; const p = plekken[0], d = p && ver(p), staat = p ? p.s + d : '-'; if (pil.staat === staat) return; pil.staat = staat;
-    pil.replaceChildren(ic(p ? 'tr-' + p.s : 'tr-terug'), el('span', { textContent: p ? S[p.s][0] : 'Onthoud plek' }), ...(d ? [el('b', { textContent: d })] : []));
-  }
+  // Loop je, dan loopt de afstand op de knop mee.
+  function pilBij() { const b = document.querySelector('.start-terug b'); if (b && plekken.length === 1) b.textContent = ver(plekken[0]); else if (!b && plekken.length === 1) A.freshStart(); }
   A.on('place', pilBij);
 
   // ---------- de pijl ----------
@@ -43,24 +42,21 @@
   A.on('guide', b => {
     if (b) { if (b.id !== 'terug/' + nu?.id) { nu = null; return; } if (nu.n || nu.f) document.querySelector('#guide .knoppen')?.before(el('div', { className: 'tr-info' }, nu.f && el('img', { src: nu.f, alt: 'Jouw foto van de plek' }), nu.n && el('p', { translate: false, textContent: nu.n }))); return; }
     const p = nu; nu = null; if (!p || !plekken.includes(p) || !A.me || PB.distance(A.me, p) > 30) return;
-    setTimeout(() => { A.go('meer'); hoofd(); A.openPage('Gevonden?', v => v.append(el('div', { className: 'tr-leeg' }, speld(p.s, ' groot'), el('p', { textContent: 'Heb je hem gevonden? Dan kan deze plek weg.' }), btn('Ja, haal weg', 'check', () => { haalWeg(p); A.closePage(); A.toast('Fijn! De plek is weg.'); }, 'hoofd'), btn('Nee, bewaar hem', null, () => A.closePage())))); });
+    setTimeout(() => { hoofd(); A.openPage('Gevonden?', v => v.append(el('div', { className: 'tr-leeg' }, speld(p.s, ' groot'), el('p', { textContent: 'Heb je hem gevonden? Dan kan deze plek weg.' }), btn('Ja, haal weg', 'check', () => { haalWeg(p); A.closePage(); A.toast('Fijn! De plek is weg.'); }, 'hoofd'), btn('Nee, bewaar hem', null, () => A.closePage())))); });
   });
   function haalWeg(p) { const i = plekken.indexOf(p); if (i >= 0) plekken.splice(i, 1); bewaar(); }
 
   // ---------- pagina's ----------
-  const hoofd = () => A.openPage(NAAM, v => {
-    P.kijk(); if (!P.heeft()) return verkoop(v);
-    const box = el('div', { className: 'tr' }); v.append(box);
+  const hoofd = () => A.go('plek');
+  A.addTab(A.tabs.length - 1, 'plek', 'Mijn plek', 'tr-terug', v => {
+    const box = el('div', { className: 'tr' }); v.append(el('h2', { textContent: 'Mijn plek' }), el('p', { className: 'uitleg', textContent: 'Waar staat je fiets, auto of tent?' }), box);
     if (!plekken.length) return box.append(el('div', { className: 'tr-leeg' }, speld('fiets', ' groot'), el('h3', { textContent: 'Waar laat je je fiets?' }), el('p', { textContent: 'Onthoud de plek. Straks wijst de pijl je de weg terug.' }), btn('Onthoud deze plek', 'plus', nieuw, 'hoofd')), stappen());
     box.append(...plekken.map(p => el('article', { className: 'tr-kaart' }, el('button', { type: 'button', className: 'tr-top', onclick: () => detail(p) }, p.f ? el('img', { src: p.f, alt: '' }) : speld(p.s), el('span', { className: 't' }, el('b', { textContent: S[p.s][1] }), el('small', { textContent: wanneer(p.t) }), p.n && el('small', { translate: false, className: 'tr-n', textContent: p.n })), el('span', { className: 'tr-ver', textContent: ver(p) })), btn(NAAM, 'tr-terug', () => loop(p, S[p.s][1]), 'hoofd'))));
-    box.append(plekken.length < MAX ? btn('Nog een plek onthouden', 'plus', nieuw) : el('p', { className: 'sp-klein', textContent: 'Je hebt er 10. Haal er eerst een weg.' }), el('p', { className: 'sp-klein', textContent: 'Je plekken staan alleen op dit toestel. Zet Binloo op je beginscherm, dan blijven ze goed bewaard.' }));
+    box.append(plekken.length >= MAX ? el('p', { className: 'u-klein', textContent: 'Je hebt er 10. Haal er eerst een weg.' }) : ruimte() ? btn('Nog een plek onthouden', 'plus', nieuw) : el('ul', { className: 'lijst pijlen' }, A.action('pl-ster', 'Meer plekken onthouden', 'Met Plus: 10 plekken, foto’s en delen', P.open)), el('p', { className: 'u-klein', textContent: 'Je plekken staan alleen op dit toestel. Zet Pinloo op je beginscherm, dan blijven ze goed bewaard.' }));
   });
-  const stappen = () => el('ol', { className: 'sp-regels' }, ['Zet je fiets neer en tik op Onthoud deze plek.', 'Maak een foto of schrijf erbij waar hij staat.', 'Wil je terug? De pijl wijst de weg, met de meters erbij.'].map(t => el('li', {}, el('span', { textContent: t }))));
-  function verkoop(v) {
-    v.append(el('div', { className: 'tr' }, el('div', { className: 'tr-leeg' }, speld('fiets', ' groot'), el('h3', { textContent: 'Nooit meer je fiets kwijt' }), el('p', { textContent: 'Ook voor je auto, je tent of een plek om af te spreken.' })), stappen(), el('p', { className: 'tr-plus' }, P.label(), ' ', el('span', { textContent: 'Deze functie hoort bij Binloo Plus.' })), btn('Bekijk Binloo Plus', 'pl-ster', P.open, 'hoofd')));
-  }
+  const stappen = () => el('ol', { className: 'u-regels' }, ['Zet je fiets neer en tik op Onthoud deze plek.', 'Schrijf erbij waar hij staat, zoals rek 4.', 'Wil je terug? De pijl wijst de weg, met de meters erbij.'].map(t => el('li', {}, el('span', { textContent: t }))));
   function nieuw() {
-    if (!P.heeft() || plekken.length >= MAX) return;
+    if (!ruimte()) return P.open();
     A.openPage('Onthoud deze plek', v => {
       const stand = el('p', { className: 'uitleg', role: 'status', textContent: 'Wat laat je hier achter?' }), tegels = el('div', { className: 'tr-tegels' }, Object.keys(S).map(s => el('button', { type: 'button', onclick: () => zet(s, stand, tegels) }, ic('tr-' + s), el('span', { textContent: S[s][0] })))); v.append(stand, tegels);
       A.locate().catch(() => {});   // vast zoeken, dan is hij straks preciezer
@@ -90,25 +86,25 @@
   async function zet(s, stand, tegels) {
     const alle = [...tegels.children]; if (alle[0].disabled) return; alle.forEach(b => { b.disabled = true; }); stand.textContent = 'Je plek zoeken. Blijf even staan.';
     let m; try { m = await meet(); } catch (e) { if (stand.isConnected) { stand.textContent = e.message; alle.forEach(b => { b.disabled = false; }); } return; }
-    if (!stand.isConnected || !P.heeft()) return;   // weggegaan, of geen Plus meer: dan bewaren we niets
+    if (!stand.isConnected || !ruimte()) return;   // weggegaan: dan bewaren we niets
     const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), s, t: Date.now(), n: '', f: '' }; zetOp(p, m);
     plekken.unshift(p); if (!bewaar()) { plekken.shift(); kaart(); stand.textContent = 'Bewaren lukt niet op dit toestel.'; alle.forEach(b => { b.disabled = false; }); return; }
     navigator.vibrate?.(60); preciezer(p, m); A.closePage(); detail(p, true);
   }
   function detail(p, net) {
-    if (!plekken.includes(p) || !P.heeft()) return; let weg = false;
+    if (!plekken.includes(p)) return; let weg = false;
     A.openPage(S[p.s][1], v => {
       const box = el('div', { className: 'tr' }); v.append(box);
       const fotoVak = el('div', { className: 'tr-foto' }), notitie = el('textarea', { id: 'tr-notitie', rows: 2, maxLength: 200, placeholder: 'Bijvoorbeeld: rek 4, naast de boom' }); notitie.value = p.n;
       let klok; const schrijf = () => { clearTimeout(klok); if (p.n !== notitie.value.trim()) { p.n = notitie.value.trim(); if (!bewaar()) A.toast('Bewaren lukt niet op dit toestel.'); } }; notitie.addEventListener('input', () => { clearTimeout(klok); klok = setTimeout(schrijf, 400); }); notitie.addEventListener('blur', schrijf);
       const kies = el('input', { type: 'file', accept: 'image/*', className: 'weg', id: 'tr-kies', onchange: async () => { const f = kies.files[0]; kies.value = ''; if (!f) return; const oud = p.f; try { p.f = await verklein(f); if (!bewaar()) throw 0; } catch { p.f = oud; bewaar(); A.toast('Deze foto lukt niet. Probeer een andere.'); } foto(); } });
-      const foto = () => fotoVak.replaceChildren(...(p.f ? [el('img', { src: p.f, alt: 'Jouw foto van de plek' })] : []), kies, el('div', { className: 'rij' }, el('label', { htmlFor: 'tr-kies', className: 'knop', tabIndex: 0, role: 'button', onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); kies.click(); } } }, ic('tr-foto'), el('span', { textContent: p.f ? 'Andere foto' : 'Foto erbij' })), p.f && btn('Foto weg', 'xb-wis', () => { p.f = ''; bewaar(); foto(); })));
+      const foto = () => !P.heeft() && !p.f ? fotoVak.replaceChildren(el('button', { type: 'button', className: 'knop', onclick: P.open }, ic('tr-foto'), el('span', { textContent: 'Foto erbij' }), P.label())) : fotoVak.replaceChildren(...(p.f ? [el('img', { src: p.f, alt: 'Jouw foto van de plek' })] : []), kies, el('div', { className: 'rij' }, el('label', { htmlFor: 'tr-kies', className: 'knop', tabIndex: 0, role: 'button', onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); kies.click(); } } }, ic('tr-foto'), el('span', { textContent: p.f ? 'Andere foto' : 'Foto erbij' })), p.f && btn('Foto weg', 'wis', () => { p.f = ''; bewaar(); foto(); })));
       foto();
-      const acties = el('ul', { className: 'lijst' }, A.inArea(p) && A.action('kaart', 'Zet hem preciezer', 'Schuif de kaart tot het klopt', () => begin(p)), A.action('deel', 'Stuur naar een vriend', 'Wie de link heeft, ziet deze plek', () => A.send(p.s === 'afspreken' ? 'Hier spreken we af:' : 'Dit is de plek:', `${location.origin}${location.pathname}#samen=${p.lat.toFixed(5)},${p.lon.toFixed(5)},${p.s}`)), A.action('xb-wis', 'Weghalen', 'Je kunt dit niet terugdraaien', () => { weg = !weg; vraag.hidden = !weg; if (weg) vraag.scrollIntoView({ block: 'nearest' }); }));
-      const vraag = el('div', { className: 'sp-stop', hidden: true }, el('p', { textContent: 'Deze plek weghalen, met je foto en notitie?' }), btn('Nee, bewaar hem', null, () => { weg = false; vraag.hidden = true; }), btn('Ja, haal weg', 'xb-wis', () => { clearTimeout(klok); haalWeg(p); A.closePage(); }, 'xb-rood'));
+      const acties = el('ul', { className: 'lijst' }, A.action('plek', 'Hier staat hij nu', 'Neem de plek waar jij nu bent', async () => { try { const m = await meet(); zetOp(p, m); p.t = Date.now(); bewaar(); preciezer(p, m); A.toast('De plek is aangepast.'); A.closePage(); detail(p, true); } catch (e) { A.toast(e.message); } }), A.inArea(p) && A.action('kaart', 'Zet hem preciezer', 'Schuif de kaart tot het klopt', () => begin(p)), A.action('deel', 'Stuur naar een vriend', P.heeft() ? 'Wie de link heeft, ziet deze plek' : 'Hoort bij Plus', () => !P.heeft() ? P.open() : A.send(p.s === 'afspreken' ? 'Hier spreken we af:' : 'Dit is de plek:', `${location.origin}${location.pathname}#samen=${p.lat.toFixed(5)},${p.lon.toFixed(5)},${p.s}`)), A.action('wis', 'Weghalen', 'Je kunt dit niet terugdraaien', () => { weg = !weg; vraag.hidden = !weg; if (weg) vraag.scrollIntoView({ block: 'nearest' }); }));
+      const vraag = el('div', { className: 'u-stop', hidden: true }, el('p', { textContent: 'Deze plek weghalen, met je foto en notitie?' }), btn('Nee, bewaar hem', null, () => { weg = false; vraag.hidden = true; }), btn('Ja, haal weg', 'wis', () => { clearTimeout(klok); haalWeg(p); A.closePage(); }, 'knop-rood'));
       const hoe = el('span', {}), toon = () => { hoe.textContent = fijn?.p === p ? 'Blijf even staan. Je plek wordt nog preciezer.' : p.acc == null ? wanneer(p.t) : p.acc > 25 ? `Let op: ongeveer ${p.acc} meter precies. Maak ook een foto.` : `Ongeveer ${p.acc} meter precies`; }; toon(); if (fijn?.p === p) fijn.toon = toon;
       box.append(el('div', { className: 'tr-stand' }, speld(p.s), el('div', { role: 'status' }, el('b', { textContent: net ? 'Onthouden!' : ver(p) || 'Bewaard' }), hoe)),
-        btn(NAAM, 'tr-terug', () => { schrijf(); loop(p, S[p.s][1]); }, 'hoofd'), fotoVak, el('label', { className: 'sp-label', htmlFor: 'tr-notitie', textContent: 'Waar staat hij precies?' }), notitie, acties, vraag);
+        btn(NAAM, 'tr-terug', () => { schrijf(); loop(p, S[p.s][1]); }, 'hoofd'), fotoVak, el('label', { className: 'u-label', htmlFor: 'tr-notitie', textContent: 'Waar staat hij precies?' }), notitie, acties, vraag);
     });
   }
   // Verkleint de foto. Daarmee verdwijnt ook de verborgen informatie, zoals waar en wanneer hij is gemaakt.
@@ -122,12 +118,12 @@
   // ---------- preciezer zetten ----------
   const kruis = el('div', { id: 'terug-richt', hidden: true }, el('span', { className: 'tr-kruis', 'aria-hidden': 'true' }), el('div', { className: 'tr-balk' }, el('p', { textContent: 'Schuif de kaart tot het kruis goed staat.' }), el('div', { className: 'rij' }, btn('Annuleer', null, () => klaar(false)), btn('Hier staat hij', 'check', () => klaar(true), 'hoofd')))); $('stage').append(kruis);
   function begin(p) { if (fijn?.p === p) fijn.stop(); richt = { p }; A.home(); A.go('kaart'); A.map.setView([p.lat, p.lon], 19, { animate: false }); kruis.hidden = false; document.body.classList.add('terug-richt'); kaart(); }
-  function klaar(ja) { const p = richt?.p; richt = null; kruis.hidden = true; document.body.classList.remove('terug-richt'); if (!p) return; if (ja) { const c = A.map.getCenter(); p.lat = +c.lat.toFixed(6); p.lon = +c.lng.toFixed(6); p.acc = null; bewaar(); A.toast('De plek is aangepast.'); } else kaart(); A.go('meer'); hoofd(); detail(p); }
+  function klaar(ja) { const p = richt?.p; richt = null; kruis.hidden = true; document.body.classList.remove('terug-richt'); if (!p) return; if (ja) { const c = A.map.getCenter(); p.lat = +c.lat.toFixed(6); p.lon = +c.lng.toFixed(6); p.acc = null; bewaar(); A.toast('De plek is aangepast.'); } else kaart(); hoofd(); detail(p); }
 
   // ---------- een plek van iemand anders ----------
   function ontvang(p) {
-    gast = p; kaart(); A.go('meer'); A.openPage('Gedeelde plek', v => v.append(el('div', { className: 'tr' }, el('div', { className: 'tr-leeg' }, speld(p.s, ' groot'), el('h3', { textContent: S[p.s][0] }), el('p', { textContent: 'Iemand stuurde je deze plek.' }), btn('Loop erheen', 'tr-terug', () => loop(p, 'Gedeelde plek'), 'hoofd'), btn('Op de kaart', 'kaart', () => { A.go('kaart'); A.map.setView([p.lat, p.lon], 17); }),
-      P.heeft() && plekken.length < MAX && btn('Bewaar deze plek', 'plus', () => { const q = { ...p, id: Date.now().toString(36) + 'gast', acc: null, t: Date.now(), n: '', f: '' }; plekken.unshift(q); gast = null; bewaar(); A.go('meer'); hoofd(); detail(q); })))));
+    gast = p; kaart(); hoofd(); A.openPage('Gedeelde plek', v => v.append(el('div', { className: 'tr' }, el('div', { className: 'tr-leeg' }, speld(p.s, ' groot'), el('h3', { textContent: S[p.s][0] }), el('p', { textContent: 'Iemand stuurde je deze plek.' }), btn('Loop erheen', 'tr-terug', () => loop(p, 'Gedeelde plek'), 'hoofd'), btn('Op de kaart', 'kaart', () => { A.go('kaart'); A.map.setView([p.lat, p.lon], 17); }),
+      ruimte() && btn('Bewaar deze plek', 'plus', () => { const q = { ...p, id: Date.now().toString(36) + 'gast', acc: null, t: Date.now(), n: '', f: '' }; plekken.unshift(q); gast = null; bewaar(); hoofd(); detail(q); })))));
   }
   function uitLink() {
     const m = /^#samen=(\d{2}\.\d{1,6}),(\d\.\d{1,6}),([a-z]+)$/.exec(location.hash); if (!m) return; history.replaceState(null, '', location.pathname + location.search);
@@ -135,9 +131,8 @@
   }
   addEventListener('hashchange', uitLink); Promise.resolve(A.ready).catch(() => {}).then(() => setTimeout(uitLink));
 
-  // ---------- Meer ----------
-  A.addMore(15.4, () => el('button', { type: 'button', className: 'tr-held', onclick: hoofd }, speld(P.heeft() && plekken[0]?.s || 'fiets'), el('span', { className: 't' }, el('b', {}, el('span', { textContent: NAAM }), ' ', P.label()), el('small', { textContent: P.heeft() && plekken.length ? plekken.length === 1 ? 'Je hebt 1 plek bewaard' : `Je hebt ${plekken.length} plekken bewaard` : 'Vind je fiets, auto of tent terug' }))));
-  P.erbij({ icoon: 'tr-terug', titel: NAAM, uitleg: 'Vind je fiets, auto of tent terug', open: hoofd });
-  addEventListener('binloo-plus', () => { kaart(); if (!P.heeft()) { if (richt) klaar(false); if (document.querySelector('.view .tr:not(:has(.tr-plus))') && !gast) hoofd(); } }); addEventListener('binloo-account', () => setTimeout(kaart)); kaart();
-  window.PBTerug = { open: hoofd };
+  // ---------- aansluiten ----------
+  P.erbij({ icoon: 'tr-terug', titel: '10 plekken onthouden', uitleg: 'Je fiets, auto, tent en meer', open: hoofd }); P.erbij({ icoon: 'tr-foto', titel: 'Foto bij je plek', uitleg: 'Zie precies waar hij staat', open: hoofd }); P.erbij({ icoon: 'deel', titel: 'Stuur je plek naar een vriend', uitleg: 'Die loopt er dan zo naartoe', open: hoofd });
+  addEventListener('binloo-plus', () => { if (A.tab === 'plek' && !A.depth) A.render(); }); A.addStart(10, tegel); kaart();
+  window.PBTerug = { open: hoofd, nieuw() { hoofd(); nieuw(); } };
 })();

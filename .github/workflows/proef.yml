@@ -1,0 +1,38 @@
+name: Proef
+on:
+  push:
+    branches: [pinloo-data]
+permissions: {}
+jobs:
+  proef:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/test-data.mjs
+      - run: node scripts/proef-bronnen.mjs
+        continue-on-error: true
+      - run: bash scripts/osm.sh
+      - run: node scripts/haal.mjs
+      - run: |
+          python3 - <<'P'
+          import json,glob
+          rows=[r for f in glob.glob('data/v/*.json') for r in json.load(open(f))['p']]
+          import collections
+          k=[r for r in rows if r[4].get('k')]
+          print('KANS', len(k), collections.Counter(r[4].get('n','')[:18] for r in k).most_common(60))
+          print('TIJDEN', collections.Counter(r[4].get('h','') for r in rows if 'wc' in r[2]).most_common(30))
+          for r in rows[::900]: print(r)
+          P
+      - uses: actions/upload-artifact@v4
+        with:
+          name: data
+          path: data
+          retention-days: 1

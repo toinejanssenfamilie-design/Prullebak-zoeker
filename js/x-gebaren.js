@@ -4,7 +4,6 @@
   const A = window.PBApp; if (!A) return;
   const $ = id => document.getElementById(id), { el } = A;
   const stage = $('stage'), bottom = $('bottom'), card = $('card'), view = $('view'), guide = $('guide');
-  let plekKaart = el('div');   // het kaartje van een toilet; x-plekken.js maakt het straks
   const rustig = { get matches() { return PBKaart.rustig(); } };   // telefoon of eigen instelling
   const kaartje = () => card.querySelector('.kaartje');
   const melding = () => { const k = kaartje(); return k && A.chosen && !k.querySelector('.meet') ? k : null; };   // het scherm "Wat klopt er niet?"
@@ -69,26 +68,9 @@
     const h = meetZwevers();
     zwevers.forEach((z, i) => { z.style.transform = ''; if (h[i] != null && hoogtes[i] != null && (h[i] !== hoogtes[i] || l.y)) veer(z, 'y', hoogtes[i] + l.y - h[i], 0, l.y ? l.v : 0); });
   }
-  // Het kaartje van een toilet beweegt net zo. Vorige en Volgende zitten daar in x-plekken.js; wij kijken welke knop het was.
-  let plekRicht = 0, plekKlok, plekWas = null;
-  const plekTik = e => { const b = e.target.closest('[data-blader]'); if (!b) return; plekRicht = +b.dataset.blader; clearTimeout(plekKlok); plekKlok = setTimeout(() => { plekRicht = 0; }, 2500); };
-  function plekVeranderd(weg) {
-    const oud = weg.find(n => n.matches('.kaartje')), k = plekKaart.querySelector('.kaartje'), l = loslaten || { x: 0, y: 0, v: 0 }, id = k && window.PBPlekken?.gekozen?.id, zelfde = k && id === plekWas;
-    if (A.tab === 'kaart' && guide.hidden && !zelfde) {
-      const blader = plekRicht && k && oud;
-      if (oud && (!k || blader)) {
-        oud.classList.add('x-weg'); oud.classList.remove('x-sleep'); oud.style.bottom = Math.max(12, bottom.clientHeight - plekKaart.offsetTop - plekKaart.offsetHeight) + 'px'; bottom.append(oud);
-        if (blader) spook(oud, 'x', l.x, -plekRicht * (innerWidth + 20), l.v); else spook(oud, 'y', l.y, oud.offsetHeight + 40, l.v);
-      }
-      if (blader) veer(k, 'x', plekRicht * (innerWidth + 20) + l.x, 0, l.v); else if (k) veer(k, 'y', oud ? 26 : k.offsetHeight, 0);
-      volgZwevers(l);
-    }
-    hoogtes = meetZwevers(); plekWas = id || null; loslaten = null; if (k) plekRicht = 0;
-  }
-
   // ---------- schermen bewegen ----------
   const doek = el('div', { className: 'x-doek', 'aria-hidden': 'true' }); stage.append(doek);
-  const rol = {}, volg = ['kaart', 'dichtbij', 'hulp', 'meer'];
+  const rol = {}, volg = { indexOf: t => A.tabs.indexOf(t), includes: t => A.tabs.includes(t) };
   const plek = () => ({ tab: A.tab, titel: pagina()?.textContent || '', dicht: view.hidden });
   let hier = plek();
   view.addEventListener('scroll', () => { if (!view.hidden) rol[hier.tab + '|' + hier.titel] = view.scrollTop; }, { passive: true });
@@ -151,8 +133,7 @@
     s.n = n; s.doel.style.transform = schuif(s.as, n);
     if (s.soort !== 'blad' && s.as === 'y') zwevers.forEach(z => { z.style.transform = schuif('y', n); });
   }
-  const plekKnop = stap => plekKaart.querySelector(`[data-blader="${stap}"]`);
-  const kan = (s, stap) => s.soort === 'plek' ? !!plekKnop(stap) && !plekKnop(stap).disabled : !melding() && !!rij[rij.indexOf(A.chosen) + stap];
+  const kan = (s, stap) => !melding() && !!rij[rij.indexOf(A.chosen) + stap];
   function los() {
     const s = sleep; if (!s) return null; sleep = null;
     s.op.removeEventListener('touchmove', beweeg); s.op.removeEventListener('touchend', eind); s.op.removeEventListener('touchcancel', stop);
@@ -169,8 +150,7 @@
     if (door) {
       loslaten = { x: s.as === 'x' ? s.n : 0, y: s.as === 'y' ? s.n : 0, v };
       if (s.soort === 'blad') return A.closePage();
-      if (s.soort === 'plek') { if (s.as === 'y' && s.n > 0) return plek_()?.click(); if (s.as === 'x' && kan(s, -kant)) { s.doel.style.transform = ''; return plekKnop(-kant).click(); } }
-      else if (s.as === 'y' && s.n > 0) return melding() ? sluitMelding() : A.home();
+      if (s.as === 'y' && s.n > 0) return melding() ? sluitMelding() : A.home();
       else if (s.as === 'x' && !melding() && ga(-kant)) return;
       loslaten = null;
     }
@@ -187,12 +167,9 @@
   // Elke open laag heeft een eigen stap in de geschiedenis. Terug sluit steeds de bovenste laag.
   let pos = 0, klaar = false, wacht = 0, straks = 0, merk = 0, vandaan = '', vorigeTab = A.tab;
   const sluitMelding = () => card.querySelector('.kop .rond')?.click();
-  const plek_ = () => document.body.classList.contains('plek-gekozen') && [...document.querySelectorAll('#plek-kaart .kop .rond')].pop();   // de laatste ronde knop is Sluiten
-  A.on('naast', () => { if (document.querySelector('#plek-kaart .meet')) plek_()?.click(); });   // tik naast het toilet: kaartje dicht
   function lagen() {
     const l = [];
     if (A.chosen) { if (vandaan) l.push('lijst'); l.push('bak'); if (melding()) l.push('melding'); }
-    if (plek_()) l.push('plek');
     if (A.tab !== 'kaart') l.push('tab');
     if (pagina()) for (let i = Math.max(1, A.depth || 0); i; i--) l.push('pagina');   // elke pagina op een pagina is een eigen stap
     if (!guide.hidden) l.push('wijzer');
@@ -204,14 +181,13 @@
     else if (laag === 'pagina') A.closePage();
     else if (laag === 'tab') A.go('kaart');
     else if (laag === 'melding') sluitMelding();
-    else if (laag === 'plek') plek_().click();
     else if (laag === 'bak') { A.home(); vandaan = ''; if (terugNaar) A.go(terugNaar); }
   }
   const adresHash = () => { try { return decodeURIComponent(location.hash); } catch { return location.hash; } };   // een kapotte link mag niets stoppen
   const zet = (nieuw, url) => { try { history[nieuw ? 'pushState' : 'replaceState']({ pbg: pos }, '', url || location.href); return true; } catch { return false; } };   // Safari staat maar 100 keer per halve minuut toe
   function adres() {
-    const wil = A.chosen ? '#bak=' + A.chosen.id : '', is = adresHash();
-    if (is !== wil && (!is || is.startsWith('#bak=') || is.startsWith('#plek=') && !plek_())) zet(false, location.pathname + location.search + wil);
+    const wil = A.chosen ? '#plek=' + A.chosen.id : '', is = adresHash();
+    if (is !== wil && (!is || is.startsWith('#plek='))) zet(false, location.pathname + location.search + wil);
   }
   function bijwerken() {
     if (A.tab !== 'kaart' || !A.chosen) vandaan = '';
@@ -240,8 +216,8 @@
     }
     bijwerken();
   });
-  // De juiste bak staat al open: dan niet opnieuw openen.
-  addEventListener('hashchange', e => { if (A.chosen && adresHash() === '#bak=' + A.chosen.id) e.stopImmediatePropagation(); }, true);
+  // De juiste plek staat al open: dan niet opnieuw openen.
+  addEventListener('hashchange', e => { if (A.chosen && adresHash() === '#plek=' + A.chosen.id) e.stopImmediatePropagation(); }, true);
 
   // ---------- alles volgen ----------
   const weggehaald = (l, doel) => l.filter(m => m.target === doel).flatMap(m => [...m.removedNodes]).filter(n => n.nodeType === 1 && !n.isConnected);
@@ -249,15 +225,10 @@
     const raakt = d => l.some(m => m.target === d);
     if (raakt(view)) schermVeranderd(weggehaald(l, view));
     if (raakt(card)) kaartVeranderd(weggehaald(l, card));
-    if (raakt(plekKaart)) plekVeranderd(weggehaald(l, plekKaart));
     if (raakt(guide) && !guide.hidden) veer(guide, 'y', guide.clientHeight, 0, 0, .96);
     bijwerken();
   });
   kijker.observe(card, { childList: true });
-  addEventListener('DOMContentLoaded', () => {
-    plekKaart = $('plek-kaart') || plekKaart; plekKaart.addEventListener('click', plekTik, true); kijker.observe(plekKaart, { childList: true });
-    plekKaart.addEventListener('touchstart', e => { const k = plekKaart.querySelector('.kaartje'); if (k) begin(e, 'plek', k); }, { passive: true });
-  });
   kijker.observe(view, { childList: true, attributes: true, attributeFilter: ['hidden'] });
   new MutationObserver(bijwerken).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   kijker.observe(guide, { attributes: true, attributeFilter: ['hidden'] });

@@ -1,74 +1,79 @@
-/* Binloo: kleuren, letters en maten. Alles in de app gebruikt deze namen.
+/* Pinloo: kleuren, letters en maten. Alles in de app gebruikt deze namen.
    Thema volgt het toestel. Forceren kan met <html data-theme="light|dark">.
-   Afspraken: rustige achtergrond, wit blad erop, groen is iets doen, geel is alleen toevoegen en beloning.
-   Gekozen = lichtgroen vlak (chip) of wit vakje (keuzerij). Ruimte in stappen van 4, 8, 16 en 24. */
+   Afspraken: rustige achtergrond, wit blad erop. Paars = toiletten en alles wat je kunt doen. Oranje = jouw eigen plek en Plus, verder nergens.
+   Gekozen = lichtpaars vlak (chip) of wit vakje (keuzerij). Ruimte in stappen van 4, 8, 16 en 24. */
 :root {
   color-scheme: light;
   /* basis */
-  --groen: #0b5c43;  --op-groen: #ffffff;   /* merkkleur, wijzer en rondjes met een aantal */
-  --paneel: #ffffff; --vlak: #ecefed;       /* blad; rustig vlak erin */
-  --grond: #f2f4f3;                         /* achtergrond van elk scherm */
-  --inkt: #111a16;   --grijs: #55625c;      /* tekst; bijtekst */
-  --lijn: #e0e5e2;   --rand: #7b8781;       /* scheiding; rand van invoer */
-  --actie: #0b5c43;  --op-actie: #ffffff;   /* hoofdknop, ook tekst op een blad */
-  --licht: #e3f1ea;  --op-licht: #0a5a40;   /* gewone knop en alles wat gekozen is */
-  --groen-aan: #0a7a50; --duim: #ffffff;    /* schakelaar aan; gekozen vakje in een keuzerij */
-  --link: #0a63a8;   --focus: #0a63a8;
+  --merk: #4033c7;   --op-merk: #ffffff;    /* merkkleur, wijzer en rondjes met een aantal */
+  --paneel: #ffffff; --vlak: #eeedf6;       /* blad; rustig vlak erin */
+  --grond: #f5f4fa;                         /* achtergrond van elk scherm */
+  --inkt: #17152b;   --grijs: #5b586f;      /* tekst; bijtekst */
+  --lijn: #e5e3ef;   --rand: #7f7c96;       /* scheiding; rand van invoer */
+  --actie: #4033c7;  --op-actie: #ffffff;   /* hoofdknop, ook tekst op een blad */
+  --licht: #eae8fd;  --op-licht: #372bb0;   /* gewone knop en alles wat gekozen is */
+  --aan: #4033c7;    --duim: #ffffff;       /* schakelaar aan; gekozen vakje in een keuzerij */
+  --link: #372bb0;   --focus: #1769e0;
   --rood: #b3261e;   --op-rood: #ffffff;
-  --rood-vlak: #fdebe9; --wacht-vlak: #fff6d6;
-  --geel: #ffd23f;   --op-geel: #1d1a05;    /* toevoegen en beloning, verder nergens */
-  --ik: #1769e0;                            /* eigen plek */
-  --schaduw: 0 2px 8px #0000001f;
-  --rust: 0 0 0 .5px #00000012, 0 1px 2px #0000000a;    /* blad op een scherm */
-  --zacht: 0 0 0 .5px #0000001a, 0 2px 10px #00000021;  /* los boven de kaart */
+  --rood-vlak: #fdebe9; --wacht-vlak: #fff0e6;
+  --warm: #ff7a3d;   --op-warm: #2b1000;    /* jouw eigen plek en Plus */
+  --warm-vlak: #ffe9de;
+  --ster: #c85a00;
+  --ik: #1769e0;                            /* eigen stip op de kaart */
+  --schaduw: 0 2px 8px #17152b1f;
+  --rust: 0 0 0 .5px #17152b14, 0 1px 3px #17152b0d;    /* blad op een scherm */
+  --zacht: 0 0 0 .5px #17152b14, 0 4px 16px #17152b26;  /* los boven de kaart */
   /* voorbeeldkaart; echte OSM-tegels gebruiken --kaart-filter */
-  --kaart: #e6ebe4; --kaart-weg: #ffffff; --kaart-blok: #d8dfd8; --kaart-water: #a9cfe0; --kaart-park: #bddcb4;
-  --kaart-filter: saturate(.45) brightness(.98);
-  /* soorten: gelijk in licht en donker, want elke speld heeft een eigen witte en donkere rand */
-  --straat: #0a7a50; --container: #3b4650; --glas: #f5b800; --papier: #1b63b8; --plastic: #c24405; --onbekend: #6f5a8a;
-  --op-glas: #14261f; --glas-pending: #7a5600;  /* geel is te licht voor wit: donker symbool */
+  --kaart: #eeedf2; --kaart-weg: #ffffff; --kaart-blok: #e1dfe9; --kaart-water: #a9d3ee; --kaart-park: #cfe5c4;
+  --kaart-filter: saturate(.5) brightness(1);
+  /* soorten: gelijk in licht en donker, want elke speld heeft een eigen witte rand */
+  --wc: #4033c7; --water: #0a7f96;
   /* maten */
-  --speld: 48px;                            /* kaarticoon; het gekleurde vlak is dan 36px */
+  --speld: 48px;
   --tik: 44px; --knop: 50px; --hoofdknop: 54px;
-  --r-klein: 8px; --r-knop: 12px; --r: 16px; --r-blad: 24px; --r-chip: 999px;
+  --r-klein: 8px; --r-knop: 14px; --r: 18px; --r-blad: 28px; --r-chip: 999px;
   /* letters: in rem, zodat ze meegroeien met de instelling van het toestel en van de app. 1rem = 17px */
-  --letter: -apple-system, system-ui, sans-serif; --kopletter: var(--letter);
+  --letter: -apple-system, system-ui, sans-serif; --kopletter: ui-rounded, "SF Pro Rounded", var(--letter);
   --t1: .765rem; --t2: .882rem; --t3: 1rem; --t4: 1.176rem; --t5: 1.294rem; --t6: 1.647rem; --t7: 2rem;
 }
 /* donker staat er twee keer: volgens het toestel, en gekozen in de app. Houd ze gelijk. */
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
   color-scheme: dark;
-  --groen: #0f553f;  --op-groen: #ffffff;
-  --paneel: #1b2421; --vlak: #28332f; --grond: #0c1210;
-  --inkt: #f1f5f3;   --grijs: #a3b0aa;
-  --lijn: #303c37;   --rand: #6f7d77;
-  --actie: #4ccb98;  --op-actie: #04231a;
-  --licht: #17382b;  --op-licht: #8fe3bd;
-  --groen-aan: #1f9166; --duim: #55665f;
-  --link: #8cc2ff;   --focus: #8cc2ff;
+  --merk: #3b2fbd;   --op-merk: #ffffff;
+  --paneel: #1e1c2c; --vlak: #2c2a3d; --grond: #110f1b;
+  --inkt: #f4f3fb;   --grijs: #aaa7bf;
+  --lijn: #35324a;   --rand: #78759a;
+  --actie: #aaa1ff;  --op-actie: #150e4d;
+  --licht: #2f2a63;  --op-licht: #cdc8ff;
+  --aan: #6d60f0;    --duim: #5a5680;
+  --link: #b8b1ff;   --focus: #8cc2ff;
   --rood: #ffaea6;   --op-rood: #3b0a06;
-  --rood-vlak: #472420; --wacht-vlak: #3a3416;
-  --ik: #1769e0;
+  --rood-vlak: #472420; --wacht-vlak: #40291c;
+  --warm: #ff8a52;   --op-warm: #2b1000; --warm-vlak: #46291b;
+  --ster: #ffa56e;
+  --ik: #3f8cff;
   --schaduw: 0 2px 8px #00000080;
-  --rust: none; --zacht: 0 0 0 .5px #ffffff33, 0 4px 16px #00000080;
-  --kaart: #22312c; --kaart-weg: #4a5d55; --kaart-blok: #2c3d37; --kaart-water: #1d4a60; --kaart-park: #28513a;
+  --rust: none; --zacht: 0 0 0 .5px #ffffff2b, 0 4px 18px #00000090;
+  --kaart: #1f1d2b; --kaart-weg: #46435c; --kaart-blok: #2a283a; --kaart-water: #1b3f5e; --kaart-park: #24402f;
   --kaart-filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.82) saturate(.7);
 } }
 :root[data-theme=dark] {
   color-scheme: dark;
-  --groen: #0f553f;  --op-groen: #ffffff;
-  --paneel: #1b2421; --vlak: #28332f; --grond: #0c1210;
-  --inkt: #f1f5f3;   --grijs: #a3b0aa;
-  --lijn: #303c37;   --rand: #6f7d77;
-  --actie: #4ccb98;  --op-actie: #04231a;
-  --licht: #17382b;  --op-licht: #8fe3bd;
-  --groen-aan: #1f9166; --duim: #55665f;
-  --link: #8cc2ff;   --focus: #8cc2ff;
+  --merk: #3b2fbd;   --op-merk: #ffffff;
+  --paneel: #1e1c2c; --vlak: #2c2a3d; --grond: #110f1b;
+  --inkt: #f4f3fb;   --grijs: #aaa7bf;
+  --lijn: #35324a;   --rand: #78759a;
+  --actie: #aaa1ff;  --op-actie: #150e4d;
+  --licht: #2f2a63;  --op-licht: #cdc8ff;
+  --aan: #6d60f0;    --duim: #5a5680;
+  --link: #b8b1ff;   --focus: #8cc2ff;
   --rood: #ffaea6;   --op-rood: #3b0a06;
-  --rood-vlak: #472420; --wacht-vlak: #3a3416;
-  --ik: #1769e0;
+  --rood-vlak: #472420; --wacht-vlak: #40291c;
+  --warm: #ff8a52;   --op-warm: #2b1000; --warm-vlak: #46291b;
+  --ster: #ffa56e;
+  --ik: #3f8cff;
   --schaduw: 0 2px 8px #00000080;
-  --rust: none; --zacht: 0 0 0 .5px #ffffff33, 0 4px 16px #00000080;
-  --kaart: #22312c; --kaart-weg: #4a5d55; --kaart-blok: #2c3d37; --kaart-water: #1d4a60; --kaart-park: #28513a;
+  --rust: none; --zacht: 0 0 0 .5px #ffffff2b, 0 4px 18px #00000090;
+  --kaart: #1f1d2b; --kaart-weg: #46435c; --kaart-blok: #2a283a; --kaart-water: #1b3f5e; --kaart-park: #24402f;
   --kaart-filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.82) saturate(.7);
 }

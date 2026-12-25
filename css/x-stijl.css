@@ -1,7 +1,7 @@
-/* Uiterlijk van Binloo. Laden na style.css. Kleuren en maten staan in tokens.css.
+/* Uiterlijk van Pinloo. Laden na style.css. Kleuren en maten staan in tokens.css.
    1. Rustige achtergrond, grote titel, witte bladen. Geen gekleurde kopblokken.
    2. Knoppen zijn plat. Een schaduw betekent: dit zweeft boven de kaart.
-   3. Gekozen is lichtgroen (chip) of een los vakje (keuzerij). Geel is alleen toevoegen en beloning. */
+   3. Gekozen is lichtpaars (chip) of een los vakje (keuzerij). Oranje is alleen jouw eigen plek en Plus. */
 
 /* letters: 400 gewoon, 600 namen en knoppen, 700 titels en getallen */
 h2,h3,.knop,.chip,.keuze button,#tabs button,.meet b,.item b,.item .m,.cijfers b,#guide .ver,#guide .boven{font-family:var(--kopletter)}
@@ -75,26 +75,26 @@ h3+.leegvak{padding:16px}h3+.leegvak::before{content:none}
 .cijfers b{font-size:var(--t6);font-weight:700}.cijfers span{font-size:var(--t2);color:var(--grijs)}
 
 /* wijzer */
-#guide{background:var(--groen)}
+#guide{background:var(--merk)}
 #guide .boven{font-size:var(--t4);font-weight:600}
 #guide .ver{font-weight:700}
 #guide .rond{background:#ffffff24;color:#fff}
-#guide :focus-visible{outline-color:#ffd23f}
+#guide :focus-visible{outline-color:#ff7a3d}
 #guide .pijl{position:relative;background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff2e}
 #guide .pijl::before{content:"";position:absolute;inset:11px;border-radius:50%;background:repeating-conic-gradient(from -.5deg,#ffffff70 0 1deg,#0000 1deg 15deg);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 8px),#000 calc(100% - 7px));mask:radial-gradient(closest-side,#0000 calc(100% - 8px),#000 calc(100% - 7px))}
 #guide .pijl svg{position:relative;width:56%;height:56%}
-#guide.er .pijl{background:var(--geel);color:var(--op-geel);box-shadow:0 0 0 10px #ffd23f2e}#guide.er .pijl::before{content:none}
+#guide.er .pijl{background:var(--warm);color:var(--op-warm);box-shadow:0 0 0 10px #ff7a3d2e}#guide.er .pijl::before{content:none}
 #guide .knop,#guide .knop.hoofd{box-shadow:none}
-#toast{padding:12px 16px;border-radius:14px;border-color:#ffffff1f;background:#111a16;font-size:var(--t2);font-weight:600;line-height:1.35}
+#toast{padding:12px 16px;border-radius:14px;border-color:#ffffff1f;background:#17152b;font-size:var(--t2);font-weight:600;line-height:1.35}
 
 @media(max-width:340px){.kaartje>.kop h2{font-size:var(--t4)}.kaartje>.kop img{width:40px;height:40px}.kaartje>.kop{gap:8px}.view>h2:first-child{font-size:var(--t6)}}
 @media(max-height:620px){.kaartje{padding:12px}.meet{margin:8px 0}.meet b{font-size:var(--t6)}}
 @media(max-height:460px) and (orientation:landscape){#tabs button{gap:8px}#tabs .i{width:24px;padding:0;height:24px}#guide .pijl::before{inset:6px}}
-@media(forced-colors:active){.chip[aria-pressed=true],.keuze [aria-pressed=true],.plek-keuze [aria-pressed=true],#tabs [aria-current] .i{outline:3px solid Highlight}.knop,.chip,.rond,.keuze,.schakel,.kaartje,.lijst,.leegvak,#search,.veld,#tabs,#locate,#bak-erbij{border:1px solid ButtonText}}
+@media(forced-colors:active){.chip[aria-pressed=true],.keuze [aria-pressed=true],.plek-keuze [aria-pressed=true],#tabs [aria-current] .i{outline:3px solid Highlight}.knop,.chip,.rond,.keuze,.schakel,.kaartje,.lijst,.leegvak,#search,.veld,#tabs,#locate,#toilet-erbij{border:1px solid ButtonText}}
 
 /* ---------- Meer en Instellingen ---------- */
 .groepkop{margin-block:24px 8px;font-size:var(--t4)}
-.view>.xb-held{margin-top:16px}.view>.xb-held+.lijst{margin-top:16px}
+.view>.held{margin-top:16px}.view>.held+.lijst{margin-top:16px}
 .pijlen .item::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border:solid var(--grijs);border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.7}
 .plek-keuze.vijf{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-block:0;padding:8px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust)}
 .plek-keuze.vijf:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -103,5 +103,5 @@ h3+.leegvak{padding:16px}h3+.leegvak::before{content:none}
 .plek-keuze.vijf button{flex-direction:column;justify-content:flex-start;gap:6px;min-height:80px;padding:8px 2px;border:0;border-radius:var(--r-knop);background:none;box-shadow:none;font-size:var(--t1);line-height:1.2;text-align:center}.plek-keuze.vijf img{width:36px;height:36px}
 .plek-keuze.vijf button:active{background:var(--vlak)}.plek-keuze.vijf [aria-pressed=true]{background:var(--licht)}
 .meer-voet{margin-top:16px;font-size:var(--t2)}
-[data-contrast=hoog] .xb-held{outline:2px solid var(--inkt)}
+[data-contrast=hoog] .held{outline:2px solid var(--inkt)}
 .qr{display:grid;justify-items:center;gap:14px;margin:8px 0 18px;text-align:center}.qr img{width:min(240px,70vw);height:auto;border-radius:18px;background:#fff;padding:6px;box-shadow:var(--zacht)}

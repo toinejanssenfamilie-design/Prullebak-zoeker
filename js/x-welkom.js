@@ -16,12 +16,12 @@
   const chrome = android && /Chrome\//.test(ua) && !/SamsungBrowser|EdgA|OPR\/|Firefox|DuckDuckGo/.test(ua);
   const echt = ios ? 'Safari' : android ? 'Chrome' : 'je browser';
 
-  // Een gedeelde bak of een gedeeld toilet gaat voor de uitleg.
-  // app.js haalt #bak= even weg tijdens het laden. Daarom ook kijken zodra de bakken er zijn.
-  const isBak = u => /#(bak|plek)(=|%3D)/i.test(u || '');
+  // Een gedeeld toilet, een gedeelde plek of een groep gaat voor de uitleg.
+  // app.js haalt de link even weg tijdens het laden. Daarom ook kijken zodra de lijst er is.
+  const isLink = u => /#(plek|samen|groep)(=|%3D)/i.test(u || '');
   let gedeeld = false;
-  try { gedeeld = isBak(location.hash) || isBak(performance.getEntriesByType('navigation')[0]?.name); } catch { /* onbekend */ }
-  addEventListener('hashchange', () => { if (isBak(location.hash)) { gedeeld = true; tipWeg(); } });
+  try { gedeeld = isLink(location.hash) || isLink(performance.getEntriesByType('navigation')[0]?.name); } catch { /* onbekend */ }
+  addEventListener('hashchange', () => { if (isLink(location.hash)) { gedeeld = true; tipWeg(); } });
 
   // ---------- installeren ----------
   let vraag = null;   // Android: hiermee kan een knop meteen installeren
@@ -61,7 +61,7 @@
     v.replaceChildren(el('ol', { className: 'w-stappen' }, s.stap.map(([i, t, u]) => el('li', {}, el('span', { className: 'w-bol' }, ic(i)), el('span', {}, el('b', { textContent: t }), u && el('small', { textContent: u }))))));
     if (s.noot) v.append(noot);
     if (binnen) v.append(btn('Kopieer de link', 'deel', async () => {
-      const u = location.origin + location.pathname + (isBak(location.hash) ? location.hash : '');
+      const u = location.origin + location.pathname + (isLink(location.hash) ? location.hash : '');
       try { await Promise.race([navigator.clipboard.writeText(u), new Promise((_, nee) => setTimeout(nee, 1500))]); noot.textContent = `Gekopieerd. Open ${echt} en plak de link in de adresbalk.`; } catch { noot.textContent = 'Kopiëren lukt hier niet. Gebruik de puntjes van de app.'; }
     }));
   }
@@ -72,12 +72,16 @@
     return el('div', { className: 'w-beeld ' + naam, 'aria-hidden': 'true' }, document.importNode(s, true));
   };
   const STRATEN = '<g class="w-blok"><rect x="-90" y="-190" width="262" height="132" rx="10"/><rect x="190" y="-190" width="220" height="132" rx="10"/><rect x="-90" y="282" width="152" height="120" rx="10"/><rect x="80" y="282" width="330" height="120" rx="10"/><rect x="-90" y="-40" width="152" height="102" rx="10"/><rect x="80" y="-40" width="92" height="102" rx="10"/><rect x="190" y="-40" width="220" height="102" rx="10"/><rect x="-90" y="80" width="152" height="76" rx="10"/><rect x="190" y="80" width="78" height="76" rx="10"/><rect x="286" y="80" width="140" height="76" rx="10"/><rect x="-90" y="174" width="262" height="90" rx="10"/><rect x="190" y="174" width="220" height="90" rx="10"/></g><rect class="w-park" x="80" y="80" width="92" height="76" rx="10"/><g class="w-boom"><circle cx="104" cy="106" r="11"/><circle cx="146" cy="128" r="13"/><circle cx="136" cy="98" r="8"/></g>';
-  const beeldWat = () => { const b = teken('w-wat', STRATEN + '<path class="w-pad" d="M71 165H181V71H262"/><circle class="w-gloed" cx="71" cy="165" r="22"/><circle class="w-stip" cx="71" cy="165" r="10"/>'); b.append(el('img', { className: 'w-bak', src: 'icons/straat.svg', alt: '' })); return b; };
-  // Het beginscherm: eigen tekening van een kaart, met een prullenbak en een toilet dichtbij.
-  const speld = (x, y, k, naam, vorm) => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse class="w-schim" cy="2" rx="15" ry="4.500"/><g class="w-speld ${naam}"><path d="M-17-56h34a13 13 0 0 1 13 13v24a13 13 0 0 1-13 13H8L0 2-8-6h-9a13 13 0 0 1-13-13v-24a13 13 0 0 1 13-13z"/><g transform="${vorm}</g></g></g>`;
+  const beeldWat = () => teken('w-wat', STRATEN + '<path class="w-pad" d="M71 165H181V71H262"/><circle class="w-gloed" cx="71" cy="165" r="22"/><circle class="w-stip" cx="71" cy="165" r="10"/>' + speld(262, 66, 1.1, 'w-paars', WC));
+  // Het beginscherm: eigen tekening van een kaart, met een fiets, een toilet en twee vrienden.
+  const SPELD = 'M0 0C-6.500-8.100-17.200-15.700-17.200-26.500a17.200 17.200 0 0 1 34.400 0C17.200-15.700 6.500-8.100 0 0z';
+  const WC = 'translate(-11.500 -38.100) scale(.960)"><path d="M4 0h6.500v10.500H4zM4 12h17c0 4.300-2.700 7-6 8v4H7v-4.500C5 18 4 15.500 4 12z"/>', FIETS = 'translate(-12 -38.500)"><g fill="none" stroke="#2b1000" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.500" cy="16" r="3.700"/><circle cx="18.500" cy="16" r="3.700"/><path d="M5.500 16 9 8.500h6.500l3 7.500M9 8.500l3.500 7.500H5.500M12.500 16l3-7.500M7.500 6.500h3M15.500 8.500 14.800 6H17"/></g>';
+  const speld = (x, y, k, naam, vorm) => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse class="w-schim" cy="1" rx="11" ry="3.400"/><g class="w-speld ${naam}"><path d="${SPELD}"/><g transform="${vorm}</g></g></g>`;
+  const vriend = (x, y, letter, kleur) => `<g class="w-vriend" transform="translate(${x} ${y})"><circle r="21" fill="${kleur}" stroke="#fff" stroke-width="4"/><text y="6.500" text-anchor="middle" fill="#fff" font-size="18" font-weight="700" font-family="ui-rounded,-apple-system,system-ui,sans-serif">${letter}</text></g>`;
   const beeldStart = () => teken('w-start-beeld', `<g transform="rotate(-11 200 200)"><path class="w-gracht" d="M-120 34C40 6 96 74 214 48S420-20 560 6"/><g class="w-blok"><rect x="-90" y="92" width="150" height="74" rx="12"/><rect x="82" y="92" width="86" height="74" rx="12"/><rect x="314" y="92" width="170" height="74" rx="12"/><rect x="-90" y="188" width="150" height="88" rx="12"/><rect x="190" y="188" width="102" height="88" rx="12"/><rect x="314" y="188" width="170" height="88" rx="12"/><rect x="-90" y="298" width="258" height="80" rx="12"/><rect x="190" y="298" width="294" height="80" rx="12"/><rect x="-90" y="400" width="150" height="120" rx="12"/><rect x="82" y="400" width="210" height="120" rx="12"/><rect x="314" y="400" width="170" height="120" rx="12"/><rect x="-60" y="-110" width="250" height="100" rx="12"/><rect x="212" y="-120" width="250" height="90" rx="12"/></g><rect class="w-park" x="82" y="188" width="86" height="88" rx="12"/><rect class="w-park" x="190" y="92" width="102" height="74" rx="12"/><g class="w-boom"><circle cx="106" cy="214" r="10"/><circle cx="142" cy="246" r="13"/><circle cx="112" cy="252" r="7"/><circle cx="216" cy="118" r="9"/><circle cx="262" cy="136" r="12"/></g><path class="w-pad" d="M179 287V177H282"/></g><circle class="w-gloed" cx="196" cy="289" r="30"/><circle class="w-stip" cx="196" cy="289" r="12"/>`
-    + speld(96, 262, 1.15, 'w-paars', 'translate(-13.500 -45) scale(1.200)"><path d="M4 0h6.500v10.500H4zM4 12h17c0 4.300-2.700 7-6 8v4H7v-4.500C5 18 4 15.500 4 12z"/>')
-    + speld(276, 160, 1.7, 'w-groen', 'translate(-14 -45.500) scale(1.170)"><path fill-rule="evenodd" d="M9 0h6v2h5a1.500 1.500 0 0 1 1.500 1.500V5.500h-19V3.500A1.500 1.500 0 0 1 4 2h5zM3.700 7h16.600l-1.600 12.500h-4.700V24h-4v-4.500H5.300zM6.700 9.300l.5 6.500h2.100V9.300zM10.900 9.300v6.500h2.200V9.300zM14.700 9.300v6.500h2.100l.5-6.500z"/>'), '0 0 400 400');
+    + speld(92, 150, 1.5, 'w-paars', WC) + vriend(320, 262, 'S', '#d6336c') + vriend(288, 292, 'N', '#0b7285') + speld(276, 160, 2.3, 'w-oranje', FIETS), '0 0 400 400');
+  const beeldFiets = () => teken('w-wat', STRATEN + '<path class="w-pad" d="M71 165H181V71H262"/><circle class="w-gloed" cx="71" cy="165" r="22"/><circle class="w-stip" cx="71" cy="165" r="10"/>' + speld(262, 66, 1.1, 'w-oranje', FIETS));
+  const beeldVrienden = () => teken('w-wat', STRATEN + '<circle class="w-gloed" cx="160" cy="165" r="22"/><circle class="w-stip" cx="160" cy="165" r="10"/>' + vriend(80, 72, 'S', '#d6336c') + vriend(250, 118, 'N', '#0b7285') + vriend(196, 60, 'L', '#b35c00'));
   const beeldPlek = () => teken('w-plek', STRATEN + '<g class="w-ringen"><circle cx="160" cy="110" r="84"/><circle cx="160" cy="110" r="54"/></g><circle class="w-stip" cx="160" cy="110" r="17"/>');
   const beeldScherm = () => el('div', { className: 'w-beeld w-scherm' + (binnen ? ' w-binnen' : ''), 'aria-hidden': 'true' }, el('div', { className: 'w-tel' }, Array.from({ length: 8 }, (_, i) => i !== 5 ? el('i') : binnen ? el('span', { className: 'w-app' }, ic('kompasrond')) : el('img', { className: 'w-app', src: 'icons/icon-180.png', alt: '' }))));
 
@@ -113,15 +117,16 @@
   // Eerste keer: één scherm, en meteen zoeken. De locatie vraagt de telefoon pas na een tik.
   function begin() {
     isAuto = true;
-    open([{ titel: 'Prullenbak of toilet dichtbij', tekst: 'In heel Nederland. Bij het zoeken vraagt je telefoon om je locatie.', beeld: beeldStart, gezien: () => zet('uitleg'),
+    open([{ titel: 'Vind het terug', tekst: 'Je fiets, je vrienden op een festival en een toilet dichtbij. Je telefoon vraagt straks om je locatie.', beeld: beeldStart, gezien: () => zet('uitleg'),
       extra: () => binnen && el('p', { className: 'w-noot', textContent: `Werkt je locatie niet? Tik op de puntjes en open in ${echt}.` }) }],
-    { knop: 'Zoek een prullenbak', klaar: () => A.find('straat'), sluitTekst: 'Eerst rondkijken',
-      ook: btn('Zoek een toilet', null, () => { sluit(); const zoek = () => window.PBPlekken?.toiletten(true); A.ready.then(zoek, zoek); }) });
+    { knop: 'Zoek een toilet', klaar: () => A.find('wc'), sluitTekst: 'Eerst rondkijken',
+      ook: btn('Onthoud waar mijn fiets staat', null, () => { sluit(); window.PBTerug?.nieuw(); }, 'w-warm') });
   }
   function uitleg() {
-    const lijst = [{ titel: 'Zo ben je je afval kwijt', tekst: 'Tik op de grote knop en je ziet de dichtstbijzijnde prullenbak of het dichtstbijzijnde toilet. Een pijl wijst je de weg.', beeld: beeldWat }];
+    const lijst = [{ titel: 'Toilet zoeken', tekst: 'Tik op de paarse knop en je ziet het dichtstbijzijnde toilet. Een pijl wijst je de weg.', beeld: beeldWat }];
+    lijst.push({ titel: 'Je fiets terugvinden', tekst: 'Tik op de oranje knop als je hem neerzet. Later wijst de pijl je de weg terug.', beeld: beeldFiets }, { titel: 'Je vrienden terugvinden', tekst: 'Maak een groep en stuur de link. Je ziet elkaar op de kaart, tot de groep stopt.', beeld: beeldVrienden });
     if (!isApp()) lijst.push({ titel: stapTitel(), tekst: stapTekst(), beeld: beeldScherm, extra: stapVak });
-    lijst.push({ titel: 'Waarom je locatie?', tekst: 'Alleen zo weten we welke bak dichtbij is. We bewaren je locatie niet.', beeld: beeldPlek, gezien: () => zet('uitleg'),
+    lijst.push({ titel: 'Waarom je locatie?', tekst: 'Alleen zo weten we welk toilet dichtbij is. We bewaren niet waar je bent geweest.', beeld: beeldPlek, gezien: () => zet('uitleg'),
       extra: () => el('ul', { className: 'w-stappen' }, [['plek', 'Je telefoon vraagt eerst of het mag', 'Kies dan voor toestaan'], ['zoek', 'Liever niet?', 'Zoek dan bovenin een straat']].map(([i, t, u]) => el('li', {}, el('span', { className: 'w-bol' }, ic(i)), el('span', {}, el('b', { textContent: t }), el('small', { textContent: u }))))) });
     open(lijst, { knop: 'Klaar', sluitTekst: 'Sluiten' });
   }
@@ -133,7 +138,7 @@
   document.addEventListener('click', e => {
     if (d.v.uitleg || A.me || recht === 'granted' || recht === 'denied') return;
     const k = e.target.closest?.('#locate, #card .hoofd, #view .hoofd'); if (!k || (A.from && !k.closest('#locate, .kaartje'))) return;
-    zet('uitleg'); setTimeout(() => A.toast('Je telefoon vraagt om je locatie. Die is alleen nodig om een bak dichtbij te vinden.'));
+    zet('uitleg'); setTimeout(() => A.toast('Je telefoon vraagt om je locatie. Die is alleen nodig om te zien wat dichtbij is.'));
   }, true);
   // In een browser binnen een andere app mislukt de locatie vaak. Dan helpt openen in Safari of Chrome.
   if (binnen && navigator.geolocation) {
@@ -141,7 +146,7 @@
     try { g.getCurrentPosition = (ok, nee, o) => echte(ok, e => { nee?.(e); if (!geholpen) { geholpen = true; toonStappen(); } }, o); } catch { /* mag niet */ }
   }
 
-  // ---------- tip, één keer, pas als je een bak hebt gevonden ----------
+  // ---------- tip, één keer, pas als je iets hebt gevonden ----------
   let tip = null, wacht = 0;
   const mag = () => !d.v.tip && !isApp() && !gedeeld && (binnen || ios || !!vraag || (android && !chrome));   // Chrome zonder vraag: waarschijnlijk al geïnstalleerd
   function tipWeg() { clearTimeout(wacht); wacht = 0; tip?.remove(); tip = null; }
@@ -156,8 +161,7 @@
       el('div', { className: 'rij' }, btn('Niet nu', null, tipWeg), btn(direct ? 'Installeren' : 'Laat zien', null, () => { tipWeg(); direct ? installeer() : toonStappen(); }, 'w-ja')));
     $('card').before(tip);
   }
-  A.on('thrown', gelukt);
-  // Ook zonder tik op Weggegooid telt het: je was er en sluit daarna de wijzer.
+  // Je was er en sluit daarna de wijzer.
   let er = false;
   new MutationObserver(() => { const g = $('guide'); if (g.hidden) { if (er) { er = false; gelukt(); } } else er = er || g.classList.contains('er'); }).observe($('guide'), { attributes: true, attributeFilter: ['class', 'hidden'] });
 
@@ -169,9 +173,9 @@
 
   // ---------- start ----------
   let eerder = false;   // wie de app al gebruikte, krijgt de uitleg niet vanzelf
-  try { const o = JSON.parse(localStorage.getItem('pb_v2')); eerder = !!(o?.log?.length || o?.saved?.length); } catch { /* geen opslag */ }
+  try { const o = JSON.parse(localStorage.getItem('pb_v3')); eerder = !!o?.saved?.length; } catch { /* geen opslag */ }
   const doel = new URLSearchParams(location.search).has('doe');   // een snelknop zoekt meteen
   if (!d.v.gezien && !gedeeld && !doel && !eerder) begin();
-  A.ready.then(() => { if (isBak(location.hash) && !A.guiding && isAuto) { gedeeld = true; sluit(); } else if (isAuto) zet('gezien'); });
+  A.ready.then(() => { if (isLink(location.hash) && !A.guiding && isAuto) { gedeeld = true; sluit(); } else if (isAuto) zet('gezien'); });
   if (isAuto) addEventListener('pagehide', () => { if (!gedeeld) zet('gezien'); }, { once: true });
 })();

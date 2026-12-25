@@ -1,13 +1,13 @@
 {
  "id": "/Prullebak-zoeker/",
- "name": "Binloo",
- "short_name": "Binloo",
+ "name": "Pinloo",
+ "short_name": "Pinloo",
  "lang": "nl",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#0b4f3c",
- "theme_color": "#0b4f3c",
+ "background_color": "#4033c7",
+ "theme_color": "#4033c7",
  "icons": [
   {
    "src": "icons/icon-192.png",
@@ -26,7 +26,7 @@
    "purpose": "maskable"
   }
  ],
- "description": "Zie meteen de dichtstbijzijnde prullenbak of het dichtstbijzijnde toilet. In heel Nederland, zonder account.",
+ "description": "Vind je fiets, je vrienden en een toilet. Op één kaart, in heel Nederland.",
  "categories": [
   "utilities",
   "navigation"
@@ -37,53 +37,53 @@
    "sizes": "780x1688",
    "type": "image/png",
    "form_factor": "narrow",
-   "label": "Zoek een prullenbak of toilet dichtbij"
+   "label": "Vind een toilet, je fiets en je vrienden"
   }
  ],
  "shortcuts": [
   {
-   "name": "Dichtstbijzijnde prullenbak",
-   "short_name": "Prullenbak",
+   "name": "Dichtstbijzijnde toilet",
+   "short_name": "Toilet",
    "url": "./?doe=zoek",
    "icons": [
     {
-     "src": "icons/kort-straat.png",
+     "src": "icons/kort-wc.png",
      "sizes": "96x96",
      "type": "image/png"
     }
    ]
   },
   {
-   "name": "Dichtstbijzijnde glasbak",
-   "short_name": "Glasbak",
-   "url": "./?doe=glas",
+   "name": "Mijn plek",
+   "short_name": "Mijn plek",
+   "url": "./?doe=terug",
    "icons": [
     {
-     "src": "icons/kort-glas.png",
+     "src": "icons/kort-plek.png",
      "sizes": "96x96",
      "type": "image/png"
     }
    ]
   },
   {
-   "name": "Dichtstbijzijnde papierbak",
-   "short_name": "Papierbak",
-   "url": "./?doe=papier",
+   "name": "Vrienden",
+   "short_name": "Vrienden",
+   "url": "./?doe=vrienden",
    "icons": [
     {
-     "src": "icons/kort-papier.png",
+     "src": "icons/kort-vrienden.png",
      "sizes": "96x96",
      "type": "image/png"
     }
    ]
   },
   {
-   "name": "Waar hoort het afval?",
-   "short_name": "Afvalhulp",
-   "url": "./?doe=afval",
+   "name": "Drinkwater dichtbij",
+   "short_name": "Water",
+   "url": "./?doe=water",
    "icons": [
     {
-     "src": "icons/kort-hulp.png",
+     "src": "icons/kort-water.png",
      "sizes": "96x96",
      "type": "image/png"
     }

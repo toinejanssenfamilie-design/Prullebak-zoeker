@@ -5,25 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://service.pdok.nl; connect-src 'self' https://tiles.openfreemap.org https://api.pdok.nl https://routing.openstreetmap.de https://ppvwlsxonuybcopdvubd.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Binloo: prullenbak of toilet dichtbij</title>
-<meta name="description" content="Zie meteen de dichtstbijzijnde prullenbak of het dichtstbijzijnde toilet. In heel Nederland, zonder account.">
+<title>Pinloo: vind je fiets, je vrienden en een toilet</title>
+<meta name="description" content="Onthoud waar je fiets staat, vind je vrienden terug op een festival en zie meteen het dichtstbijzijnde toilet. Gratis, zonder account.">
 <link rel="canonical" href="https://toinejanssenfamilie-design.github.io/Prullebak-zoeker/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="nl_NL">
-<meta property="og:site_name" content="Binloo">
-<meta property="og:title" content="Binloo: prullenbak of toilet dichtbij">
-<meta property="og:description" content="Zie meteen de dichtstbijzijnde prullenbak of het dichtstbijzijnde toilet. In heel Nederland, zonder account.">
+<meta property="og:site_name" content="Pinloo">
+<meta property="og:title" content="Pinloo: vind je fiets, je vrienden en een toilet">
+<meta property="og:description" content="Onthoud waar je fiets staat, vind je vrienden terug op een festival en zie meteen het dichtstbijzijnde toilet. Gratis, zonder account.">
 <meta property="og:url" content="https://toinejanssenfamilie-design.github.io/Prullebak-zoeker/">
-<meta property="og:image" content="https://toinejanssenfamilie-design.github.io/Prullebak-zoeker/icons/deel.png?v=2">
+<meta property="og:image" content="https://toinejanssenfamilie-design.github.io/Prullebak-zoeker/icons/deel.png?v=3">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Binloo: prullenbak of toilet dichtbij, in heel Nederland.">
+<meta property="og:image:alt" content="Pinloo: vind je fiets, je vrienden en een toilet, in heel Nederland.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f2f4f3">
+<meta name="theme-color" content="#f5f4fa">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Binloo">
+<meta name="apple-mobile-web-app-title" content="Pinloo">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -43,21 +43,15 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="css/x-gebaren.css">
 <link rel="stylesheet" href="css/x-route.css">
-<link rel="stylesheet" href="css/x-rondje.css">
-<link rel="stylesheet" href="css/x-badges.css">
 <link rel="stylesheet" href="css/x-account.css">
 <link rel="stylesheet" href="css/x-welkom.css">
 <link rel="stylesheet" href="css/x-bronnen.css">
-<link rel="stylesheet" href="css/x-plekken.css">
-<link rel="stylesheet" href="css/x-toevoegen.css">
 <link rel="stylesheet" href="css/x-check.css">
-<link rel="stylesheet" href="css/x-melden.css">
 <link rel="stylesheet" href="css/x-snel.css">
 <link rel="stylesheet" href="css/x-stijl.css">
 <link rel="stylesheet" href="css/x-kaartje.css">
 <link rel="stylesheet" href="css/x-lijst.css">
 <link rel="stylesheet" href="css/x-instel.css">
-<link rel="stylesheet" href="css/x-spel.css">
 <link rel="stylesheet" href="css/x-terug.css">
 <link rel="stylesheet" href="css/x-stem.css">
 <script src="js/thema.js"></script>
@@ -66,7 +60,7 @@
 <body>
 <nav id="tabs" aria-label="Menu"></nav>
 <main id="stage">
-  <h1 class="weg">Binloo</h1>
+  <h1 class="weg">Pinloo</h1>
   <div id="top">
     <form id="search" role="search">
       <span class="i" data-i="zoek"></span>
@@ -80,19 +74,18 @@
     <div id="zoom" role="group" aria-label="Zoomen"></div>
     <p id="status"></p>
     <button id="locate" type="button" aria-label="Ga naar mijn locatie"><span class="i" data-i="plek"></span></button>
-    <section id="card" aria-label="Gekozen bak"></section>
+    <section id="card" aria-label="Wat wil je doen?"></section>
   </div>
-  <div id="map" role="region" aria-label="Kaart met bakken. Een lijst vind je bij Dichtbij."></div>
+  <div id="map" role="region" aria-label="Kaart met toiletten. Een lijst vind je bij Toiletten."></div>
   <section id="view" class="view" tabindex="-1" hidden></section>
-  <section id="guide" aria-label="Route naar de bak" hidden></section>
+  <section id="guide" aria-label="Route" hidden></section>
 </main>
 <div id="spreek" class="weg" role="status"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript>Zet JavaScript aan om de kaart te zien.</noscript>
 <script defer src="vendor/leaflet.js"></script>
-<script defer src="js/bakken.js"></script>
+<script defer src="js/basis.js"></script>
 <script defer src="js/open.js"></script>
-<script defer src="js/afval.js"></script>
 <script defer src="js/gegevens.js"></script>
 <script defer src="js/sessie.js"></script>
 <script defer src="js/mens.js"></script>
@@ -102,16 +95,14 @@
 <script defer src="js/x-gebaren.js"></script>
 <script defer src="js/x-bronnen.js"></script>
 <script defer src="js/x-route.js"></script>
-<script defer src="js/x-plekken.js"></script>
-<script defer src="js/x-melden.js"></script>
 <script defer src="js/x-toevoegen.js"></script>
 <script defer src="js/x-check.js"></script>
-<script defer src="js/x-rondje.js"></script>
-<script defer src="js/x-badges.js"></script>
+<script defer src="js/x-toilet.js"></script>
+<script defer src="js/x-gegevens.js"></script>
 <script defer src="js/x-account.js"></script>
 <script defer src="js/x-plus.js"></script>
 <script defer src="js/x-terug.js"></script>
-<script defer src="js/x-spel.js"></script>
+<script defer src="js/x-vrienden.js"></script>
 <script defer src="js/x-stem.js"></script>
 <script defer src="js/x-welkom.js"></script>
 <script defer src="js/x-snel.js"></script>

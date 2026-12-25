@@ -5,7 +5,7 @@
   'use strict';
   const TEGELS = 'https://tiles.openfreemap.org/planet', IDEE = 'bakken', OVER = 'overzicht', DICHT = 12;   // onder MapLibre-zoom 12 (Leaflet 13) staan er alleen aantallen
   const BRON = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>, data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-  const OSM = 'Kaart: <a href="https://www.pdok.nl/introductie/-/article/basisregistratie-topografie-achtergrondkaarten-brt-a-" target="_blank" rel="noopener">Kadaster</a>, bakken © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  const OSM = 'Kaart: <a href="https://www.pdok.nl/introductie/-/article/basisregistratie-topografie-achtergrondkaarten-brt-a-" target="_blank" rel="noopener">Kadaster</a>, toiletten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
   const media = q => window.matchMedia(q);
   const rustig = () => document.documentElement.hasAttribute('data-rustig') || media('(prefers-reduced-motion: reduce)').matches;   // data-rustig: zelf gekozen bij Instellingen
   const duur = ms => rustig() ? 0 : ms, stil = o => rustig() ? { ...o, animate: false } : o;
@@ -83,7 +83,7 @@
           container: box, style: this._stijl(), center: lnglat(c), zoom: z - 1, minZoom: o.minZoom - 1, maxZoom: o.maxZoom - 1,
           maxBounds: [[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]], renderWorldCopies: false, attributionControl: false, fadeDuration: 180,
           dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, maxTileCacheSize: 80, pixelRatio: Math.min(devicePixelRatio || 1, 2), clickTolerance: 6,
-          canvasContextAttributes: { antialias: false, powerPreference: 'default' }, locale: { 'Map.Title': 'Kaart met bakken. Gebruik Dichtbij voor een lijst.' }
+          canvasContextAttributes: { antialias: false, powerPreference: 'default' }, locale: { 'Map.Title': 'Kaart met toiletten. Gebruik Toiletten voor een lijst.' }
         });
       } catch (e) { console.warn('Kaart: geen WebGL', e?.message); box.remove(); return null; }
       gl._vak = box; gl.on('sourcedata', e => { if (e.sourceId === 'ofm' && e.tile?.state === 'loaded') gl._goed = true; });

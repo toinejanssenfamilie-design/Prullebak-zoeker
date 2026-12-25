@@ -1,7 +1,7 @@
 /* Uitleg bij het eerste gebruik */
 #welkom{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border:0;background:var(--paneel);color:var(--inkt);overflow:hidden;overscroll-behavior:contain}
 #welkom[open]{display:flex;flex-direction:column;animation:w-in .28s ease-out}
-#welkom::backdrop{background:#0b1f18a6}
+#welkom::backdrop{background:#17152ba6}
 @keyframes w-in{from{opacity:0;transform:translateY(18px)}}
 .w-boven{display:flex;align-items:center;justify-content:space-between;flex:none;padding:8px 8px 8px 24px}
 .w-stippen{display:flex;gap:8px}.w-stippen i{width:8px;height:8px;border-radius:4px;background:var(--rand);opacity:.55;transition:width .25s,background .25s}.w-stippen i.aan{width:24px;background:var(--actie);opacity:1}
@@ -22,9 +22,9 @@
 .w-start .w-onder .knop{flex:none}
 .w-gracht{fill:none;stroke:var(--kaart-water);stroke-width:46}
 .w-speld>path{fill:#fff;stroke:#fff;stroke-width:5;stroke-linejoin:round}.w-speld>path{paint-order:stroke}
-.w-speld{filter:drop-shadow(0 3px 5px #0b1f1833)}
-.w-groen>path{fill:var(--straat)}.w-paars>path{fill:#4b3fa8}.w-speld>g{fill:#fff}
-.w-schim{fill:#0b1f18;opacity:.22}
+.w-speld{filter:drop-shadow(0 3px 5px #17152b33)}
+.w-oranje>path{fill:#ff7a3d}.w-paars>path{fill:#4033c7}.w-speld>g{fill:#fff}
+.w-schim{fill:#17152b;opacity:.22}
 .w-start-beeld .w-pad{stroke-width:8;stroke-dasharray:.1 16}
 @media(prefers-reduced-motion:no-preference){
 .w-start-beeld .w-speld{animation:w-land .55s .12s cubic-bezier(.3,1.35,.6,1) both}.w-start-beeld .w-paars{animation-delay:.24s}
@@ -33,19 +33,17 @@
 /* tekeningen */
 .w-beeld{position:relative;flex:1 1 200px;min-height:130px;max-height:400px;width:100%;max-width:440px;margin:0 auto;border-radius:24px;overflow:hidden;background:var(--kaart-weg)}
 .w-beeld::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--lijn)}.w-scherm::after{content:none}
-#welkom:focus{outline:0}.w-tel span{display:grid;place-items:center;background:#fff;color:#1b63b8}
+#welkom:focus{outline:0}.w-tel span{display:grid;place-items:center;background:#fff;color:#4033c7}
 .w-beeld>svg{position:absolute;inset:0;width:100%;height:100%}
-.w-blok{fill:var(--kaart-blok)}.w-park{fill:var(--kaart-park)}.w-boom{fill:var(--straat);opacity:.45}
+.w-blok{fill:var(--kaart-blok)}.w-park{fill:var(--kaart-park)}.w-boom{fill:#6fa85f;opacity:.45}
 .w-pad{fill:none;stroke:var(--actie);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:.1 14}
 .w-stip{fill:var(--ik);stroke:#fff;stroke-width:4}.w-gloed{fill:var(--ik);opacity:.2}
 .w-ringen circle{fill:var(--ik);fill-opacity:.12;stroke:var(--ik);stroke-opacity:.35;stroke-width:1.5;transform-origin:160px 110px}
 .w-wat svg{inset:auto;left:50%;top:50%;width:max(100%,320px);height:auto;aspect-ratio:320/220;transform:translate(-50%,-50%);overflow:visible}
-.w-bak{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-119px 0 0 60px;filter:drop-shadow(0 6px 8px #0004)}
-.w-scherm{display:grid;justify-items:center;background:var(--groen)}
-.w-tel{display:grid;grid-template-columns:repeat(4,46px);grid-auto-rows:46px;gap:16px;align-content:start;height:max-content;min-height:calc(100% - 26px);margin-top:26px;padding:34px 20px;border:7px solid #06281f;border-bottom:0;border-radius:36px 36px 0 0;background:#ffffff2e}
-.w-tel i{border-radius:12px;background:#ffffff42}.w-tel .w-app{width:46px;height:46px;border-radius:12px;box-shadow:0 0 0 4px #ffd23f,0 6px 14px #0006}
-.w-nu .w-bak{animation:w-val .5s .15s cubic-bezier(.3,1.5,.6,1) both}.w-nu .w-tel .w-app{animation:w-pop .5s .15s cubic-bezier(.3,1.5,.6,1) both}.w-nu .w-ringen circle{animation:w-ring 2.2s ease-out 2}
-@keyframes w-val{from{transform:translateY(-40px);opacity:0}}@keyframes w-pop{from{transform:scale(.3);opacity:0}}@keyframes w-ring{from{transform:scale(.3);opacity:1}to{opacity:.6}}
+.w-scherm{display:grid;justify-items:center;background:var(--merk)}
+.w-tel{display:grid;grid-template-columns:repeat(4,46px);grid-auto-rows:46px;gap:16px;align-content:start;height:max-content;min-height:calc(100% - 26px);margin-top:26px;padding:34px 20px;border:7px solid #241a86;border-bottom:0;border-radius:36px 36px 0 0;background:#ffffff2e}
+.w-tel i{border-radius:12px;background:#ffffff42}.w-tel .w-app{width:46px;height:46px;border-radius:12px;box-shadow:0 0 0 4px #ff7a3d,0 6px 14px #0006}
+.w-nu @keyframes w-val{from{transform:translateY(-40px);opacity:0}}@keyframes w-pop{from{transform:scale(.3);opacity:0}}@keyframes w-ring{from{transform:scale(.3);opacity:1}to{opacity:.6}}
 /* stappen */
 .w-stapvak{margin-top:16px}.w-stapvak>.knop{margin-top:12px}.w-stappen{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}.w-stapvak .w-stappen{margin:0}
 .w-stappen li{display:flex;align-items:center;gap:12px}.w-stappen b{display:block;font-weight:600;line-height:1.25}.w-stappen small{display:block;margin-top:2px;color:var(--grijs);font-size:0.882rem;line-height:1.3}
@@ -62,3 +60,6 @@
 @media(min-width:620px) and (min-height:620px){#welkom{inset:0;margin:auto;width:480px;height:min(760px,92vh);border-radius:24px;box-shadow:var(--zacht)}}
 @media(max-height:460px) and (orientation:landscape){.w-kaart{flex-direction:row;align-items:center}.w-beeld{height:100%;max-width:38%}.w-stapvak .w-stappen{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:start;gap:14px}.w-stapvak li{align-items:flex-start}.w-tekst{flex:1;max-width:none;max-height:100%;overflow-y:auto}.w-onder{padding-block:4px 10px}.w-onder .knop,.w-terug{min-height:48px}.w-boven{padding-block:2px}#w-tip{padding:12px}
 .w-start .w-beeld{max-width:42%;-webkit-mask:linear-gradient(90deg,#000 84%,#0000),linear-gradient(#000 84%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#000 84%,#0000) intersect,linear-gradient(#000 84%,#0000)}.w-start .w-beeld>svg{left:-7%;overflow:visible}.w-start .w-tekst{padding:12px 24px;text-align:left}.w-start .w-onder{flex-flow:row;max-width:none;padding-top:8px}.w-start .w-onder .knop{flex:1;width:auto}.w-start .w-over{flex:none}}
+
+.w-onder .w-warm{background:#ff7a3d;color:#2b1000;min-height:54px}
+@media(prefers-reduced-motion:no-preference){.w-start-beeld .w-vriend circle{animation:w-op .5s .35s backwards}}@keyframes w-op{from{r:0}}

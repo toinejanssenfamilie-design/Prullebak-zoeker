@@ -1,9 +1,0 @@
-/* Bak toevoegen: knop op de kaart en de pagina */
-#bak-erbij{grid-column:2;justify-self:end;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 8px;border:0;border-radius:22px;background:var(--paneel);color:var(--inkt);font-family:var(--kopletter);font-weight:600;font-size:var(--t2);box-shadow:var(--zacht)}
-#bak-erbij .i{width:28px;height:28px;padding:5px;border-radius:50%;background:var(--geel);color:var(--op-geel)}#bak-erbij .i svg{width:18px;height:18px}#bak-erbij:active{transform:scale(.97)}
-#bottom:has(.kaartje) #bak-erbij{display:none}
-:is(.gekozen-bak,.plek-gekozen,.plekken-aan:not(.wc-aan)) #bak-erbij{display:none}.wc-aan .als-bak,body:not(.wc-aan) .als-wc{display:none}
-.toevoeg-stappen{list-style:none;margin:0;padding:16px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust);display:grid;gap:16px}
-.toevoeg-stappen li{display:flex;gap:12px}.toevoeg-stappen li>div{min-width:0}.toevoeg-stappen small{display:block;margin-top:2px;font-size:0.882rem;color:var(--grijs)}.toevoeg-stappen small b{color:var(--inkt)}
-.toevoeg-stappen .nr{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--licht);color:var(--op-licht);font-weight:600}
-.toevoeg-stappen .goed{color:var(--actie);font-weight:600}

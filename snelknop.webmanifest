@@ -1,13 +1,13 @@
 {
  "id": "prullenbak-snelknop",
- "name": "Dichtstbijzijnde prullenbak",
- "short_name": "Zoek prullenbak",
+ "name": "Dichtstbijzijnde toilet",
+ "short_name": "Zoek toilet",
  "lang": "nl",
  "start_url": "./?doe=zoek",
  "scope": "./",
  "display": "standalone",
- "background_color": "#0b4f3c",
- "theme_color": "#0b4f3c",
+ "background_color": "#4033c7",
+ "theme_color": "#4033c7",
  "icons": [
   {
    "src": "icons/snel-192.png",

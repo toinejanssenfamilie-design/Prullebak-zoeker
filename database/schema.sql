@@ -1,4 +1,5 @@
--- Binloo: bakken en toiletten van gebruikers, en "staat hij er nog?".
+-- Pinloo (eerst Binloo): toiletten van gebruikers, sterren, aanvullingen, vriendengroepen en "is hij er nog?".
+-- De namen beginnen nog met binloo_. Dat ziet niemand, en zo blijft een oude versie van de app werken.
 -- De website kan nooit zelf in de tabellen kijken of schrijven. Alles loopt via de functies onderaan;
 -- die controleren plek, dubbelen, bevestigingen en limieten op de server. Opnieuw uitvoeren mag.
 -- Geen accounts: elk toestel heeft een geheime code. Wij bewaren alleen de sha256 daarvan.
@@ -19,6 +20,8 @@ create table if not exists private.spots (
 );
 create index if not exists spots_place on private.spots (lat, lon);
 create index if not exists spots_device on private.spots (device);
+alter table private.spots drop constraint if exists spots_type_check;
+alter table private.spots add constraint spots_type_check check (type in ('straat','container','glas','papier','plastic','hond','wc','water'));
 create table if not exists private.confirms (
   spot       bigint not null references private.spots(id) on delete cascade,
   device     bytea not null,
@@ -53,6 +56,34 @@ create table if not exists private.reports (
 create index if not exists reports_place on private.reports (lat, lon);
 create index if not exists reports_device on private.reports (device);
 alter table private.reports enable row level security;
+-- Hoe schoon is het toilet: 1 tot 5 sterren, één keer per toestel per toilet. Na 2 jaar telt het niet meer.
+create table if not exists private.sterren (
+  target     text not null check (target ~ '^(node|way|relation|bgt|gemeente|mens)/[0-9]{1,16}$'),
+  device     bytea not null,
+  ster       smallint not null check (ster between 1 and 5),
+  lat        double precision not null,
+  lon        double precision not null,
+  created_at timestamptz not null default now(),
+  primary key (target, device)
+);
+create index if not exists sterren_place on private.sterren (lat, lon);
+create index if not exists sterren_device on private.sterren (device);
+-- Wat een bezoeker weet: voor wie, wat het kost (in centen) en wanneer het open is.
+create table if not exists private.aanvul (
+  target     text not null check (target ~ '^(node|way|relation|bgt|gemeente|mens)/[0-9]{1,16}$'),
+  device     bytea not null,
+  voor       text check (voor in ('m', 'v', 'b')),
+  prijs      int check (prijs between 0 and 1000),
+  open       text check (open = '24/7' or open ~ '^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-4]):[0-5][0-9]$'),
+  lat        double precision not null,
+  lon        double precision not null,
+  created_at timestamptz not null default now(),
+  primary key (target, device),
+  check (voor is not null or prijs is not null or open is not null)
+);
+create index if not exists aanvul_place on private.aanvul (lat, lon);
+create index if not exists aanvul_device on private.aanvul (device);
+alter table private.sterren enable row level security; alter table private.aanvul enable row level security;
 -- Alleen voor limieten. Het IP-adres staat er nooit in, alleen een versleutelde vorm. Na 2 dagen weg.
 create table if not exists private.log (
   id     bigint generated always as identity primary key,
@@ -119,7 +150,16 @@ begin
     'reports', coalesce((select jsonb_agg(jsonb_build_object('t', r.target, 'vol', r.vol, 'kapot', r.kapot, 'on', r.last, 'mine', r.mine)) from (
         select target, count(*) filter (where kind = 'vol') as vol, count(*) filter (where kind = 'kapot') as kapot, (max(created_at) at time zone 'Europe/Amsterdam')::date as last, max(kind) filter (where device = d) as mine
         from private.reports where lat between min_lat and max_lat and lon between min_lon and max_lon and created_at > now() - case kind when 'vol' then interval '1 day' else interval '30 days' end
-        group by target order by max(created_at) desc limit 5000) r), '[]'::jsonb));
+        group by target order by max(created_at) desc limit 5000) r), '[]'::jsonb),
+    'sterren', coalesce((select jsonb_agg(jsonb_build_object('t', x.target, 'g', x.g, 'n', x.n, 'mijn', x.mijn)) from (
+        select target, round(avg(ster), 1) as g, count(*) as n, max(ster) filter (where device = d) as mijn
+        from private.sterren where lat between min_lat and max_lat and lon between min_lon and max_lon and created_at > now() - interval '2 years'
+        group by target order by max(created_at) desc limit 5000) x), '[]'::jsonb),
+    'infos', coalesce((select jsonb_agg(jsonb_build_object('t', x.target, 'voor', x.voor, 'prijs', x.prijs, 'open', x.open, 'n', x.n, 'mijn', x.mijn)) from (
+        select target, mode() within group (order by voor) as voor, mode() within group (order by prijs) as prijs, mode() within group (order by open) as open, count(*) as n,
+          (array_agg(jsonb_build_object('voor', voor, 'prijs', prijs, 'open', open)) filter (where device = d))[1] as mijn
+        from private.aanvul where lat between min_lat and max_lat and lon between min_lon and max_lon and created_at > now() - interval '2 years'
+        group by target order by max(created_at) desc limit 5000) x), '[]'::jsonb));
 end $$;
 
 -- Toevoegen: de plek is waar jij staat.
@@ -127,7 +167,7 @@ create or replace function public.binloo_add(p_device text, p_type text, p_lat d
 language plpgsql security definer set search_path = '' as $$
 declare d bytea := private.device(p_device); n bigint;
 begin
-  if p_type is null or p_type not in ('straat','container','glas','papier','plastic','hond','wc') then raise exception 'SOORT_ONGELDIG'; end if;
+  if p_type is null or p_type not in ('straat','container','glas','papier','plastic','hond','wc','water') then raise exception 'SOORT_ONGELDIG'; end if;
   perform private.check_gps(p_lat, p_lon, p_accuracy, 25);
   perform private.limit_action(d, 'add', 10, 40, 2000);
   if exists (select 1 from private.spots s where s.type = p_type and s.lat between p_lat - 0.0002 and p_lat + 0.0002 and s.lon between p_lon - 0.0004 and p_lon + 0.0004
@@ -182,6 +222,34 @@ begin
   if p_kind = 'goed' then return; end if;
   insert into private.reports (target, device, kind, lat, lon) values (p_target, d, p_kind, p_lat, p_lon)
   on conflict (target, device) do update set kind = excluded.kind, lat = excluded.lat, lon = excluded.lon, created_at = now();
+end $$;
+
+-- Sterren geven kan alleen als je er staat. 0 haalt je eigen sterren weg.
+create or replace function public.binloo_ster(p_device text, p_target text, p_ster int, p_lat double precision, p_lon double precision, p_user_lat double precision, p_user_lon double precision, p_accuracy double precision) returns void
+language plpgsql security definer set search_path = '' as $$
+declare d bytea := private.device(p_device);
+begin
+  if p_ster is null or p_ster not between 0 and 5 or p_target is null or p_target !~ '^(node|way|relation|bgt|gemeente|mens)/[0-9]{1,16}$' then raise exception 'STEM_ONGELDIG'; end if;
+  if p_ster = 0 then delete from private.sterren where target = p_target and device = d; return; end if;
+  perform private.check_gps(p_lat, p_lon, 0, 1); perform private.check_gps(p_user_lat, p_user_lon, p_accuracy, 50);
+  if private.meters(p_lat, p_lon, p_user_lat, p_user_lon) > 50 then raise exception 'TE_VER'; end if;
+  perform private.limit_action(d, 'ster', 20, 60, 20000);
+  insert into private.sterren (target, device, ster, lat, lon) values (p_target, d, p_ster, p_lat, p_lon)
+  on conflict (target, device) do update set ster = excluded.ster, lat = excluded.lat, lon = excluded.lon, created_at = now();
+end $$;
+create or replace function public.binloo_aanvul(p_device text, p_target text, p_voor text, p_prijs int, p_open text, p_lat double precision, p_lon double precision, p_user_lat double precision, p_user_lon double precision, p_accuracy double precision) returns void
+language plpgsql security definer set search_path = '' as $$
+declare d bytea := private.device(p_device);
+begin
+  if p_target is null or p_target !~ '^(node|way|relation|bgt|gemeente|mens)/[0-9]{1,16}$' or p_voor is not null and p_voor not in ('m', 'v', 'b') then raise exception 'STEM_ONGELDIG'; end if;
+  if p_prijs is not null and p_prijs not between 0 and 1000 then raise exception 'PRIJS_ONGELDIG'; end if;
+  if p_open is not null and p_open <> '24/7' and p_open !~ '^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-4]):[0-5][0-9]$' then raise exception 'TIJD_ONGELDIG'; end if;
+  if p_voor is null and p_prijs is null and p_open is null then delete from private.aanvul where target = p_target and device = d; return; end if;
+  perform private.check_gps(p_lat, p_lon, 0, 1); perform private.check_gps(p_user_lat, p_user_lon, p_accuracy, 50);
+  if private.meters(p_lat, p_lon, p_user_lat, p_user_lon) > 50 then raise exception 'TE_VER'; end if;
+  perform private.limit_action(d, 'aanvul', 20, 60, 20000);
+  insert into private.aanvul (target, device, voor, prijs, open, lat, lon) values (p_target, d, p_voor, p_prijs, p_open, p_lat, p_lon)
+  on conflict (target, device) do update set voor = excluded.voor, prijs = excluded.prijs, open = excluded.open, lat = excluded.lat, lon = excluded.lon, created_at = now();
 end $$;
 
 create or replace function public.binloo_remove(p_device text, p_id bigint) returns void
@@ -242,6 +310,9 @@ begin
   insert into private.confirms (spot, device, created_at) select spot, a, created_at from private.confirms where device = d on conflict do nothing;
   insert into private.reports (target, device, kind, lat, lon, created_at) select target, a, kind, lat, lon, created_at from private.reports where device = d on conflict do nothing;
   delete from private.reports where device = d;
+  insert into private.sterren (target, device, ster, lat, lon, created_at) select target, a, ster, lat, lon, created_at from private.sterren where device = d on conflict do nothing;
+  insert into private.aanvul (target, device, voor, prijs, open, lat, lon, created_at) select target, a, voor, prijs, open, lat, lon, created_at from private.aanvul where device = d on conflict do nothing;
+  delete from private.sterren where device = d; delete from private.aanvul where device = d;
   delete from private.votes where device = d; delete from private.confirms where device = d;
   update private.log set device = a where device = d;
 end $$;
@@ -260,7 +331,8 @@ create or replace function public.binloo_wipe(p_device text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare d bytea := private.device(p_device);
 begin
-  delete from private.reports where device = d;
+  delete from private.reports where device = d; delete from private.sterren where device = d; delete from private.aanvul where device = d;
+  if p_device ~ '^[0-9a-f]{32,64}$' then delete from private.groepleden where lid = pg_catalog.sha256(pg_catalog.convert_to(p_device, 'UTF8')); end if;
   delete from private.votes where device = d; delete from private.confirms where device = d;
   delete from private.spots where device = d and not approved; update private.spots set device = null where device = d;
   delete from private.log where device = d; delete from private.accounts where user_id = auth.uid(); delete from private.spelers where user_id = auth.uid();
@@ -623,6 +695,122 @@ do $$ declare f regprocedure; begin
     execute format('revoke execute on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
+end $$;
+
+-- ============ vrienden terugvinden ============
+-- Een groep stopt vanzelf. Van iedereen bewaren we alleen de laatste plek, nooit waar je was. Alleen de groep ziet die.
+-- Een lid is een toestel (niet je account): je deelt de plek van deze telefoon.
+create table if not exists private.groepen (
+  id         bigint generated always as identity primary key,
+  code       text not null unique check (code ~ '^[A-HJ-NP-Z2-9]{8}$'),
+  maker      uuid references auth.users(id) on delete cascade,
+  tot        timestamptz not null,
+  punt_lat   double precision, punt_lon double precision,
+  created_at timestamptz not null default now()
+);
+create index if not exists groepen_tot on private.groepen (tot);
+create index if not exists groepen_maker on private.groepen (maker);
+create table if not exists private.groepleden (
+  lid        bytea primary key,
+  groep      bigint not null references private.groepen(id) on delete cascade,
+  nr         smallint not null,
+  naam       text not null,
+  lat        double precision, lon double precision, acc real,
+  gezien     timestamptz,
+  created_at timestamptz not null default now(),
+  unique (groep, nr)
+);
+alter table private.groepen enable row level security; alter table private.groepleden enable row level security;
+revoke all on private.groepen, private.groepleden, private.sterren, private.aanvul from public, anon, authenticated;
+
+create or replace function private.lid(p text) returns bytea language plpgsql immutable set search_path = '' as $$
+begin
+  if p is null or p !~ '^[0-9a-f]{32,64}$' then raise exception 'TOESTEL_ONGELDIG'; end if;
+  return pg_catalog.sha256(pg_catalog.convert_to(p, 'UTF8'));
+end $$;
+create or replace function private.roepnaam(p text) returns text language plpgsql immutable set search_path = '' as $$
+declare n text := pg_catalog.regexp_replace(pg_catalog.btrim(coalesce(p, '')), '\s+', ' ', 'g');
+begin
+  if n !~ '^[[:alnum:]][[:alnum:] ''._-]{0,14}[[:alnum:].]$' then raise exception 'NAAM_ONGELDIG'; end if;
+  return n;
+end $$;
+-- Wat de groep ziet. De app laat zelf zien hoe oud een plek is.
+create or replace function private.groep_stand(l bytea) returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object('code', g.code, 'tot', g.tot, 'nu', now(), 'baas', coalesce(g.maker = auth.uid(), false),
+    'punt', case when g.punt_lat is not null then jsonb_build_object('lat', g.punt_lat, 'lon', g.punt_lon) end,
+    'leden', (select jsonb_agg(jsonb_build_object('nr', x.nr, 'naam', x.naam, 'ik', x.lid = l, 'lat', x.lat, 'lon', x.lon, 'acc', round(x.acc), 'gezien', x.gezien) order by x.nr) from private.groepleden x where x.groep = g.id))
+  from private.groepleden m join private.groepen g on g.id = m.groep where m.lid = l and g.tot > now()
+$$;
+create or replace function public.binloo_groep_maak(p_device text, p_naam text, p_uren int) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare l bytea := private.lid(p_device); u uuid := private.user_id(); n text := private.roepnaam(p_naam); h bytea; c text := ''; k bigint;
+begin
+  if not exists (select 1 from private.plus where user_id = u) then raise exception 'GEEN_PLUS'; end if;
+  if p_uren is null or p_uren not between 1 and 72 then raise exception 'TIJD_ONGELDIG'; end if;
+  perform private.limit_action(l, 'groep', 10, 40, 2000);
+  delete from private.groepen where tot < now();
+  delete from private.groepen where maker = u;   -- een groep tegelijk
+  delete from private.groepleden where lid = l;
+  h := pg_catalog.sha256(pg_catalog.convert_to(gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8'));
+  for i in 0..7 loop c := c || substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', get_byte(h, i) % 32 + 1, 1); end loop;
+  insert into private.groepen (code, maker, tot) values (c, u, now() + make_interval(hours => p_uren)) returning id into k;
+  insert into private.groepleden (lid, groep, nr, naam) values (l, k, 0, n);
+  return private.groep_stand(l);
+end $$;
+create or replace function public.binloo_groep_erbij(p_device text, p_code text, p_naam text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare l bytea := private.lid(p_device); n text := private.roepnaam(p_naam); g bigint; k int;
+begin
+  perform private.limit_action(l, 'groepcode', 15, 200, 20000);
+  select id into g from private.groepen where code = upper(pg_catalog.regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g')) and tot > now() for update;
+  if g is null then return jsonb_build_object('fout', 'GROEP_WEG'); end if;   -- geen fout: dan zou de telling ook worden teruggedraaid
+  if exists (select 1 from private.groepleden where lid = l and groep = g) then update private.groepleden set naam = n where lid = l; return private.groep_stand(l); end if;
+  if (select count(*) from private.groepleden where groep = g) >= 20 then return jsonb_build_object('fout', 'GROEP_VOL'); end if;
+  delete from private.groepleden where lid = l;
+  select min(i) into k from pg_catalog.generate_series(0, 19) i where not exists (select 1 from private.groepleden x where x.groep = g and x.nr = i);
+  insert into private.groepleden (lid, groep, nr, naam) values (l, g, k, n);
+  return private.groep_stand(l);
+end $$;
+-- Je eigen plek doorgeven en die van de anderen terugkrijgen. Zonder plek kijk je alleen; p_stil haalt je plek weg.
+create or replace function public.binloo_groep(p_device text, p_lat double precision default null, p_lon double precision default null, p_accuracy double precision default null, p_stil boolean default false) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare l bytea := private.lid(p_device);
+begin
+  if p_stil then update private.groepleden set lat = null, lon = null, acc = null where lid = l;
+  elsif p_lat is not null then
+    if not (p_lat between -90 and 90) or p_lon is null or not (p_lon between -180 and 180) or p_accuracy is null or p_accuracy = 'NaN' or p_accuracy < 0 then raise exception 'PLEK_ONGELDIG'; end if;
+    update private.groepleden set lat = round(p_lat::numeric, 5), lon = round(p_lon::numeric, 5), acc = least(p_accuracy, 9999), gezien = now() where lid = l;
+  end if;
+  return private.groep_stand(l);
+end $$;
+-- Een plek om af te spreken, voor de hele groep. Leeg haalt hem weg.
+create or replace function public.binloo_groep_punt(p_device text, p_lat double precision default null, p_lon double precision default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare l bytea := private.lid(p_device);
+begin
+  if (p_lat is null) <> (p_lon is null) or p_lat is not null and (not (p_lat between -90 and 90) or not (p_lon between -180 and 180)) then raise exception 'PLEK_ONGELDIG'; end if;
+  if not exists (select 1 from private.groepleden m join private.groepen g on g.id = m.groep where m.lid = l and g.tot > now()) then raise exception 'NIET_IN_GROEP'; end if;
+  perform private.limit_action(l, 'groeppunt', 30, 300, 20000);
+  update private.groepen set punt_lat = round(p_lat::numeric, 5), punt_lon = round(p_lon::numeric, 5) where id = (select groep from private.groepleden where lid = l);
+  return private.groep_stand(l);
+end $$;
+-- Weggaan wist je plek meteen. De maker kan de hele groep stoppen; een lege groep verdwijnt.
+create or replace function public.binloo_groep_uit(p_device text, p_alles boolean default false) returns void
+language plpgsql security definer set search_path = '' as $$
+declare l bytea := private.lid(p_device); g bigint;
+begin
+  delete from private.groepen where tot < now();
+  if p_alles then delete from private.groepen where maker = auth.uid(); end if;
+  delete from private.groepleden where lid = l returning groep into g;
+  delete from private.groepen x where x.id = g and not exists (select 1 from private.groepleden m where m.groep = x.id);
+end $$;
+
+-- Elk half uur: verlopen groepen en de plekken erin weg, ook als niemand de app opent. Alleen waar pg_cron bestaat (op Supabase).
+do $$ begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+    perform cron.schedule('groepen-opruimen', '*/30 * * * *', 'delete from private.groepen where tot < now()');
+  end if;
 end $$;
 
 -- ============ rechten ============ alles dicht, daarna alleen de functies voor de app open
