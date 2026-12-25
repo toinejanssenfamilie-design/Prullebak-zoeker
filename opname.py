@@ -20,7 +20,7 @@ class Film:
         o={'pb_x_welkom':'{"gezien":true,"uitleg":true,"tip":true}',**opslag}
         s.c.add_init_script("""Object.defineProperty(navigator,'standalone',{value:true});if(!sessionStorage.z){sessionStorage.z=1;const o=%s;for(const k in o)localStorage.setItem(k,o[k])}
           document.addEventListener('DOMContentLoaded',()=>{const e=document.createElement('style');e.textContent=':root{--letter:"Inter"!important;--kopletter:"Inter"!important}*:focus,*:focus-visible{outline:none!important}::-webkit-scrollbar{display:none}#stage .leaflet-control-attribution,.maplibregl-ctrl-attrib{opacity:.0}';document.head.append(e)});"""%json.dumps(o))
-        s.c.route('**/rest/v1/rpc/**',nep); s.c.route('**/*.css',css); s.c.clock.install(); s.p=s.c.new_page(); s.p.on('pageerror',lambda e:print('T FOUT',str(e)[:200])); s.pos=pos; s.n=0; s.naam=None; s.gps=None
+        s.c.route('**/rest/v1/rpc/**',nep); s.c.route('**/*.css',css); s.c.clock.install(time='2026-12-22T14:20:00+01:00'); s.p=s.c.new_page(); s.p.on('pageerror',lambda e:print('T FOUT',str(e)[:200])); s.pos=pos; s.n=0; s.naam=None; s.gps=None
         s.p.goto(U); s.p.wait_for_timeout(7000)
     def zet(s,p): s.pos=p; s.c.set_geolocation({'latitude':p[0],'longitude':p[1],'accuracy':5})
     def kompas(s,g): s.p.evaluate("g=>{const e=new Event('deviceorientation');e.webkitCompassHeading=g;e.webkitCompassAccuracy=5;dispatchEvent(e)}",g%360)
@@ -36,7 +36,7 @@ class Film:
     def tik(s,loc,na=7):   # de vinger komt neer, dan pas gebeurt het
         b=loc.bounding_box(); meta.append({'scene':s.naam,'n':s.n,'x':b['x']+b['width']/2,'y':b['y']+b['height']/2}); s.stap(na); loc.evaluate('e=>e.click()'); s.p.wait_for_timeout(120)
     def klaar(s):
-        subprocess.check_call(f"ffmpeg -y -v error -framerate 30 -i f/{s.naam}/%04d.jpg -c:v libx264 -crf 13 -preset medium -pix_fmt yuv420p uit/{s.naam}.mp4",shell=True); print('T',s.naam,s.n)
+        subprocess.check_call(f"ffmpeg -y -v error -framerate 30 -i f/{s.naam}/%04d.jpg -vf crop=1178:2556:0:0 -c:v libx264 -crf 13 -preset medium -pix_fmt yuv420p uit/{s.naam}.mp4",shell=True); print('T',s.naam,s.n)
         s.p.clock.resume()
     def loop(s,van,naar,n,kijk=0,eind=1.0,schud=55):
         az=richting(van,naar)
@@ -62,8 +62,8 @@ def fiets(b):
 def vrienden(b):
     M=(52.38105,4.63665); L=[('Sam',plus(M,-95,70),plus(M,-40,30)),('Noor',plus(M,85,45),plus(M,60,-15)),('Daan',plus(M,30,-110),plus(M,25,-55))]
     def stand(q):
-        nu=p0.evaluate('new Date().toISOString()') if p0 else '2026-12-25T12:00:00Z'
-        GROEP.clear(); GROEP.update({'code':'FEST2345','tot':'2026-12-25T23:00:00Z','nu':nu,'baas':True,'punt':None,'leden':[{'nr':0,'naam':'Jij','ik':True,'lat':M[0],'lon':M[1],'acc':5,'gezien':nu}]+[{'nr':i+1,'naam':n,'ik':False,'lat':tussen(a,z,q)[0],'lon':tussen(a,z,q)[1],'acc':6,'gezien':nu} for i,(n,a,z) in enumerate(L)]})
+        nu=p0.evaluate('new Date().toISOString()') if p0 else '2026-12-22T13:20:00Z'
+        GROEP.clear(); GROEP.update({'code':'FEST2345','tot':'2026-12-22T22:59:00Z','nu':nu,'baas':True,'punt':None,'leden':[{'nr':0,'naam':'Jij','ik':True,'lat':M[0],'lon':M[1],'acc':5,'gezien':nu}]+[{'nr':i+1,'naam':n,'ik':False,'lat':tussen(a,z,q)[0],'lon':tussen(a,z,q)[1],'acc':6,'gezien':nu} for i,(n,a,z) in enumerate(L)]})
     p0=None; stand(0); f=Film(b,M,{'pb_x_vrienden':'{"code":"FEST2345","naam":"Jij","deel":true}'}); p=f.p; p0=p; p.locator('#locate').click(); p.wait_for_timeout(3500)
     ha=lambda q:(stand(q),p.evaluate("document.dispatchEvent(new Event('visibilitychange'))"),p.wait_for_timeout(45))
     p.evaluate("([a,b])=>PBApp.map.setView([a-.0002,b],17.2,{animate:false})",list(M)); ha(0); p.wait_for_timeout(4000)
@@ -79,11 +79,7 @@ def land(b):
         e=zacht(q); Z=a[2]+(z[2]-a[2])*e; w=(1-2**(-(a[2]-Z)))/(1-2**(-(a[2]-z[2])))
         p.evaluate("([x,y,z])=>PBApp.map.setView([x,y],z,{animate:false})",[a[0]+(z[0]-a[0])*w,a[1]+(z[1]-a[1])*w,Z])
     f.scene('land'); f.stap(6); f.stap(80,k,450); f.stap(40,wacht=60); f.klaar()
-WC0=(52.3789,4.6330); FT=(52.38125,4.63690)
+WC0=plus((52.381972,4.629455),88,-42); FT=(52.38125,4.63690)
 with sync_playwright() as pw:
     b=pw.webkit.launch(); d=dict(pw.devices['iPhone 15']); d.pop('default_browser_type',None); d.pop('screen',None); d['viewport']={'width':393,'height':852}; Film.pw_iphone=d
-    if DEEL=='wc':   # waar staat een mooi voorbeeld?
-        f=Film(b,(52.381,4.637)); f.p.locator('#locate').click(); f.p.wait_for_timeout(2500)
-        for x in f.p.evaluate("PBApp.nearest(PBApp.me,'wc',45,true).map(x=>[Math.round(x.d),x.b.id,x.b.lat,x.b.lon,JSON.stringify(x.b.i)])"): print('T',x)
-        f.c.close()
     globals()[DEEL](b); json.dump(meta,open(f'uit/{DEEL}.json','w'))
