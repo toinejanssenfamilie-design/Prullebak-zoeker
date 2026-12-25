@@ -45,7 +45,7 @@ def knop(p, naam, binnen=None): return (binnen or p).get_by_role('button', name=
 def kaartje(p): return p.locator('#card')
 def gids(p): return p.locator('#guide').filter(visible=True)
 def tab(p, naam):
-    if naam == 'Toiletten': tab(p, 'Kaart'); p.evaluate("PBApp.go('toiletten')"); return   # de lijst hoort bij de kaart; de knop Lijst heeft zijn eigen proef
+    if naam == 'Toiletten': tab(p, 'Kaart'); p.evaluate("PBApp.go('toiletten')"); return   # de lijst hoort bij de kaart; de rij bij Meer heeft zijn eigen proef
     p.get_by_role('navigation', name='Menu').get_by_role('button', name=re.compile('^' + naam)).click()
 def soort(p, naam): p.evaluate('t => { PBApp.zetSoort(t); PBApp.home(); }', naam)
 THEMA = dict(donker='Donker', licht='Licht', auto='Automatisch')
@@ -512,7 +512,7 @@ def filmpje(t):
 @proef
 def meer_info(t):
     """Alles over een toilet: adres als naam, de week, en wat we niet weten staat er eerlijk bij."""
-    p = t.open(); wacht_plek(t, p); k = kaartje(p); v = p.locator('#view'); p.locator('#lijst-knop').click(); v.locator('.item').first.wait_for(); t.gelijk(p.locator('#tabs button').all_inner_texts(), ['Kaart', 'Mijn plek', 'Vrienden', 'Meer'], 'knoppen onderin'); t.gelijk(p.locator('#tabs [aria-current]').inner_text(), 'Kaart', 'lijst hoort bij de kaart'); knop(p, 'terug', v).click(); t.gelijk(p.evaluate('PBApp.tab'), 'kaart', 'terug uit de lijst')
+    p = t.open(); wacht_plek(t, p); k = kaartje(p); v = p.locator('#view'); t.gelijk(p.locator('#lijst-knop').count(), 0, 'geen lijstknop op de kaart'); tab(p, 'Meer'); knop(p, '^Lijst met toiletten', v).click(); v.locator('.item .bol').first.wait_for(); t.gelijk(p.locator('#tabs button').all_inner_texts(), ['Kaart', 'Mijn plek', 'Vrienden', 'Meer'], 'knoppen onderin'); t.gelijk(p.locator('#tabs [aria-current]').inner_text(), 'Kaart', 'lijst hoort bij de kaart'); knop(p, 'terug', v).click(); t.gelijk(p.evaluate('PBApp.tab'), 'kaart', 'terug uit de lijst')
     kies = lambda x: p.evaluate("x => PBApp.choose({ lat: 52.3821, lon: 4.6375, types: ['wc'], id: 'node/99999999999', source: 'osm', ...x })", x)
     kies({'i': {'p': 'Grote Markt 20, Haarlem', 'q': 1, 'h': 'Mo-Fr 08:00-18:00; Sa 10:00-17:00', 'e': -1, 'b': 'Gemeente Haarlem', 't': 'https://www.voorbeeld.nl/wc', 'd': '<b>Achter de kerk</b>', 'm': '2025-06-01'}}); t.zeg(k.locator('h2').inner_text() == 'Grote Markt', 'straat is geen naam'); knop(p, 'info', k).click()
     for w in ('Bij Grote Markt 20, Haarlem', 'maandag', '08:00 tot 18:00', 'zondag', 'Nog niet bekend', 'Gemeente Haarlem', 'voorbeeld.nl', '-1', 'juni 2025', 'Bron: OpenStreetMap', '<b>Achter de kerk</b>'): t.lees(p, w)

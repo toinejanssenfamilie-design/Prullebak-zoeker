@@ -681,7 +681,7 @@
     const list = (title, ...r) => [title && el('h3', { className: 'groepkop', textContent: title }), el('ul', { className: 'lijst pijlen' }, r)];
     v.append(...[el('h2', { textContent: 'Meer' }),
       ...moreRange(v, 1, 3), ...moreRange(v, 15, 16),
-      ...list('', action('tandwiel', 'Instellingen', 'Kaart, route, letters en taal', () => openPage('Instellingen', viewSettings))),
+      ...list('', action('regels', 'Lijst met toiletten', 'Het dichtst bij jou bovenaan', () => go('toiletten')), action('tandwiel', 'Instellingen', 'Kaart, route, letters en taal', () => openPage('Instellingen', viewSettings))),
       ...moreRange(v, 3, 4),
       ...list('Doe mee',
         action('plus', 'Toilet toevoegen', 'Zet het zelf op de kaart', () => window.PBApp.addBin()),
@@ -732,7 +732,6 @@
   }
 
   // ---------- start ----------
-  $('lijst-knop').onclick = () => go('toiletten');
   document.querySelectorAll('[data-i]').forEach(e => e.replaceWith(ic(e.dataset.i)));
   $('locate').onclick = () => { clearSpot(); const b = $('locate'); b.classList.add('bezig'); locate().finally(() => b.classList.remove('bezig')).then(p => { if (chosen) { drawLine(); choose(chosen, true, true); } if (inArea(p)) map.setView([p.lat, p.lon], 17); else toast('Je bent buiten Nederland.'); }, e => toast(e.message)); };
   map.on('moveend', () => { draw(); loadView(); const c = map.getCenter(); store.view = [+c.lat.toFixed(4), +c.lng.toFixed(4), +map.getZoom().toFixed(1)]; clearTimeout(viewTimer); viewTimer = setTimeout(save, 600); }); map.on('click', () => { const lijst = !$('results').hidden || document.activeElement === $('q'); hideResults(); $('q').blur(); if (!lijst) tikNaast(); });

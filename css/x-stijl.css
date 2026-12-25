@@ -77,7 +77,7 @@ h3+.leegvak{padding:16px}h3+.leegvak::before{content:none}
 @media(max-width:340px){.kaartje>.kop h2{font-size:var(--t4)}.kaartje>.kop img{width:40px;height:40px}.kaartje>.kop{gap:8px}.view>h2:first-child{font-size:var(--t6)}}
 @media(max-height:620px){.kaartje{padding:12px}.meet{margin:8px 0}.meet b{font-size:var(--t6)}}
 @media(max-height:460px) and (orientation:landscape){#tabs button{gap:8px}#tabs .i{width:24px;padding:0;height:24px}#guide .pijl::before{inset:6px}}
-@media(forced-colors:active){.chip[aria-pressed=true],.keuze [aria-pressed=true],.plek-keuze [aria-pressed=true],#tabs [aria-current] .i{outline:3px solid Highlight}.knop,.chip,.rond,.keuze,.schakel,.kaartje,.lijst,.leegvak,#search,.veld,#tabs,#locate,#toilet-erbij,#lijst-knop{border:1px solid ButtonText}}
+@media(forced-colors:active){.chip[aria-pressed=true],.keuze [aria-pressed=true],.plek-keuze [aria-pressed=true],#tabs [aria-current] .i{outline:3px solid Highlight}.knop,.chip,.rond,.keuze,.schakel,.kaartje,.lijst,.leegvak,#search,.veld,#tabs,#locate,#toilet-erbij{border:1px solid ButtonText}}
 /* ---------- Meer en Instellingen ---------- */
 .groepkop{margin-block:24px 8px;font-size:var(--t4)}
 .pijlen .item::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border:solid var(--grijs);border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.7}
