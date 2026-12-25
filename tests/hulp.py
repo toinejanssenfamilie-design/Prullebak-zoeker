@@ -24,7 +24,7 @@ def maak_plekken():
     b = [rij(60, 20, 'wc', 'node/1', f='no', w='yes', h='24/7', l=1), rij(-90, 40, 'wc', 'node/2', c='0.70', f='yes', h='Mo-Su,PH 00:00-24:00', n='Toilet Grote Markt', x='b'), rij(10, 130, 'wc', 'node/3', f='no', x='m', u=1), rij(150, -100, 'wc', 'way/4', x='v'),
          rij(100, 90, 'water', 'node/11', f='no'), rij(-160, 30, 'water', 'node/12'),
          rij(12, -9, 'wc', 'node/91', a='customers', n='Café Proef', v=1),          # heel dichtbij, maar nooit de dichtstbijzijnde
-         rij(-60, -120, 'wc', 'way/92', n='Bibliotheek', v=1), rij(20, 60, 'wc', 'node/93', a='customers', n='Tankstation', v=1, k=1)]
+         rij(-60, -120, 'wc', 'way/92', n='Bibliotheek', v=1), rij(5, 25, 'wc', 'node/94', a='customers', n='Eetcafé', v=1, k=2), rij(20, 60, 'wc', 'node/93', a='customers', n='Tankstation', v=1, k=1)]
     for i in range(1500):
         b.append([round(r.uniform(52.31, 52.45), 6), round(r.uniform(4.50, 4.71), 6), r.choice(['wc', 'wc', 'wc', 'water']), f'node/{1000 + i}', {'a': 'customers', 'v': 1} if r.random() < .2 else {}])
     return b

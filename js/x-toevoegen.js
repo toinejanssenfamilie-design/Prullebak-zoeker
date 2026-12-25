@@ -38,6 +38,6 @@
     });
   }
   A.on('place', zegWaar);
-  document.getElementById('bottom').append(el('button', { type: 'button', id: 'toilet-erbij', 'aria-label': 'Toilet toevoegen', title: 'Toilet toevoegen', onclick: () => pagina() }, A.ic('plus')));
+  document.getElementById('bottom').append(el('button', { type: 'button', id: 'toilet-erbij', 'aria-label': 'Toilet toevoegen', title: 'Toilet toevoegen', onclick: () => pagina() }, A.ic('plus'), el('span', { textContent: 'Toilet' })));
   A.addBin = pagina;
 })();

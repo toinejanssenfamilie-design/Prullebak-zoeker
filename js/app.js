@@ -67,7 +67,7 @@
     luier:    ['Verschoontafel', 'check', b => !!b.i.l]
   }, VOOR = { '': 'Iedereen', m: 'Heren', v: 'Dames' };
   const klanten = () => F.klanten !== false, aantalF = () => filter !== 'wc' ? 0 : Object.keys(FILTERS).filter(k => F[k]).length + (F.voor ? 1 : 0) + (klanten() ? 0 : 1);
-  const past = b => (klanten() || !b.restricted) && (F.voor !== 'm' || b.i.x !== 'v') && (F.voor !== 'v' || b.i.x !== 'm') && Object.keys(FILTERS).every(k => !F[k] || FILTERS[k][2](b));
+  const past = b => (klanten() || !b.restricted) && (F.horeca || b.i.k !== 2) && (F.voor !== 'm' || b.i.x !== 'v') && (F.voor !== 'v' || b.i.x !== 'm') && Object.keys(FILTERS).every(k => !F[k] || FILTERS[k][2](b));
   const fits = (b, f = filter) => b.types.includes(f) && (f !== 'wc' || past(b));
   const listName = () => filter === 'wc' ? 'wc' + JSON.stringify(F) + (F.nu ? Math.floor(Date.now() / 6e5) : '') : filter;   // 'nu open' elke tien minuten opnieuw bekijken
   const telSoort = () => filter === 'wc' && !klanten() ? 'wcvrij' : filter;
@@ -295,7 +295,7 @@
   }
   const cijfer = b => b.ster?.n ? b.ster.g.toFixed(1).replace('.', ',') : '', openNu = b => /^24\/7$/.test(b.i.h || '') ? 'Altijd open' : { true: 'Nu open', false: 'Nu dicht' }[PBOpen(b.i.h)] || '';
   const WIE = { m: 'Alleen voor heren', v: 'Alleen voor dames', b: 'Voor iedereen' };
-  const onder = b => !b.types.includes('wc') ? (b.i.n ? typeName(b) : TYPES.water.hint) : b.i.k ? 'Hier is meestal een toilet' : b.i.a === 'customers' ? 'Alleen voor klanten' : b.i.v ? 'In een gebouw' : b.i.n ? 'Openbaar toilet' : TYPES.wc.hint;
+  const onder = b => !b.types.includes('wc') ? (b.i.n ? typeName(b) : TYPES.water.hint) : b.i.k === 2 ? 'Café of restaurant, toilet voor klanten' : b.i.k ? 'Hier is meestal een toilet' : b.i.a === 'customers' ? 'Alleen voor klanten' : b.i.v ? 'In een gebouw' : b.i.n ? 'Openbaar toilet' : TYPES.wc.hint;
   function weetjes(b) {
     const i = b.i, uit = [], open = PBOpen(i.h), van = k => b.van?.includes(k) ? ' (van een bezoeker)' : '';
     if (cijfer(b)) uit.push(['ster', `${cijfer(b)} van 5 (${b.ster.n})`]);
@@ -533,7 +533,7 @@
       v.append(el('div', { className: 'plek-keuze', role: 'group', 'aria-label': 'Wat zoek je?' }, Object.keys(TYPES).map(t => el('button', { type: 'button', 'aria-pressed': String(filter === t), onclick: () => { zetSoort(t); weer(); } }, tile(t), el('span', { textContent: TYPES[t].plural })))));
       if (wc) v.append(el('h3', { textContent: 'Voor wie?' }), el('div', { className: 'keuze', role: 'group', 'aria-label': 'Voor wie?' }, Object.entries(VOOR).map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String((F.voor || '') === k), textContent: t, onclick: () => { zetF('voor', k); weer(); } }))),
         el('h3', { textContent: 'Het toilet is…' }), el('div', { className: 'in-groep' }, [['nu', 'Nu open'], ['gratis', 'Gratis'], ['schoon', 'Schoon', 'Minstens 3,5 van de 5 sterren'], ['rolstoel', 'Geschikt voor een rolstoel'], ['luier', 'Met verschoontafel']].map(([k, t, u]) => schakelrij(t, u, !!F[k], x => zetF(k, x)))),
-        el('h3', { textContent: 'Ook laten zien' }), el('div', { className: 'in-groep' }, schakelrij('Toiletten voor klanten', 'Zoals in cafés, winkels en tankstations', klanten(), x => { if (x) delete F.klanten; else F.klanten = false; save(); nearDone = {}; chips(); })),
+        el('h3', { textContent: 'Ook laten zien' }), el('div', { className: 'in-groep' }, schakelrij('Toiletten voor klanten', 'Zoals in winkels en tankstations', klanten(), x => { if (x) delete F.klanten; else { F.klanten = false; delete F.horeca; } save(); nearDone = {}; chips(); weer(); }), schakelrij('Alle cafés en restaurants', 'Daar is bijna altijd een toilet voor klanten', !!F.horeca, x => { if (x) delete F.klanten; zetF('horeca', x); weer(); })),
         el('p', { className: 'uitleg onder', textContent: 'We weten niet alles van elk toilet. Zet je een filter aan, dan zie je alleen toiletten waarvan we het zeker weten.' }));
       v.append(el('div', { className: 'xl-vast' }, btn('Laat zien', 'check', () => { go('kaart'); home(); }, 'hoofd')));
     });

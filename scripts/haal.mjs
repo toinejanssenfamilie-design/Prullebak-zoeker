@@ -44,7 +44,8 @@ export function split(rows) {
   const counts = {}, total = PB.TEL.map(() => 0);
   for (const [k, c] of Object.entries(cells)) {
     const n = Object.fromEntries(PB.TEL.map(t => [t, 0]));
-    for (const r of c.p) for (const t of r[2].split(',')) { n[t]++; if (t === 'wc' && !PB.open(r).restricted) n.wcvrij++; }
+    for (const r of c.p) if (r[4].k !== 2) for (const t of r[2].split(',')) { n[t]++;   // cafés en restaurants tellen niet mee
+      if (t === 'wc' && !PB.open(r).restricted) n.wcvrij++; }
     counts[k] = PB.TEL.map(t => n[t]); counts[k].forEach((x, i) => { total[i] += x; });
   }
   return { cells, counts, total };
@@ -52,7 +53,7 @@ export function split(rows) {
 
 export async function build({ dir = 'werk', osm, now = new Date(), min = { osm: 5000, wc: 1 }, wait = 5000, gemeenten = GEMEENTEN } = {}) {
   const opt = { headers, wait, tries: 5 }, o = { dir, now }; await mkdir(dir, { recursive: true });
-  const main = await source('osm5', min.osm, osm, o);
+  const main = await source('osm6', min.osm, osm, o) || await source('osm5', min.osm, osm, o);   // de tweede is de lijst van voor een verandering in plekken.mjs
   if (!main) throw new Error('Geen OpenStreetMap-lijst. We stoppen, dan blijft de live site zoals hij is.');
   const wc = await source('bgt-wc', min.wc, async () => ({ rows: await getBgtToilets(opt, now) }), o), lokaal = [];
   for (const g of gemeenten) { const d = await source('w-' + g.id, g.n * .6, async () => ({ rows: await haal(g, { ...opt, tries: 3 }) }), o); if (d) lokaal.push({ ...d, g }); }
@@ -63,7 +64,7 @@ export async function build({ dir = 'werk', osm, now = new Date(), min = { osm: 
   const sources = Object.keys(by).map(id => { const { name, credit, licence, url } = PB.SOURCES[id]; return { id, name, credit, licence, url, date: dates[id], count: by[id], ...(id === 'gemeente' && { wie }) }; });
   const { cells, counts, total } = split(rows), wcs = rows.filter(r => r[2].includes('wc')), tel = f => wcs.filter(f).length;
   console.log('Totaal:', rows.length, JSON.stringify(by), '|', PB.TEL.map((t, i) => t + ' ' + total[i]).join(', '), '| vakjes:', Object.keys(cells).length);
-  console.log('Toiletten:', Object.entries({ 'in een gebouw': r => r[4].v, klanten: r => r[4].a === 'customers', 'niet nagekeken': r => r[4].k, 'met tijden': r => r[4].h, 'met prijs': r => r[4].f || r[4].c, 'voor wie': r => r[4].x, 'alleen heren': r => r[4].x === 'm', 'alleen dames': r => r[4].x === 'v', rolstoel: r => r[4].w, verschoontafel: r => r[4].l }).map(([k, f]) => `${k} ${tel(f)}`).join(', '));
+  console.log('Toiletten:', Object.entries({ 'in een gebouw': r => r[4].v, klanten: r => r[4].a === 'customers', 'niet nagekeken': r => r[4].k === 1, 'cafés en restaurants': r => r[4].k === 2, 'met tijden': r => r[4].h, 'met prijs': r => r[4].f || r[4].c, 'voor wie': r => r[4].x, 'alleen heren': r => r[4].x === 'm', 'alleen dames': r => r[4].x === 'v', rolstoel: r => r[4].w, verschoontafel: r => r[4].l }).map(([k, f]) => `${k} ${tel(f)}`).join(', '));
   return { index: { date: main.date, v: now.toISOString().slice(0, 10), tel: PB.TEL, sources, total, cells: counts }, cells };
 }
 export async function save({ index, cells }, out = 'data') {

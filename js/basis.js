@@ -42,7 +42,7 @@
 
   // Een rij is [lat, lon, soorten, id, weetjes]. Weetjes, alleen als we het weten:
   // n naam, h openingstijden, f gratis (no) of betaald (yes), c bedrag, a toegang, v in een gebouw, w rolstoel, x voor wie (m mannen, v vrouwen, b iedereen),
-  // u alleen urinoirs, l verschoontafel, s werkt niet het hele jaar, g plek geschat, o mogelijk verouderd, j jaar
+  // u alleen urinoirs, l verschoontafel, k meestal een toilet maar niet nagekeken (2: café of restaurant), s werkt niet het hele jaar, g plek geschat, o mogelijk verouderd, j jaar
   const DICHT = /^(customers|residents|permit)$/;
   const open = r => { const i = r[4] && typeof r[4] === 'object' ? r[4] : {}; return { lat: r[0], lon: r[1], types: r[2].split(',').filter(t => TYPE_IDS.includes(t)), id: r[3], i, restricted: DICHT.test(i.a || ''), source: bron(r[3]), old: !!i.o, year: i.j || 0 }; };
   // Gegevens van buiten kunnen kapot of vervalst zijn. Alleen goede rijen blijven over, zodat een slechte rij de app niet stopt.

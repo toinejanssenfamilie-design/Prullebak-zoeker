@@ -12,6 +12,8 @@ const ONBEMAND = /\b(tango|tinq|firezone|argos|avia xpress|esso express|shell ex
 function kans(t) {
   const naam = t.name || t.brand || '', keten = KETEN.test(t.brand || '') || KETEN.test(t.name || '');
   if (!naam) return false;
+  // Cafés en restaurants waar je kunt zitten: 2, die laat de app alleen zien als je erom vraagt.
+  if (/^(restaurant|cafe|pub|bar|biergarten)$/.test(t.amenity || '') && !keten && !/^(only|yes)$/.test(t.takeaway || '') && t.indoor_seating !== 'no') return 2;
   if (/^(library|hospital|townhall)$/.test(t.amenity || '') || t.shop === 'mall' || t.highway === 'services') return true;
   if (t.amenity === 'fast_food' || t.amenity === 'restaurant' || t.shop === 'department_store' || t.shop === 'furniture' || t.shop === 'variety_store') return keten && t.takeaway !== 'only';
   if (t.shop === 'garden_centre') return /intratuin|tuincentrum|groenrijk|tuinland|life ?& ?garden|garden ?center/i.test(naam);
@@ -48,7 +50,7 @@ export function fromOsm(e) {
     h: text(eerste(t['toilets:opening_hours'], t['opening_hours:toilets'], misschien || inside ? eerste(t['opening_hours:shop'], t['opening_hours:kiosk']) : '', t.opening_hours), 160),
     f: /^(yes|no|donation)$/.test(fee || '') ? fee : bedrag ? 'yes' : undefined,
     c: text(bedrag, 30),
-    a: wc && guests ? 'customers' : /^(customers|residents|permit)$/.test(t.access || '') ? t.access : undefined, v: wc && !los ? 1 : undefined, k: misschien ? 1 : undefined,
+    a: wc && guests ? 'customers' : /^(customers|residents|permit)$/.test(t.access || '') ? t.access : undefined, v: wc && !los ? 1 : undefined, k: misschien ? +misschien : undefined,
     w: /^(yes|no|limited)$/.test(rol) ? rol : undefined, ...(wc && voorWie(t)), l: wc && /^(yes|limited|room|\d+)$/.test(luier || '') ? 1 : undefined,
     s: !wc && t.seasonal && t.seasonal !== 'no' ? 1 : undefined,
     g: /locatie geschat/i.test(t.fixme || '') ? 1 : undefined
