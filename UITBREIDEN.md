@@ -10,7 +10,7 @@ Elke uitbreiding is een eigen bestand `js/x-<naam>.js` (en eventueel `css/x-<naa
 - Gegevens (alleen wat geladen is; eerst `await PBLijst.near(punt, soort, n)` of `PBLijst.need(PBLijst.within(punt, meters))`): `bins` ({lat, lon, types[], id, restricted, dog}), `me`, `from`, `chosen`, `filter`, `log`, `nearest(punt, soort, n)`, `ready` (belofte).
 - `target`: waar de wijzer nu naartoe loopt (een bak, toilet of andere plek), of null. Gebruik dit in de wijzer, en niet `chosen`: die is leeg als je naar een toilet loopt. `target.id === chosen?.id` betekent: het is een bak.
 - Doen: `choose(bak)`, `show([punten], zoom)`, `find(soort)`, `go(tab)`, `toast(tekst)`, `send(tekst, url)`, `copy`.
-- Gebeurtenissen: `on('place'|'choose'|'thrown'|'theme'|'guide', f)` (guide: bak bij start, null bij stop).
+- Gebeurtenissen: `on('place'|'choose'|'theme'|'guide', f)` (guide: bak bij start, null bij stop).
 - Wijzer starten: `startGuide(plek, { naam, host, nog })`. `host` is het element met je kaartje, `nog()` zegt of de plek nog open staat. Bij een bak laat je het tweede deel weg.
 - Wijzer: `steer(f)` met `f(me, bak) => null | { to, left, say }` laat de pijl ergens anders heen wijzen.
 - Laden: `skelet(aantal)` geeft grijze regels voor een lijst die nog komt (standaard 5). Zo verspringt er niets. Gebruik geen eigen tekst als 'Laden…'.
@@ -28,15 +28,15 @@ Regels: eenvoudig Nederlands, geen innerHTML met gegevens van buiten, CSP in ind
 Volgorde van laden: `tokens.css`, `style.css`, daarna `css/x-*.css` zoals in `index.html`. Wat later komt, wint.
 - `tokens.css`: alle kleuren (licht en donker), maten en letters (`--t1` tot `--t7`, in rem). Gebruik deze namen, geen losse kleuren of px voor letters.
 - `style.css`: basis en indeling. `css/x-stijl.css`: het uiterlijk van knoppen, chips, lijsten, kaartje, wijzer en Meer.
-- Per deel: `x-kaartje` (kaartje, Melden, wijzer, begint met `kk-`), `x-lijst` (Dichtbij, Afvalhulp, laden, `xl-`), `x-instel` (Instellingen, `in-`), `x-account` (`xa-`), `x-badges` (`xb-`), `x-welkom`, `x-plekken` (toiletten, schakelaar, keuzetegels), `x-gebaren` (vegen en indrukken).
-- Klein: `x-route`, `x-rondje`, `x-toevoegen`, `x-check`, `x-melden`, `x-snel`, `x-bronnen`.
+- Per deel: `x-kaartje` (kaartje, Melden, wijzer, begint met `kk-`), `x-lijst` (lijsten, laden, `xl-`), `x-instel` (Instellingen, `in-`), `x-account` (`xa-`), `x-welkom`, `x-plekken` (toiletten, schakelaar, keuzetegels), `x-gebaren` (vegen en indrukken).
+- Klein: `x-route`, `x-toevoegen`, `x-check`, `x-melden`, `x-snel`, `x-bronnen`.
 - `css/x-stem.css` komt als laatste: grotere letters (`data-tekst`) en meer contrast (`data-contrast`). `x-stem.js` rekent vanaf de lettergrootte van de telefoon.
 - Afspraken: ruimte 4, 8, 16 of 24. Hoeken `--r-knop`, `--r` en `--r-blad`. Dikte 400, 600 of 700. Geel alleen voor toevoegen en beloning. Nieuwe klassen krijgen een eigen begin.
 
 ## De kaart
 `js/kaart.js` toont een vloeiende kaart (MapLibre met tegels van OpenFreeMap). Lukt dat niet, dan komt vanzelf de gewone Leaflet-kaart. Kijk nooit in de html van de kaart: gebruik dit, dat werkt op allebei.
 - `const l = PBApp.mapLayer()`: eigen laag. `l.marker({lat, lon}, element, {size, anchor, title, onclick, top})`, `l.line([punten], {color, width, dash, edge})`, `l.clear()`, `l.remove()`. `size` is 44 of [breed, hoog], `dash` bijvoorbeeld '1 12', `edge` een kleur voor een rand.
-- `PBApp.hideBins('naam', true | 'zacht' | false)`: bakken en gekozen bak weg, vager, of weer gewoon. Je eigen stip blijft. `PBApp.hideLine('naam', true | false)`: het stippellijntje naar de bak. Zet het altijd zelf weer uit, met dezelfde naam.
+- `PBApp.hideLine('naam', true | false)`: het stippellijntje naar de gekozen plek. Zet het altijd zelf weer uit, met dezelfde naam.
 - `PBApp.map` werkt als een Leaflet-kaart: `setView`, `panTo`, `panInside`, `fitBounds`, `getCenter`, `getZoom`, `getBounds`, `getSize`, `getContainer`, `project`, `latLngToContainerPoint`, `on`, `off`, `createPane`, `addLayer`, `removeLayer`, `hasLayer`. `getZoom()` kan een kommagetal zijn (16,4): rond zelf af.
 - Lagen: `L.marker` met `L.divIcon`, `L.layerGroup`, `L.polyline`, `L.polygon`, `L.circle`, `L.circleMarker`. Niet op de vloeiende kaart: popups, tooltips, `L.tileLayer` en css op `.leaflet-marker-pane` of `.leaflet-overlay-pane` (een kleur via `className` werkt wel).
 - Gebeurtenissen: `map.on('thema')` (licht of donker), `map.on('engine')` (overgeschakeld op Leaflet). `map.engine` is 'maplibre' of 'leaflet', `map.gl` de echte MapLibre-kaart of null.

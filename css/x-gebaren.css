@@ -9,16 +9,12 @@
 .x-weg-blad{z-index:15;visibility:hidden;pointer-events:none;box-shadow:-8px 0 24px #0000001f}
 .x-doek{position:absolute;inset:0;z-index:14;background:var(--grond);opacity:0;pointer-events:none}.x-doek.aan{opacity:1}
 /* vorige en volgende */
-.x-blader{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-top:10px}
-.x-blader .knop{hyphens:none;white-space:nowrap;min-height:46px;padding:6px 8px;gap:6px;font-size:var(--t2)}.x-blader>span{min-width:62px;color:var(--grijs);font-size:0.882rem;text-align:center;font-variant-numeric:tabular-nums}
-.x-blader+.vier{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}
-@media(max-width:340px){.x-blader{gap:4px}.x-blader .knop{font-size:0.882rem;gap:4px;padding:6px 4px}.x-blader>span{min-width:52px;font-size:0.824rem}}
 /* indrukken */
 .knop,.chip,.rond,#locate,#tabs .i,.keuze button,.item .bol,.item img{transition:transform .18s ease-out}
 .knop:active,.chip:active,#locate:active,.keuze button:active{transform:scale(.98);transition-duration:.07s}
 .rond:active{transform:scale(.94);transition-duration:.07s}
 #tabs button:active .i{transform:scale(.92);transition-duration:.07s}
 .item:active .bol,.item:active img{transform:scale(.95);transition-duration:.07s}
-@media(max-height:620px){.kaartje{max-height:calc(100vh - var(--tab) - var(--veilig) - env(safe-area-inset-top) - 84px);max-height:calc(100dvh - var(--tab) - var(--veilig) - env(safe-area-inset-top) - 84px)}.kaartje::before{margin:-5px auto 6px}.x-blader{margin-top:8px}.x-blader+.vier{margin-top:8px}.x-blader+.vier .knop{min-height:52px}}
-@media(min-height:621px) and (max-height:720px){.kaartje{padding:14px}.meet{margin:8px 2px 10px}.x-blader,.x-blader+.vier{margin-top:8px}.x-blader+.vier .knop{min-height:54px}}
-@media(max-height:460px) and (orientation:landscape){.kaartje{max-height:calc(100vh - var(--tab) - 24px);max-height:calc(100dvh - var(--tab) - 24px)}.kaartje .knop.hoofd{min-height:50px}.x-blader+.vier .knop{flex-direction:row;min-height:44px}.x-blader .knop{min-height:44px}}
+@media(max-height:620px){.kaartje{max-height:calc(100vh - var(--tab) - var(--veilig) - env(safe-area-inset-top) - 84px);max-height:calc(100dvh - var(--tab) - var(--veilig) - env(safe-area-inset-top) - 84px)}.kaartje::before{margin:-5px auto 6px}}
+@media(min-height:621px) and (max-height:720px){.kaartje{padding:14px}.meet{margin:8px 2px 10px}}
+@media(max-height:460px) and (orientation:landscape){.kaartje{max-height:calc(100vh - var(--tab) - 24px);max-height:calc(100dvh - var(--tab) - 24px)}.kaartje .knop.hoofd{min-height:50px}}

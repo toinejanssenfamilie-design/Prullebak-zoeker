@@ -2,7 +2,6 @@
 .stemknop{display:flex;align-items:center;gap:7px;flex:none;min-height:44px;margin-left:auto;padding:0 14px 0 10px;border:0;border-radius:22px;background:#ffffff24;color:#fff;font-size:16px;font-weight:600;white-space:nowrap}
 .stemknop[aria-pressed=true]{background:#fff;color:#4033c7}.stemknop:active{transform:scale(.97)}
 #guide .boven{gap:10px}#guide .boven>span:first-child{min-width:0;text-align:left;overflow-wrap:anywhere;hyphens:auto}
-.view .stemuitleg{margin:10px auto 0;font-size:15px}
 /* grotere letters: maten in rem groeien vanzelf mee, want x-stem.js zet de maat van html (vanaf die van je telefoon).
    Van elke vaste maat in px maakt x-stem.js "maat x --letters". De procenten hier gelden tot dat script klaar is. */
 :root[data-tekst=groot]{font-size:122.2%;--letters:1.15;--tab:max(68px,calc(29px + 1.9rem))}
@@ -16,7 +15,6 @@
 [data-tekst] .groep{font-size:17px}
 [data-tekst] #card .uitleg{font-size:calc(15px*var(--letters))!important}
 [data-tekst] #card{max-height:calc(100dvh - var(--tab) - var(--veilig) - 100px);overflow-y:auto;border-radius:26px}
-[data-tekst] .vier{grid-template-columns:1fr 1fr}[data-tekst] .vier .knop{flex-direction:row;gap:8px;min-height:50px;font-size:calc(14px*var(--letters));letter-spacing:0}
 [data-tekst=extra] .rij,[data-tekst=extra] .keuze,[data-tekst=extra] .keuze.twee{grid-template-columns:1fr}
 [data-tekst] .open{padding-left:16px}[data-tekst] .knop.hoofd{font-size:min(1rem,5.8vw)}
 @media(max-width:480px){[data-tekst] #tabs button{font-size:min(14px,3.4vw);letter-spacing:-.01em}[data-tekst] .cijfers{gap:6px}[data-tekst] .cijfers div{padding-inline:4px}[data-tekst] .item .m{font-size:16px}}
@@ -30,9 +28,9 @@
 @media(max-width:360px){[data-tekst=extra] .kaartje>.kop>img{display:none}}
 /* meer contrast: alles uit de bestaande kleuren, dus goed in licht en donker */
 :root[data-contrast=hoog][data-contrast]{--grijs:var(--inkt);--lijn:var(--rand);--rand:var(--inkt);--licht:var(--paneel);--op-licht:var(--inkt);--vlak:var(--paneel)}
-[data-contrast=hoog] :is(.knop:not(.hoofd),.chip,.rond,.kaartje,.lijst,.leegvak,.keuze,.veld,#search,#results,#locate,#status,.item .bol,#tabs [aria-current] .i,.schakel,#plek-balk,#toilet-erbij,#lijst-knop,.cijfers div,.xb-vak,.xb-badges li,.plek-keuze:not(.vijf) button,.plek-keuze.vijf){box-shadow:inset 0 0 0 2px var(--inkt)}
-[data-contrast=hoog] :is(.chip,.keuze button,.schakel button,.plek-keuze button)[aria-pressed=true]{background:var(--inkt);color:var(--paneel)}
-[data-contrast=hoog] .view :is(.keuze,.schakel){background:var(--paneel)}
+[data-contrast=hoog] :is(.knop:not(.hoofd),.chip,.rond,.kaartje,.lijst,.leegvak,.keuze,.veld,#search,#results,#locate,#status,.item .bol,#tabs [aria-current] .i,#plek-balk,#toilet-erbij,#lijst-knop,.cijfers div,.plek-keuze:not(.vijf) button,.plek-keuze.vijf){box-shadow:inset 0 0 0 2px var(--inkt)}
+[data-contrast=hoog] :is(.chip,.keuze button,.plek-keuze button)[aria-pressed=true]{background:var(--inkt);color:var(--paneel)}
+[data-contrast=hoog] .view :is(.keuze){background:var(--paneel)}
 [data-contrast=hoog] .keuze button{text-decoration:none}[data-contrast=hoog] [aria-pressed=true]:is(.chip,.keuze button){text-decoration:underline;text-underline-offset:4px}
 [data-contrast=hoog] #tabs{border-top:2px solid var(--inkt)}[data-contrast=hoog] #tabs [aria-current]{text-decoration:underline;text-underline-offset:3px}
 [data-contrast=hoog] #q::placeholder,[data-contrast=hoog] .veld input::placeholder{color:var(--inkt);opacity:1}
