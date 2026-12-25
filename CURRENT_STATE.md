@@ -28,7 +28,7 @@ Pinloo = de vroegere Binloo. Prullenbakken, afvalhulp, spel, rondje en badges zi
 - **Pijl of kaart (25 dec)**: op het kaartje staan `Volg de pijl` en `Volg de kaart`. De kaart is dezelfde wijzer met klasse `kaart` (`zetVorm`, `volgMij` in `js/app.js`); de route komt uit `js/x-route.js` (haak `gidskaart`).
 - **Nooit gokken (wens van Toine, 25 dec)**: alleen toiletten waarvan een bron zegt dat ze er zijn. Rijen met k (gok), g (plek geschat) of o (verouderd) vallen weg in `merge` en in `PB.clean` (`PB.zeker`). Cafés zonder toiletgegevens staan er niet in.
 - **Adressen**: `scripts/straten.mjs` zoekt per plek het dichtstbijzijnde adres (PDOK), bewaard in `werk/straten.json`. Rijen hebben extra p q e b t d r m, zie `js/basis.js`.
-- `pinloo.nl` kopen (was vrij op 25 december), daarna CNAME, Google, Supabase, Creem en QR omzetten.
+- **pinloo.nl (gekocht 25 dec, OVHcloud)**: DNS wijst naar GitHub Pages (4x A, 4x AAAA, www CNAME). Functies `betaal` en `account` en de Supabase redirect-URLs kennen pinloo.nl al. App getest in de hoofdmap: 74 proeven, 0 fout. Nog, in deze volgorde: wachten tot DNS werkt, Toine zet pinloo.nl bij GitHub Settings > Pages, daarna canonical, og en manifest-id, Supabase Site URL, Google (Search Console, domein, branding) en `iphone/laag.js`.
 - Creem: winkel en product heten sinds 25 dec Pinloo (Plus), nog testmodus. Nog: account laten controleren, echte sleutel en webhook, iDEAL nakijken. KvK bellen na kerst.
 - Google-inlogscherm: naam staat sinds 25 dec op Pinloo, maar Google toont hem pas na "Verify branding". Doen na pinloo.nl.
 - Meer open lijsten met toiletten zoeken.
