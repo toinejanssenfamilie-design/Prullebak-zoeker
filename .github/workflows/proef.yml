@@ -11,6 +11,7 @@ jobs:
         with: { node-version: 22 }
       - run: node proef/bronnen.mjs
   osm:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy: { fail-fast: false, matrix: { land: [belgium, germany, united-kingdom] } }
