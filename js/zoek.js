@@ -4,7 +4,7 @@
   'use strict';
   const LAND = { be: 'België', de: 'Duitsland', gb: 'Verenigd Koninkrijk' }, kaal = s => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[^a-z0-9]/g, '');
   const bestand = s => { const k = kaal(s).slice(0, 2); return /^[a-z]{2}$/.test(k) ? k : null; };
-  const bak = new Map(), haal = async (url, ms = 9000) => { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  const gehad = new Map(), haal = async (url, ms = 9000) => { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
   async function nl(q, c) {
     const u = new URLSearchParams({ q, rows: 40, fl: 'weergavenaam,type,centroide_ll', fq: 'type:(weg OR adres OR postcode OR woonplaats)', ...(c && { lat: c.lat.toFixed(2), lon: c.lon.toFixed(2) }) }), uit = [];
     for (const d of (await haal('https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?' + u)).response.docs) { const m = /POINT\(([\d.]+) ([\d.]+)\)/.exec(d.centroide_ll), p = m && { lon: +m[1], lat: +m[2], name: String(d.weergavenaam), plaats: d.type === 'woonplaats' }; if (p && PB.inGebied(p)) uit.push(p); }
@@ -13,8 +13,8 @@
   // Rij: [naam, lat, lon, land, rang (0 stad, 1 plaats, 2 dorp of wijk), stad in de buurt]. De grootste staan voorop.
   async function verder(q, c) {
     const f = bestand(q), k = kaal(q); if (!f) return [];
-    if (!bak.has(f)) { const p = haal(`data/p/${f}.json`).then(d => Array.isArray(d.p) ? d.p : []); bak.set(f, p); p.catch(() => bak.delete(f)); }
-    const uit = (await bak.get(f)).filter(r => Array.isArray(r) && typeof r[0] === 'string' && Object.hasOwn(LAND, r[3]) && PB.inGebied({ lat: r[1], lon: r[2] }) && kaal(r[0]).startsWith(k))
+    if (!gehad.has(f)) { const p = haal(`data/p/${f}.json`).then(d => Array.isArray(d.p) ? d.p : []); gehad.set(f, p); p.catch(() => gehad.delete(f)); }
+    const uit = (await gehad.get(f)).filter(r => Array.isArray(r) && typeof r[0] === 'string' && Object.hasOwn(LAND, r[3]) && PB.inGebied({ lat: r[1], lon: r[2] }) && kaal(r[0]).startsWith(k))
       .map(r => { const p = { lat: r[1], lon: r[2] }; return { ...p, name: [r[0], r[5], LAND[r[3]]].filter(Boolean).join(', '), rang: r[4], gelijk: kaal(r[0]) === k, ver: c ? PB.distance(c, p) : 0 }; });
     return uit.sort((a, b) => b.gelijk - a.gelijk || a.rang - b.rang || (a.rang ? a.ver - b.ver : 0)).slice(0, 5);
   }
