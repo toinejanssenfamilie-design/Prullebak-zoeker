@@ -86,5 +86,8 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - Geheimen, door Toine zelf in Supabase bij Edge Functions, Secrets: CREEM_KEY, CREEM_PRODUCT, CREEM_WEBHOOK en als laatste VERKOOP=aan. De koopknop gaat dan vanzelf aan. Webhook-adres: `https://ppvwlsxonuybcopdvubd.supabase.co/functions/v1/betaal`, berichten: checkout.completed, refund.created, dispute.created.
 - Met een test-sleutel (creem_test_) ziet alleen Toine (gratis Plus) de knop 'Doe een testbetaling'. Die geeft nooit Plus.
 - Product in Creem: Binloo Plus, 2,99 EUR, eenmalig, btw in de prijs.
+- 25 december 2026: testbetaling door Toine GELUKT (hele weg: knop, Creem, terug in Binloo; database: test, betaald; geen Plus gegeven). CREEM_KEY (test) en CREEM_PRODUCT (test: prod_4vYMAycPTZN5J4uqgyj5jU) staan in Supabase. Webhook en terugbetalen nog NIET echt getest.
+- iDEAL stond niet op de testkassa (wel kaart, Google Pay, Alipay). Creem noemt iDEAL wel voor Nederland, eenmalig. Navragen bij Creem voor de echte verkoop, anders de tekst in Binloo aanpassen.
+- Nog voor echt verkopen: eigen domein, KvK bellen, Creem "Get verified", echte sleutel + product + webhook, naam en contact in voorwaarden.html, andere routedienst dan FOSSGIS, dan VERKOOP=aan.
 - Voor VERKOOP=aan nog nodig: andere routedienst dan FOSSGIS (niet-commercieel), KvK-vraag door Toine, en naam en contactgegevens in `voorwaarden.html` nakijken.
 - Slot op Plus: de server beslist. Bij elke start en bij Breng me terug kijkt de app opnieuw.
