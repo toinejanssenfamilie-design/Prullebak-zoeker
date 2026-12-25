@@ -1,6 +1,6 @@
 // Edge Function `account`. Deploy met verify_jwt = false: wie een account maakt heeft nog geen sleutel.
 // Acties: maak, herstel, wachtwoord, code. Log hier nooit de inhoud van een verzoek.
-const APPS = ['https://toinejanssenfamilie-design.github.io', 'capacitor://localhost'], DOMEIN = '@gebruiker.binloo.invalid', BASE = Deno.env.get('SUPABASE_URL')!;
+const APPS = ['https://pinloo.nl', 'https://toinejanssenfamilie-design.github.io', 'capacitor://localhost'], DOMEIN = '@gebruiker.binloo.invalid', BASE = Deno.env.get('SUPABASE_URL')!;
 const uit = (naam: string) => { try { return Object.values(JSON.parse(Deno.env.get(naam) || '{}'))[0] as string; } catch { return ''; } };
 const SLEUTEL = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || uit('SUPABASE_SECRET_KEYS');
 const KOP = { 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };

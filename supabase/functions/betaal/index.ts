@@ -3,10 +3,11 @@
 // Verkopen kan pas met een echte sleutel, alle vier de geheimen en VERKOOP = aan.
 // Met een test-sleutel kan alleen iemand met gratis Plus een nepbetaling doen, en die geeft nooit Plus.
 // Acties van de app: stand, koop, kijk. Berichten van Creem moeten een geldige handtekening hebben, en wat er is betaald vragen we altijd zelf nog eens op.
-const SITE = 'https://toinejanssenfamilie-design.github.io', PAGINA = SITE + '/Prullebak-zoeker/', BASE = Deno.env.get('SUPABASE_URL')!;
+// De site staat op pinloo.nl. Het oude adres blijft ook werken.
+const PAGINAS: Record<string, string> = { 'https://pinloo.nl': 'https://pinloo.nl/', 'https://toinejanssenfamilie-design.github.io': 'https://toinejanssenfamilie-design.github.io/Prullebak-zoeker/' }, BASE = Deno.env.get('SUPABASE_URL')!;
 const uit = (naam: string) => { try { return Object.values(JSON.parse(Deno.env.get(naam) || '{}'))[0] as string; } catch { return ''; } };
 const SLEUTEL = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || uit('SUPABASE_SECRET_KEYS');
-const KOP = { 'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+const KOP = { 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
 const STATUS: Record<string, number> = { TE_VAAK: 429, HEEFT_AL: 409, NIET_INGELOGD: 401, NIET_TE_KOOP: 403, STUK: 500 };
 class Fout extends Error {}
 const mis = (code: string): never => { throw new Fout(code); };
@@ -53,7 +54,7 @@ const ACTIES: Record<string, (b: any, req: Request) => Promise<unknown>> = {
   async koop(b, req) {
     if (!teKoop() && !isTest()) mis('NIET_TE_KOOP'); if (b.akkoord !== true) mis('VERZOEK_ONGELDIG');
     const u = await wie(req), m = await sql('mag', { p_id: u, p_test: isTest() }); if (m !== 'OK') mis(m);
-    const r = await creem('', { product_id: product(), request_id: crypto.randomUUID(), success_url: PAGINA + '?betaald=1' });
+    const r = await creem('', { product_id: product(), request_id: crypto.randomUUID(), success_url: (PAGINAS[req.headers.get('origin') || ''] || PAGINAS['https://pinloo.nl']) + '?betaald=1' });
     const p = await r.json().catch(() => null), link = p?.checkout_url;
     if (!r.ok || !ID.test(p?.id) || !/^https:\/\/([a-z0-9-]+\.)*creem\.io\//.test(link)) { console.error('creem koop', r.status); mis('STUK'); }
     await sql('nieuw', { p_id: u, p_betaling: p.id, p_test: p.mode !== 'prod' }); return { link };
@@ -62,7 +63,9 @@ const ACTIES: Record<string, (b: any, req: Request) => Promise<unknown>> = {
   async kijk(_b, req) { const id = await sql('laatste', { p_id: await wie(req) }); return { stand: id ? await verwerk(id) : null, test: isTest() }; }
 };
 
-Deno.serve(async (req: Request) => {
+const herkomst = (req: Request) => { const van = req.headers.get('origin') || ''; return Object.hasOwn(PAGINAS, van) ? van : 'https://pinloo.nl'; };
+Deno.serve(async (req: Request) => { const r = await antwoord(req); r.headers.set('Access-Control-Allow-Origin', herkomst(req)); return r; });
+async function antwoord(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: KOP });
   const soort = req.headers.get('content-type') || '';
   const teken = req.headers.get('creem-signature');
@@ -71,9 +74,9 @@ Deno.serve(async (req: Request) => {
     catch { return new Response('later', { status: 503 }); }   // Creem probeert het dan nog eens
   }
   try {
-    const van = req.headers.get('origin'); if (req.method !== 'POST' || (van && van !== SITE) || !soort.startsWith('application/json')) mis('VERZOEK_ONGELDIG');
+    const van = req.headers.get('origin'); if (req.method !== 'POST' || (van && !Object.hasOwn(PAGINAS, van)) || !soort.startsWith('application/json')) mis('VERZOEK_ONGELDIG');
     const tekst = await req.text(); if (tekst.length > 500) mis('VERZOEK_ONGELDIG'); let b: any = null; try { b = JSON.parse(tekst); } catch { /* hieronder */ }
     if (!b || typeof b !== 'object' || typeof b.actie !== 'string' || !Object.hasOwn(ACTIES, b.actie)) mis('VERZOEK_ONGELDIG');
     return stuur(await ACTIES[b.actie](b, req));
   } catch (e) { const code = e instanceof Fout ? e.message : 'STUK'; if (!(e instanceof Fout)) console.error('fout', (e as Error)?.name); return stuur({ fout: code }, STATUS[code] || 400); }
-});
+}
