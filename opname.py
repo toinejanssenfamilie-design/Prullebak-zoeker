@@ -19,7 +19,7 @@ class Film:
         d=dict(s.pw_iphone); s.c=b.new_context(**d,bypass_csp=True,service_workers='block',locale='nl-NL',timezone_id='Europe/Amsterdam',geolocation={'latitude':pos[0],'longitude':pos[1],'accuracy':5},permissions=['geolocation'])
         o={'pb_x_welkom':'{"gezien":true,"uitleg":true,"tip":true}',**opslag}
         s.c.add_init_script("""Object.defineProperty(navigator,'standalone',{value:true});if(!sessionStorage.z){sessionStorage.z=1;const o=%s;for(const k in o)localStorage.setItem(k,o[k])}
-          document.addEventListener('DOMContentLoaded',()=>{const e=document.createElement('style');e.textContent=':root{--letter:"Inter"!important;--kopletter:"Inter"!important}*:focus,*:focus-visible{outline:none!important}::-webkit-scrollbar{display:none}#stage .leaflet-control-attribution,.maplibregl-ctrl-attrib{opacity:.0}';document.head.append(e)});"""%json.dumps(o))
+          document.addEventListener('DOMContentLoaded',()=>{const e=document.createElement('style');e.textContent='body,button,input,textarea,select{font-family:"Inter"!important}:root{--letter:"Inter"!important;--kopletter:"Inter"!important}*:focus,*:focus-visible{outline:none!important}::-webkit-scrollbar{display:none}#stage .leaflet-control-attribution,.maplibregl-ctrl-attrib{opacity:.0}';document.head.append(e)});"""%json.dumps(o))
         s.c.route('**/rest/v1/rpc/**',nep); s.c.route('**/*.css',css); s.c.clock.install(time='2026-12-22T14:20:00+01:00'); s.p=s.c.new_page(); s.p.on('pageerror',lambda e:print('T FOUT',str(e)[:200])); s.pos=pos; s.n=0; s.naam=None; s.gps=None
         s.p.goto(U); s.p.wait_for_timeout(7000)
     def zet(s,p): s.pos=p; s.c.set_geolocation({'latitude':p[0],'longitude':p[1],'accuracy':5})
@@ -29,7 +29,7 @@ class Film:
     def stap(s,n=1,doe=None,wacht=0):
         for i in range(n):
             if doe: doe(i/max(1,n-1),i)
-            s.p.evaluate("""()=>{for(const a of document.getAnimations()){if(a.__f)continue;a.__f=1;a.pause()}for(const a of document.getAnimations()){const e=a.effect?.getComputedTiming().endTime??0,t=(a.currentTime||0)+33.333;if(t>=e&&isFinite(e)){try{a.finish()}catch{}}else a.currentTime=t}}""")
+            s.p.evaluate("""()=>{for(const a of document.getAnimations()){if(a.__f)continue;a.__f=1;a.pause()}for(const a of document.getAnimations()){const e=a.effect?.getComputedTiming().endTime??0,t=(a.currentTime||0)+33.333;if(t>=e&&isFinite(e)){const k=a.onfinish;a.onfinish=null;try{a.finish()}catch{}try{k?.call(a,{})}catch{}}else a.currentTime=t}}""")
             s.p.clock.run_for(33 if s.n%3 else 34)
             if wacht: s.p.wait_for_timeout(wacht)
             s.p.screenshot(path=f'f/{s.naam}/{s.n:04d}.jpg',type='jpeg',quality=95); s.n+=1
@@ -52,7 +52,7 @@ def wc(b):
     doel=tuple(p.evaluate('[PBApp.chosen.lat,PBApp.chosen.lon]')); f.tik(knop(p,'Meer info','#card')); f.stap(24); h=p.evaluate("(()=>{const v=document.querySelector('#view');return Math.min(430,v.scrollHeight-v.clientHeight)})()")
     f.stap(50,lambda q,i:p.evaluate("y=>{document.querySelector('#view').scrollTop=y}",h*zacht(q))); f.stap(10); f.tik(knop(p,'Loop hierheen','#view')); p.wait_for_timeout(300)
     van=f.pos; f.loop(van,doel,85,eind=1); f.stap(45,wacht=10); print('T gids',p.locator('#guide').inner_text().replace('\n',' | '))
-    f.tik(knop(p,'Ik ben er','#guide')); f.stap(22); s=p.locator('.ster-rij button').nth(4); print('T sterren',s.is_visible())
+    f.tik(knop(p,'Ik ben er','#guide')); f.stap(22); s=p.locator('#card .ster-rij button').nth(4); print('T sterren',s.is_visible())
     f.tik(s); p.wait_for_timeout(400); f.stap(45); f.klaar()
 def fiets(b):
     f=Film(b,FT); p=f.p; p.locator('#locate').click(); p.wait_for_timeout(4500)
