@@ -25,7 +25,7 @@ class Film:
     def zet(s,p): s.pos=p; s.c.set_geolocation({'latitude':p[0],'longitude':p[1],'accuracy':5})
     def kompas(s,g): s.p.evaluate("g=>{const e=new Event('deviceorientation');e.webkitCompassHeading=g;e.webkitCompassAccuracy=5;dispatchEvent(e)}",g%360)
     def scene(s,naam):
-        s.naam=naam; s.n=0; os.makedirs('f/'+naam,exist_ok=True); s.p.clock.pause_at(s.p.evaluate('Date.now()')+400); s.p.wait_for_timeout(300)
+        s.naam=naam; s.n=0; os.makedirs('f/'+naam,exist_ok=True); s.p.clock.pause_at(s.p.evaluate('Date.now()')/1000+.4); s.p.wait_for_timeout(300)
     def stap(s,n=1,doe=None,wacht=0):
         for i in range(n):
             if doe: doe(i/max(1,n-1),i)
