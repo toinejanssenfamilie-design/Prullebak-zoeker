@@ -154,6 +154,7 @@ PBTaal.start({
     'Je kunt dit niet terugdraaien': 'You cannot undo this',
     'Deze plek weghalen, met je foto en notitie?': 'Remove this place, with your photo and note?',
     'Onthouden!': 'Saved!',
+    'Blijf even staan. Je plek wordt nog preciezer.': 'Stand still for a moment. Your spot is getting more accurate.',
     'Bewaard': 'Saved',
     'Let op: ongeveer {n} meter precies. Maak ook een foto.': 'Note: accurate to about {n} metres. Take a photo too.',
     'Ongeveer {n} meter precies': 'Accurate to about {n} metres',

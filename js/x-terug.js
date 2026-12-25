@@ -66,19 +66,34 @@
       A.locate().catch(() => {});   // vast zoeken, dan is hij straks preciezer
     });
   }
-  // Wacht even op de beste meting: hooguit 7 seconden, of tot hij op 8 meter precies is.
+  // Bewaart meteen met de plek die we al hebben. Pas als die er niet is, wachten we op de eerste die binnenkomt, ook als die nog grof is.
   async function meet() {
-    await A.locate(); let best = null; const eind = Date.now() + 7000;
-    while (true) { const m = A.me; if (m && Date.now() - m.at < 15000 && (!best || m.acc <= best.acc)) best = { lat: m.lat, lon: m.lon, acc: m.acc }; if (best?.acc <= 8 || Date.now() > eind) break; await new Promise(ok => setTimeout(ok, 250)); }
-    if (!best) throw new Error('Je locatie is nu niet te vinden. Probeer het buiten nog eens.'); return best;
+    if (A.me && Date.now() - A.me.at < 60000) return A.me;
+    const grof = new Promise((ok, nee) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(g => ok(meting(g)), nee, { enableHighAccuracy: false, timeout: 20000, maximumAge: 30000 }) : nee());
+    try { return await Promise.any([A.locate(), grof]); } catch (e) { throw e.errors?.[0] || e; }
+  }
+  const meting = g => ({ lat: g.coords.latitude, lon: g.coords.longitude, acc: g.coords.accuracy, at: g.timestamp || Date.now() });
+  const zetOp = (p, m) => { p.lat = +m.lat.toFixed(6); p.lon = +m.lon.toFixed(6); p.acc = Math.round(m.acc); };
+  // Daarna wordt de plek op de achtergrond preciezer: 7 seconden, en bij een grove plek hooguit 20.
+  let fijn = null;
+  function preciezer(p, m) {
+    fijn?.stop(); if (m.acc <= 8 && Date.now() - m.at < 10000 || !navigator.geolocation) return;
+    let oud = Date.now() - m.at > 10000; const start = Date.now();
+    const stop = () => { navigator.geolocation.clearWatch(id); clearInterval(klok); if (fijn?.p === p) { const toon = fijn.toon; fijn = null; toon?.(); } };
+    const id = navigator.geolocation.watchPosition(g => {
+      if (fijn?.p !== p) return; if (!plekken.includes(p)) return stop(); const n = meting(g); if (n.at < start - 2000) return;
+      if (oud || n.acc < p.acc) { oud = false; zetOp(p, n); bewaar(); fijn.toon?.(); } if (p.acc <= 8) stop();
+    }, () => {}, { enableHighAccuracy: true, maximumAge: 0 });
+    const klok = setInterval(() => { const t = Date.now() - start; if (t > 20000 || t > 7000 && !oud && p.acc <= 25) stop(); }, 500);
+    fijn = { p, stop, toon: null };
   }
   async function zet(s, stand, tegels) {
     const alle = [...tegels.children]; if (alle[0].disabled) return; alle.forEach(b => { b.disabled = true; }); stand.textContent = 'Je plek zoeken. Blijf even staan.';
     let m; try { m = await meet(); } catch (e) { if (stand.isConnected) { stand.textContent = e.message; alle.forEach(b => { b.disabled = false; }); } return; }
     if (!stand.isConnected || !P.heeft()) return;   // weggegaan, of geen Plus meer: dan bewaren we niets
-    const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), s, lat: +m.lat.toFixed(6), lon: +m.lon.toFixed(6), acc: Math.round(m.acc), t: Date.now(), n: '', f: '' };
+    const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), s, t: Date.now(), n: '', f: '' }; zetOp(p, m);
     plekken.unshift(p); if (!bewaar()) { plekken.shift(); kaart(); stand.textContent = 'Bewaren lukt niet op dit toestel.'; alle.forEach(b => { b.disabled = false; }); return; }
-    navigator.vibrate?.(60); A.closePage(); detail(p, true);
+    navigator.vibrate?.(60); preciezer(p, m); A.closePage(); detail(p, true);
   }
   function detail(p, net) {
     if (!plekken.includes(p) || !P.heeft()) return; let weg = false;
@@ -91,7 +106,8 @@
       foto();
       const acties = el('ul', { className: 'lijst' }, A.inArea(p) && A.action('kaart', 'Zet hem preciezer', 'Schuif de kaart tot het klopt', () => begin(p)), A.action('deel', 'Stuur naar een vriend', 'Wie de link heeft, ziet deze plek', () => A.send(p.s === 'afspreken' ? 'Hier spreken we af:' : 'Dit is de plek:', `${location.origin}${location.pathname}#samen=${p.lat.toFixed(5)},${p.lon.toFixed(5)},${p.s}`)), A.action('xb-wis', 'Weghalen', 'Je kunt dit niet terugdraaien', () => { weg = !weg; vraag.hidden = !weg; if (weg) vraag.scrollIntoView({ block: 'nearest' }); }));
       const vraag = el('div', { className: 'sp-stop', hidden: true }, el('p', { textContent: 'Deze plek weghalen, met je foto en notitie?' }), btn('Nee, bewaar hem', null, () => { weg = false; vraag.hidden = true; }), btn('Ja, haal weg', 'xb-wis', () => { clearTimeout(klok); haalWeg(p); A.closePage(); }, 'xb-rood'));
-      box.append(el('div', { className: 'tr-stand' }, speld(p.s), el('div', { role: 'status' }, el('b', { textContent: net ? 'Onthouden!' : ver(p) || 'Bewaard' }), el('span', { textContent: p.acc == null ? wanneer(p.t) : p.acc > 25 ? `Let op: ongeveer ${p.acc} meter precies. Maak ook een foto.` : `Ongeveer ${p.acc} meter precies` }))),
+      const hoe = el('span', {}), toon = () => { hoe.textContent = fijn?.p === p ? 'Blijf even staan. Je plek wordt nog preciezer.' : p.acc == null ? wanneer(p.t) : p.acc > 25 ? `Let op: ongeveer ${p.acc} meter precies. Maak ook een foto.` : `Ongeveer ${p.acc} meter precies`; }; toon(); if (fijn?.p === p) fijn.toon = toon;
+      box.append(el('div', { className: 'tr-stand' }, speld(p.s), el('div', { role: 'status' }, el('b', { textContent: net ? 'Onthouden!' : ver(p) || 'Bewaard' }), hoe)),
         btn(NAAM, 'tr-terug', () => { schrijf(); loop(p, S[p.s][1]); }, 'hoofd'), fotoVak, el('label', { className: 'sp-label', htmlFor: 'tr-notitie', textContent: 'Waar staat hij precies?' }), notitie, acties, vraag);
     });
   }
@@ -105,7 +121,7 @@
 
   // ---------- preciezer zetten ----------
   const kruis = el('div', { id: 'terug-richt', hidden: true }, el('span', { className: 'tr-kruis', 'aria-hidden': 'true' }), el('div', { className: 'tr-balk' }, el('p', { textContent: 'Schuif de kaart tot het kruis goed staat.' }), el('div', { className: 'rij' }, btn('Annuleer', null, () => klaar(false)), btn('Hier staat hij', 'check', () => klaar(true), 'hoofd')))); $('stage').append(kruis);
-  function begin(p) { richt = { p }; A.home(); A.go('kaart'); A.map.setView([p.lat, p.lon], 19, { animate: false }); kruis.hidden = false; document.body.classList.add('terug-richt'); kaart(); }
+  function begin(p) { if (fijn?.p === p) fijn.stop(); richt = { p }; A.home(); A.go('kaart'); A.map.setView([p.lat, p.lon], 19, { animate: false }); kruis.hidden = false; document.body.classList.add('terug-richt'); kaart(); }
   function klaar(ja) { const p = richt?.p; richt = null; kruis.hidden = true; document.body.classList.remove('terug-richt'); if (!p) return; if (ja) { const c = A.map.getCenter(); p.lat = +c.lat.toFixed(6); p.lon = +c.lng.toFixed(6); p.acc = null; bewaar(); A.toast('De plek is aangepast.'); } else kaart(); A.go('meer'); hoofd(); detail(p); }
 
   // ---------- een plek van iemand anders ----------

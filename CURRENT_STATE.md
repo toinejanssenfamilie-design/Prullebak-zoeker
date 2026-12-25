@@ -77,6 +77,7 @@ Versie 4 (Binloo, heel Nederland). Live: https://toinejanssenfamilie-design.gith
 - `js/x-plus.js`: `PBPlus.heeft()`, `open()`, `erbij({icoon,titel,uitleg,open})`, gebeurtenis `binloo-plus`. Wie Plus heeft staat in `private.plus` (migratie `binloo_plus_en_teams`, live). Alleen de server zet daar iets in; er is met opzet geen app-functie die Plus geeft. Toine heeft Plus gratis via zijn Google-account.
 - Verkopen kan nog niet: `TE_KOOP = false`, knop zegt 'Binnenkort te koop', prijs 2,99 euro eenmalig. Nodig: betaaldienst (Mollie of Stripe, misschien KvK), een Edge Function die na betaling `private.plus` vult met bron 'gekocht', voorwaarden, en een routedienst die commercieel gebruik toestaat (FOSSGIS niet).
 - `js/x-terug.js`, Breng me terug (alleen Plus): plek onthouden met foto en notitie, hooguit 10, alleen op het toestel (`pb_x_terug`), speld en knop `#terug-pil` op de kaart, preciezer zetten met een kruis, delen via `#samen=lat,lon,soort` (ontvangen kan zonder Plus). De controle zit in de app zelf, dus handige mensen kunnen hem omzeilen.
+  - 25 december 2026: onthouden gaat meteen (was tot 7 seconden wachten of langer). De plek wordt daarna op de achtergrond preciezer (7 s, bij een grove plek hooguit 20 s). Proef: `terug_snel`.
 - In het spel: eigen vlag (`teken` 0-8, `stijl` 0-4, Plus) en teams (maken met Plus, meedoen met een code voor iedereen, hooguit 10). De server controleert Plus.
 - Idee dat Toine niet koos: de Gouden Bak.
 
