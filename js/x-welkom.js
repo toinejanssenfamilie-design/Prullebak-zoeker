@@ -114,7 +114,7 @@
     document.body.append(venster); toon(0); venster.showModal(); venster.focus({ preventScroll: true });
   }
 
-  // ---------- het filmpje ---------- (img/uitleg.mp4, 1 minuut, echte opnames van de app)
+  // ---------- het filmpje ---------- (img/uitleg.mp4, 35 seconden, echte opnames van de app)
   A.addIcon('speel', '<path fill="currentColor" d="M8 5.500v13l10.500-6.500z"/>');
   function film() {
     if ($('film')) return; const v = el('video', { src: 'img/uitleg.mp4', poster: 'img/uitleg.jpg', controls: true, autoplay: true, playsInline: true, 'aria-label': 'Filmpje: zo werkt Pinloo' });
@@ -122,7 +122,7 @@
     v.onerror = () => { d.close(); A.toast('Het filmpje laadt niet. Controleer je internet.'); }; d.onclick = e => { if (e.target === d) d.close(); };
     d.onclose = () => { v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); d.remove(); }; document.body.append(d); d.showModal(); v.play?.().catch(() => {});   // mag de telefoon niet zelf starten, dan staat de knop er
   }
-  const filmKnop = () => el('button', { type: 'button', className: 'w-film', onclick: film }, ic('speel'), el('span', { textContent: 'Bekijk het filmpje' }), el('small', { textContent: '1 minuut' }));
+  const filmKnop = () => el('button', { type: 'button', className: 'w-film', onclick: film }, ic('speel'), el('span', { textContent: 'Bekijk het filmpje' }), el('small', { textContent: '35 seconden' }));
 
   // Eerste keer: één scherm, en meteen zoeken. De locatie vraagt de telefoon pas na een tik.
   function begin() {
@@ -177,7 +177,7 @@
 
   // ---------- Meer ----------
   A.addMore(65, () => [el('h3', { textContent: 'Uitleg' }), el('ul', { className: 'lijst' },
-    A.action('speel', 'Bekijk het filmpje', 'Zo werkt Pinloo, in 1 minuut', film),
+    A.action('speel', 'Bekijk het filmpje', 'Zo werkt Pinloo, in 35 seconden', film),
     A.action('hulp', 'Bekijk de uitleg opnieuw', 'Korte uitleg van de app', uitleg),
     !isApp() && A.action('telefoon', stapTitel(), 'Stap voor stap', () => toonStappen()))]);
   A.installeer = installeer;

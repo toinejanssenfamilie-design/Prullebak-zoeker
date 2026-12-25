@@ -1,4 +1,4 @@
-// Edge Function `betaal`: Binloo Plus kopen via Creem (zij zijn de verkoper en regelen de btw). Deploy met verify_jwt = false: Creem heeft geen sleutel van ons.
+// Edge Function `betaal`: Pinloo Plus kopen via Creem (zij zijn de verkoper en regelen de btw). Deploy met verify_jwt = false: Creem heeft geen sleutel van ons.
 // Geheimen (Supabase, Edge Functions, Secrets): CREEM_KEY (creem_test_... of creem_...), CREEM_PRODUCT (prod_...), CREEM_WEBHOOK en VERKOOP.
 // Verkopen kan pas met een echte sleutel, alle vier de geheimen en VERKOOP = aan.
 // Met een test-sleutel kan alleen iemand met gratis Plus een nepbetaling doen, en die geeft nooit Plus.

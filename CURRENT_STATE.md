@@ -13,18 +13,18 @@ Pinloo = de vroegere Binloo. Prullenbakken, afvalhulp, spel, rondje en badges zi
 - `js/basis.js` (PB), `js/gegevens.js` (PBLijst), `js/mens.js` (PBMens), `js/app.js` (PBApp, hart van de app). Uitbreidingen `js/x-*.js`: toilet (sterren, aanvullen), terug (Mijn plek), vrienden, plus, account, gegevens (kopie en wissen), check, toevoegen, route, stem, welkom, snel, gebaren, bronnen.
 - Nieuwe functie? `A.addTab` (tabblad), `A.addStart` (grote knop op de kaart), `A.addCard` (kaartje), `A.addMore` (Meer). Zie UITBREIDEN.md.
 - Kleuren: `tokens.css`. Plaatjes: `python3 scripts/beeld.py`.
-- Gegevens: `scripts/osm.sh` + `scripts/haal.mjs` maken `data/`. Weetjes per rij staan uitgelegd in `js/basis.js`. `k:1` = meestal een toilet, niet nagekeken.
+- Gegevens: `scripts/osm.sh` + `scripts/haal.mjs` maken `data/`. Weetjes per rij staan uitgelegd in `js/basis.js`.
 - Database: `database/schema.sql` (mag vaker worden uitgevoerd). Namen beginnen nog met `binloo_`; oude tabellen van het spel staan er nog en zijn ongebruikt.
 
 ## Testen
 `python3 tests/run.py`, `node database/test.mjs`, `node scripts/test-data.mjs`, `node scripts/taal-lijst.mjs`, `node scripts/bouw.mjs /tmp/_site`. Pushen naar `main` zet online.
 
 ## Nog open
-- **Lijsten uitgebreid (25 dec)**: Den Haag binnen (93, met tijden en prijs) en RIVM-waterkranen (3.319) staan in `scripts/gemeenten.mjs`. Stand: 10.181 toiletten, 16.330 cafés en restaurants (standaard uit), 3.811 waterkranen. Niet gebruikt: Zwolle (HogeNood) en Sittard-Geleen, want zonder open licentie. Zoekwerk staat op tak `pinloo-data`, niet naar main. Proeven: 70, 0 fout.
+- **Lijsten uitgebreid (25 dec)**: Den Haag binnen (93, met tijden en prijs) en RIVM-waterkranen (3.319) staan in `scripts/gemeenten.mjs`. Stand na het weghalen van alle gokplekken: 7.605 toiletten, 3.811 waterkranen. Niet gebruikt: Zwolle (HogeNood) en Sittard-Geleen, want zonder open licentie. Zoekwerk staat op tak `pinloo-data`, niet naar main. Proeven: 70, 0 fout.
 - **Database live (25 dec)**: `pinloo_toiletten` en `pinloo_vrienden` staan aan, met opruimtaak `groepen-opruimen`. Sterren, aanvullen en groepen werken nu. Nog niet met twee echte telefoons getest.
 - **Bediening (25 dec)**: vier knoppen onderin (Kaart, Mijn plek, Vrienden, Meer). De lijst met toiletten opent met de knop Lijst op de kaart (`go('toiletten')`). Het kaartje is kort; alles staat bij Meer info (`info(b)`, `A.addInfo`). Sterren op het kaartje alleen als je er staat.
 - **In een tik (25 dec)**: Weghalen (Mijn plek) en Ga uit de groep vragen niets meer, gaan naar de kaart en hebben "Zet terug" in de melding (`A.toast(tekst, knop, doe)`). Alleen de groep voor iedereen stoppen vraagt nog om een ja.
-- **Filmpje (25 dec)**: `img/uitleg.mp4` (71 s, echte app-opnames en echte mensen van Pexels, geen AI-beeld). Opent op het eerste scherm en bij Meer (`film()` in `js/x-welkom.js`). Maken: tak `film` (`opname.py` filmt via GitHub Actions, `montage.py` en `muziek.py` monteren). Niet naar main.
+- **Filmpje (25 dec)**: `img/uitleg.mp4` (35 s, echte app-opnames en 3 echte beelden van Pexels: 40319809 straat, 18509499 fiets, 41492495 concert; geen AI-beeld). Opent op het eerste scherm en bij Meer (`film()` in `js/x-welkom.js`). Maken: tak `film` (`opname.py` filmt via GitHub Actions, `montage.py` en `muziek.py` monteren). Niet naar main.
 - **Pijl of kaart (25 dec)**: op het kaartje staan `Volg de pijl` en `Volg de kaart`. De kaart is dezelfde wijzer met klasse `kaart` (`zetVorm`, `volgMij` in `js/app.js`); de route komt uit `js/x-route.js` (haak `gidskaart`).
 - **Nooit gokken (wens van Toine, 25 dec)**: alleen toiletten waarvan een bron zegt dat ze er zijn. Rijen met k (gok), g (plek geschat) of o (verouderd) vallen weg in `merge` en in `PB.clean` (`PB.zeker`). Cafés zonder toiletgegevens staan er niet in.
 - **Adressen**: `scripts/straten.mjs` zoekt per plek het dichtstbijzijnde adres (PDOK), bewaard in `werk/straten.json`. Rijen hebben extra p q e b t d r m, zie `js/basis.js`.
