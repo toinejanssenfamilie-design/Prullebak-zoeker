@@ -494,6 +494,11 @@ def weetjes(t):
     for i, w in (('node/3', 'Alleen urinoirs'), ('way/4', 'Alleen voor dames'), ('node/91', 'Alleen voor klanten'), ('node/93', 'Niet nagekeken'), ('way/92', 'In een gebouw')): kies(i); t.zeg(w in k.inner_text(), f'{i}: {w}')
 
 @proef
+def filmpje(t):
+    """Het filmpje opent vanaf het eerste scherm en bij Meer, en stopt als je het sluit."""
+    p = t.open(); wacht_plek(t, p); tab(p, 'Meer'); knop(p, '^Bekijk het filmpje', p.locator('#view')).click(); f = p.locator('#film'); f.wait_for(); t.zeg(f.locator('video').get_attribute('src') == 'img/uitleg.mp4', 'verkeerd bestand'); f.get_by_role('button', name='Sluiten').click(); t.wacht(p, "!document.querySelector('#film')", 'filmpje blijft open')
+
+@proef
 def meer_info(t):
     """Alles over een toilet: adres als naam, de week, en wat we niet weten staat er eerlijk bij."""
     p = t.open(); wacht_plek(t, p); k = kaartje(p); v = p.locator('#view'); p.locator('#lijst-knop').click(); v.locator('.item').first.wait_for(); t.gelijk(p.locator('#tabs button').all_inner_texts(), ['Kaart', 'Mijn plek', 'Vrienden', 'Meer'], 'knoppen onderin'); t.gelijk(p.locator('#tabs [aria-current]').inner_text(), 'Kaart', 'lijst hoort bij de kaart'); knop(p, 'terug', v).click(); t.gelijk(p.evaluate('PBApp.tab'), 'kaart', 'terug uit de lijst')

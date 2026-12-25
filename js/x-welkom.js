@@ -114,11 +114,21 @@
     document.body.append(venster); toon(0); venster.showModal(); venster.focus({ preventScroll: true });
   }
 
+  // ---------- het filmpje ---------- (img/uitleg.mp4, 30 seconden, echte opnames van de app)
+  A.addIcon('speel', '<path fill="currentColor" d="M8 5.500v13l10.500-6.500z"/>');
+  function film() {
+    if ($('film')) return; const v = el('video', { src: 'img/uitleg.mp4', poster: 'img/uitleg.jpg', controls: true, autoplay: true, playsInline: true, 'aria-label': 'Filmpje: zo werkt Pinloo' });
+    const d = el('dialog', { id: 'film', 'aria-label': 'Filmpje: zo werkt Pinloo' }, v, el('button', { type: 'button', className: 'rond', 'aria-label': 'Sluiten', onclick: () => d.close() }, ic('kruis')));
+    v.onerror = () => { d.close(); A.toast('Het filmpje laadt niet. Controleer je internet.'); }; d.onclick = e => { if (e.target === d) d.close(); };
+    d.onclose = () => { v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); d.remove(); }; document.body.append(d); d.showModal(); v.play?.().catch(() => {});   // mag de telefoon niet zelf starten, dan staat de knop er
+  }
+  const filmKnop = () => el('button', { type: 'button', className: 'w-film', onclick: film }, ic('speel'), el('span', { textContent: 'Bekijk het filmpje' }), el('small', { textContent: '30 seconden' }));
+
   // Eerste keer: één scherm, en meteen zoeken. De locatie vraagt de telefoon pas na een tik.
   function begin() {
     isAuto = true;
     open([{ titel: 'Vind het terug', tekst: 'Je fiets, je vrienden op een festival en een toilet dichtbij. Je telefoon vraagt straks om je locatie.', beeld: beeldStart, gezien: () => zet('uitleg'),
-      extra: () => binnen && el('p', { className: 'w-noot', textContent: `Werkt je locatie niet? Tik op de puntjes en open in ${echt}.` }) }],
+      extra: () => el('div', {}, filmKnop(), binnen && el('p', { className: 'w-noot', textContent: `Werkt je locatie niet? Tik op de puntjes en open in ${echt}.` })) }],
     { knop: 'Zoek een toilet', klaar: () => A.find('wc'), sluitTekst: 'Eerst rondkijken',
       ook: btn('Onthoud waar mijn fiets staat', null, () => { sluit(); window.PBTerug?.nieuw(); }, 'w-warm') });
   }
@@ -167,6 +177,7 @@
 
   // ---------- Meer ----------
   A.addMore(65, () => [el('h3', { textContent: 'Uitleg' }), el('ul', { className: 'lijst' },
+    A.action('speel', 'Bekijk het filmpje', 'Zo werkt Pinloo, in 30 seconden', film),
     A.action('hulp', 'Bekijk de uitleg opnieuw', 'Korte uitleg van de app', uitleg),
     !isApp() && A.action('telefoon', stapTitel(), 'Stap voor stap', () => toonStappen()))]);
   A.installeer = installeer;

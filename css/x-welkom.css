@@ -63,3 +63,10 @@
 
 .w-onder .w-warm{background:#ff7a3d;color:#2b1000;min-height:54px}
 @media(prefers-reduced-motion:no-preference){.w-start-beeld .w-vriend circle{animation:w-op .5s .35s backwards}}@keyframes w-op{from{r:0}}
+
+/* het filmpje */
+#film{position:fixed;inset:0;margin:auto;width:min(100vw,56.25dvh);height:min(100dvh,177.78vw);max-width:none;max-height:none;padding:0;border:0;background:#17152b;overflow:hidden}#film::backdrop{background:#17152bf2}
+#film video{display:block;width:100%;height:100%;object-fit:contain}#film .rond{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;background:#17152bb8;color:#fff}
+@media(min-width:600px){#film{height:min(92dvh,1280px);width:min(calc(92dvh*.5625),720px);border-radius:24px}}
+.w-film{display:inline-flex;align-items:center;gap:8px;min-height:48px;margin-top:12px;padding:4px 18px 4px 8px;border:0;border-radius:24px;background:var(--licht);color:var(--op-licht);font-weight:600}.w-film .i{width:34px;height:34px;padding:6px;border-radius:50%;background:var(--actie);color:var(--op-actie,#fff)}.w-film .i svg{width:22px;height:22px}.w-film small{color:inherit;opacity:.8;font-weight:500}
+@media(max-width:360px){.w-film small{display:none}}
