@@ -3,10 +3,11 @@
 Pinloo = de vroegere Binloo. Prullenbakken, afvalhulp, spel, rondje en badges zijn eruit. Alles van vroeger staat in de tak `binloo-oud` en in `GESCHIEDENIS_BINLOO.md` (ook besluiten over accounts, Google, Creem en de iPhone-app; die gelden nog).
 
 ## Wat de app doet
-- **Kaart**: twee grote knoppen. Paars = Toilet zoeken, oranje = Plek onthouden / Naar mijn fiets.
+- **Kaart**: drie grote knoppen. Paars = Toilet zoeken (slaat over wat nu dicht is, `nuDicht` in `js/app.js`), oranje = Plek onthouden / Naar mijn fiets, roze = Vrienden vinden.
 - **Toiletten**: lijst, filters (nu open, gratis, schoon, rolstoel, verschoontafel, heren/dames, klanten), drinkwater, sterren 1-5, zelf aanvullen (voor wie, prijs, tijden), toevoegen, "Is het er nog?", kapot melden.
 - **Mijn plek**: 1 plek gratis. Plus: 10 plekken, foto, delen.
-- **Vrienden**: groep via link of code, stopt vanzelf (3 uur tot 3 dagen). Maken = Plus, meedoen gratis zonder account. Alleen de laatste plek wordt bewaard.
+- **Doelgroep (keuze van Toine, 25 dec)**: jongeren die uitgaan in de stad en naar festivals. Teksten, knoppen en keuzes daarop maken, zonder cringe.
+- **Vrienden**: groep via link of code, stopt vanzelf. Maken tot 24 uur en meedoen: gratis, zonder account (het toestel is de baas, `groepen.baas`). 3 dagen = Plus. Alleen de laatste plek wordt bewaard.
 - **Pinloo Plus**: € 2,99 eenmalig via Creem. Nog in testmodus.
 
 ## Hoe het in elkaar zit

@@ -1,4 +1,4 @@
-// Vrienden terugvinden. Een groep maken hoort bij Plus, meedoen is gratis en kan zonder account.
+// Vrienden terugvinden. Een groep maken (tot 24 uur) en meedoen is gratis en kan zonder account. Een groep voor 3 dagen hoort bij Plus.
 // Je deelt alleen je laatste plek, alleen met je groep, en alleen zolang deze pagina open op je scherm staat. De groep stopt vanzelf.
 (function () {
   'use strict';
@@ -21,7 +21,7 @@
     const had = !!g; if (d && Array.isArray(d.leden)) { d.hier = Date.now(); g = d; if (mem.v.code !== d.code) { mem.v.code = d.code; mem.save(); } }
     else { g = null; if (mem.v.code) { mem.v.code = ''; mem.save(); if (had) A.toast('Je groep is gestopt.'); } }
     if (doel) { const l = doel.punt ? g?.punt : vriend(doel.nr); if (l?.lat != null) { doel.b.lat = l.lat; doel.b.lon = l.lon; A.tikGuide(); } }
-    kaart(); vul(); plan();
+    kaart(); vul(); plan(); A.freshStart();
   }
   async function haal() {
     if (bezig || !mem.v.code) return; bezig = true; laatst = Date.now();
@@ -62,11 +62,13 @@
     }, 'hoofd'); return [mis, knop];
   }
   const weten = () => el('ul', { className: 'vr-weten' }, [['slot', 'Alleen je groep ziet waar je bent, en alleen je laatste plek.'], ['klok', 'De groep stopt vanzelf. Je kunt er altijd eerder uit.'], ['telefoon', 'Je vrienden zien je bewegen zolang Pinloo open op je scherm staat. Daarna zien ze je laatste plek.']].map(([i, t]) => el('li', {}, ic(i), el('span', { textContent: t }))));
+  // Tot de volgende ochtend 6 uur, hooguit 24 uur. Is het al bijna ochtend, dan minstens 3 uur.
+  function totOchtend() { const nu = new Date(), e = new Date(nu); e.setHours(6, 0, 0, 0); while (e - nu < 3 * 36e5) e.setDate(e.getDate() + 1); return Math.min(24, Math.ceil((e - nu) / 36e5)); }
   function maak() {
-    if (!P.heeft()) return P.open(); let uren = 12;
+    const avond = totOchtend(), nacht = new Date().getHours() < 6; let uren = avond, soort = 0;
     A.openPage('Maak een groep', v => {
-      const naam = namen(), keus = el('div', { className: 'keuze', role: 'group', 'aria-label': 'Hoe lang?' }, [[3, '3 uur'], [12, '12 uur'], [24, '1 dag'], [72, '3 dagen']].map(([u, t]) => el('button', { type: 'button', 'aria-pressed': String(u === uren), textContent: t, onclick: e => { uren = u; keus.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === e.currentTarget))); } })));
-      v.append(el('label', { className: 'u-label', htmlFor: 'vr-naam', textContent: 'Hoe noemen je vrienden je?' }), el('div', { className: 'veld' }, naam), el('p', { className: 'u-label', textContent: 'Hoe lang?' }), keus, ...formulier(naam, 'Maak de groep', 'vr', n => doe('_maak', { p_naam: n, p_uren: uren })), weten());
+      const naam = namen(), keus = el('div', { className: 'keuze', role: 'group', 'aria-label': 'Hoe lang?' }, [[avond, nacht ? 'Vannacht' : 'Vanavond'], [24, '24 uur'], [72, '3 dagen']].map(([u, t], i) => el('button', { type: 'button', 'aria-pressed': String(i === soort), onclick: e => { if (u > 24 && !P.heeft()) return P.open(); uren = u; soort = i; keus.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === e.currentTarget))); stopt(); } }, el('span', { textContent: t }), u > 24 && !P.heeft() ? P.label() : ''))), tot = el('p', { className: 'u-klein vr-tot', role: 'status' }), stopt = () => { tot.textContent = `De groep stopt ${tijd(Date.now() + uren * 36e5)}.`; }; stopt();
+      v.append(el('label', { className: 'u-label', htmlFor: 'vr-naam', textContent: 'Hoe noemen je vrienden je?' }), el('div', { className: 'veld' }, naam), el('p', { className: 'u-label', textContent: 'Hoe lang?' }), keus, tot, ...formulier(naam, 'Maak de groep', 'vr', n => doe('_maak', { p_naam: n, p_uren: uren })), weten());
     });
   }
   function meedoen(code) {
@@ -86,8 +88,8 @@
     return el('li', {}, el(kan ? 'button' : 'div', { ...(kan && { type: 'button', onclick: () => loop(l), 'data-k': 'l' + l.nr }), className: 'item' + (leeftijd(l) > 3e5 && !l.ik ? ' vr-oud' : '') }, bol(l), el('span', { className: 't' }, el('b', {}, el('span', { translate: false, textContent: l.naam }), l.ik ? el('span', { textContent: ' (jij)' }) : ''), el('small', { textContent: l.ik ? mem.v.deel ? 'Je deelt je plek' : 'Je deelt je plek nu niet' : [gezien(l), d != null && PB.wind(PB.bearing(m, l))].filter(Boolean).join(', ') })), !l.ik && d != null && el('span', { className: 'm', textContent: PB.formatDistance(d) }), kan && el('span', { className: 'vr-ga' }, ic('gaan'))));
   }
   function inhoud() {
-    if (M.nieuw === false) return [el('div', { className: 'tr-leeg vr-begin' }, el('div', { className: 'vr-drie', 'aria-hidden': 'true' }, bol({ nr: 0, naam: 'Sa' }), bol({ nr: 1, naam: 'No' }), bol({ nr: 2, naam: 'Li' })), el('h3', { textContent: 'Komt er bijna aan' }), el('p', { textContent: 'Straks vind je hier je vrienden terug op een festival.' }))];   // de database loopt nog achter
-    if (!mem.v.code) return [el('div', { className: 'tr-leeg vr-begin' }, el('div', { className: 'vr-drie', 'aria-hidden': 'true' }, bol({ nr: 0, naam: 'Sa' }), bol({ nr: 1, naam: 'No' }), bol({ nr: 2, naam: 'Li' })), el('h3', { textContent: 'Elkaar kwijt op een festival?' }), el('p', { textContent: 'Maak een groep. Je ziet waar iedereen is en de pijl brengt je naar elkaar toe.' }), btn('Maak een groep', 'plus', maak, 'hoofd'), !P.heeft() && el('p', { className: 'u-klein' }, P.label(), ' ', el('span', { textContent: 'Een groep maken hoort bij Plus. Meedoen is gratis.' })), btn('Ik heb een code', null, () => meedoen(''))), el('ol', { className: 'u-regels' }, ['Maak een groep en stuur de link naar je vrienden.', 'Ze tikken op de link en vullen hun naam in. Klaar.', 'Tik op een vriend. De pijl brengt je ernaartoe.'].map(x => el('li', {}, el('span', { textContent: x }))))];
+    if (M.nieuw === false) return [el('div', { className: 'tr-leeg vr-begin' }, el('div', { className: 'vr-drie', 'aria-hidden': 'true' }, bol({ nr: 0, naam: 'Sa' }), bol({ nr: 1, naam: 'No' }), bol({ nr: 2, naam: 'Li' })), el('h3', { textContent: 'Komt er bijna aan' }), el('p', { textContent: 'Straks vind je hier je vrienden terug.' }))];   // de database loopt nog achter
+    if (!mem.v.code) return [el('div', { className: 'tr-leeg vr-begin' }, el('div', { className: 'vr-drie', 'aria-hidden': 'true' }, bol({ nr: 0, naam: 'Sa' }), bol({ nr: 1, naam: 'No' }), bol({ nr: 2, naam: 'Li' })), el('h3', { textContent: 'Elkaar kwijt?' }), el('p', { textContent: 'Maak een groep voor vanavond of voor het festival. Je ziet waar iedereen is en de pijl brengt je naar elkaar toe.' }), btn('Maak een groep', 'plus', maak, 'hoofd'), el('p', { className: 'u-klein', textContent: 'Gratis en zonder account.' }), btn('Ik heb een code', null, () => meedoen(''))), el('ol', { className: 'u-regels' }, ['Maak een groep en stuur de link naar je vrienden.', 'Ze tikken op de link en vullen hun naam in. Klaar.', 'Tik op een vriend. De pijl brengt je ernaartoe.'].map(x => el('li', {}, el('span', { textContent: x }))))];
     if (!g) return [fout ? el('div', { className: 'leegvak' }, el('p', { textContent: fout }), btn('Probeer opnieuw', 'volgende', haal, 'hoofd')) : A.skelet(3)];
     const anderen = g.leden.filter(l => !l.ik).sort((a, b) => (A.me && a.lat != null ? PB.distance(A.me, a) : 1e9) - (A.me && b.lat != null ? PB.distance(A.me, b) : 1e9)), ik = g.leden.find(l => l.ik);
     const stop = el('div', { className: 'u-stop vr-stop', hidden: !stopOpen }, el('p', { textContent: 'De groep stopt voor iedereen. Alle plekken worden gewist.' }), btn('Nee, blijf', null, () => { stopOpen = false; vul(); }), btn('Ja, stop de groep', 'kruis', () => weg(true), 'knop-rood'));
@@ -104,7 +106,7 @@
     if (gaat || !g) return; gaat = true; const { code } = g, naam = g.leden.find(l => l.ik)?.naam, over = !alles && g.leden.length > 1;
     try { await uit(alles); A.go('kaart'); A.home(); A.toast(alles ? 'Je groep is gestopt.' : 'Je bent uit de groep.', over && 'Ga terug', () => doe('_erbij', { p_code: code, p_naam: naam }).then(() => { haal(); A.go('vrienden'); }, e => A.toast(e.message))); } catch (e) { A.toast(e.message); } gaat = false;
   }
-  async function uit(alles = !!g?.baas) { if (!mem.v.code) return; await call('_uit', { p_alles: !!alles }); mem.v.code = ''; mem.save(); g = null; stopOpen = false; clearTimeout(klok); kaart(); vul(); }
+  async function uit(alles = !!g?.baas) { if (!mem.v.code) return; await call('_uit', { p_alles: !!alles }); mem.v.code = ''; mem.save(); g = null; stopOpen = false; clearTimeout(klok); kaart(); vul(); A.freshStart(); }
   A.addTab(A.tabs.length - 1, 'vrienden', 'Vrienden', 'vr', v => { doos = el('div', { className: 'vr' }); v.append(el('h2', { textContent: 'Vrienden' }), doos); vul(); if (mem.v.code) { if (mem.v.deel && !A.me) A.locate().catch(() => {}); haal(); } });
   addEventListener('binloo-plus', vul); addEventListener('binloo-nieuw', vul); setInterval(() => { if (g && !document.hidden) { kaart(); ververs(); } }, 30000);
 
@@ -113,6 +115,12 @@
     A.go('vrienden'); if (c !== mem.v.code) meedoen(c);
   }
   addEventListener('hashchange', uitLink); Promise.resolve(A.ready).catch(() => {}).then(() => setTimeout(uitLink)); if (mem.v.code) { if (mem.v.deel && A.pref('gps')) A.locate().catch(() => {}); haal(); }
-  P.erbij({ icoon: 'vr', titel: 'Maak een vriendengroep', uitleg: 'Vind elkaar terug op een festival', open: () => A.go('vrienden') });
-  window.PBVrienden = { uit, get groep() { return g; } };
+  // De derde grote knop op de kaart. Zit je in een groep, dan staat erop met hoeveel vrienden.
+  A.addStart(20, () => {
+    if (M.nieuw === false) return null; const n = g ? g.leden.filter(l => !l.ik).length : 0;
+    return el('button', { type: 'button', className: 'start-vr', onclick: () => A.go('vrienden') }, ic('vr'), el('span', { textContent: n > 1 ? `${n} vrienden` : n ? '1 vriend' : mem.v.code ? 'Mijn groep' : 'Vrienden vinden' }));
+  });
+  addEventListener('binloo-nieuw', () => A.freshStart());
+  P.erbij({ icoon: 'vr', titel: 'Een groep voor 3 dagen', uitleg: 'Voor een heel festivalweekend', open: () => A.go('vrienden') });
+  window.PBVrienden = { uit, maak, get groep() { return g; } };
 })();

@@ -92,13 +92,15 @@
     return best.map(({ b }) => ({ b, d: PB.distance(p, b) })).sort((x, y) => x.d - y.d);
   }
 
-  // Is de dichtste gemeld als kapot of dicht, en staat er vlakbij (300 meter verder) een goede? Dan gaat die voor. Eén melding 'kapot' telt een week.
+  // Is het nu dicht? 's Nachts geldt dat ook voor een toilet in een gebouw zonder bekende tijden: daar kom je dan meestal niet in.
+  const nuDicht = b => { const o = PBOpen(b.i.h), u = new Date().getHours(); return o === false || o == null && !!b.i.v && (u >= 22 || u < 7); };
+  // Is de dichtste gemeld als kapot (300 meter verder een goede) of nu dicht (1500 meter verder een open)? Dan gaat die andere voor. Eén melding 'kapot' telt een week.
   function liever(l, get = x => x.b) {
     if (store.liever === 'uit') return l;
     const bad = x => { const m = get(x).meld; return m && (m.kapot > 1 || m.kapot && Date.now() - new Date(m.on) < 7 * 864e5); };
-    if (!l.length || !bad(l[0])) return l;
-    const i = l.findIndex(x => !bad(x)); if (i < 0 || l[i].d - l[0].d > 300) return l;
-    toast('De dichtstbijzijnde is kapot of dicht. Dit is de volgende.');
+    if (!l.length || !bad(l[0]) && !nuDicht(get(l[0]))) return l;
+    const i = l.findIndex(x => !bad(x) && !nuDicht(get(x))); if (i < 0 || l[i].d - l[0].d > (bad(l[0]) ? 300 : 1500)) return l;
+    toast(bad(l[0]) ? 'De dichtstbijzijnde is kapot of dicht. Dit is de volgende.' : 'De dichtstbijzijnde is nu waarschijnlijk dicht. Dit is de volgende.');
     return [l[i], ...l.filter((_, j) => j !== i)];
   }
 
@@ -651,7 +653,7 @@
         setting('Startplek', 'opent', [['mij', 'Waar ik ben'], ['laatst', 'Waar ik was']]),
         setting('Straatnamen', 'namen', [['gewoon', 'Normaal'], ['groot', 'Groot']], () => map.namen(store.namen)),
         wissel('Toiletten samenvoegen', 'Dicht bij elkaar wordt één rondje', 'groepjes', groepjes),
-        wissel('Kapotte overslaan', 'Als er vlakbij een goede is', 'liever')),
+        wissel('Kapot of dicht overslaan', 'Als er in de buurt een betere is', 'liever')),
       ...groep('Onderweg',
         setting('Route-app', 'maps', ios ? [['apple', 'Apple Kaarten'], ['google', 'Google Maps']] : [['google', 'Google Maps'], ['apple', 'Apple Kaarten']]),
         setting('Loopsnelheid', 'tempo', [['rustig', 'Rustig'], ['gewoon', 'Normaal'], ['snel', 'Snel']], () => emit('tempo')),

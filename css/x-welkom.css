@@ -61,7 +61,7 @@
 @media(max-height:460px) and (orientation:landscape){.w-kaart{flex-direction:row;align-items:center}.w-beeld{height:100%;max-width:38%}.w-stapvak .w-stappen{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:start;gap:14px}.w-stapvak li{align-items:flex-start}.w-tekst{flex:1;max-width:none;max-height:100%;overflow-y:auto}.w-onder{padding-block:4px 10px}.w-onder .knop,.w-terug{min-height:48px}.w-boven{padding-block:2px}#w-tip{padding:12px}
 .w-start .w-beeld{max-width:42%;-webkit-mask:linear-gradient(90deg,#000 84%,#0000),linear-gradient(#000 84%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#000 84%,#0000) intersect,linear-gradient(#000 84%,#0000)}.w-start .w-beeld>svg{left:-7%;overflow:visible}.w-start .w-tekst{padding:12px 24px;text-align:left}.w-start .w-onder{flex-flow:row;max-width:none;padding-top:8px}.w-start .w-onder .knop{flex:1;width:auto}.w-start .w-over{flex:none}}
 
-.w-onder .w-warm{background:#ff7a3d;color:#2b1000;min-height:54px}
+.w-onder .w-vr{background:var(--vriend);color:#fff;min-height:54px}
 @media(prefers-reduced-motion:no-preference){.w-start-beeld .w-vriend circle{animation:w-op .5s .35s backwards}}@keyframes w-op{from{r:0}}
 
 /* het filmpje */

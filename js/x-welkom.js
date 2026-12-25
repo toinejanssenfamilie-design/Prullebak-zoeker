@@ -127,14 +127,14 @@
   // Eerste keer: één scherm, en meteen zoeken. De locatie vraagt de telefoon pas na een tik.
   function begin() {
     isAuto = true;
-    open([{ titel: 'Vind het terug', tekst: 'Je fiets, je vrienden op een festival en een toilet dichtbij. Je telefoon vraagt straks om je locatie.', beeld: beeldStart, gezien: () => zet('uitleg'),
+    open([{ titel: 'Uit met vrienden?', tekst: 'Vind snel een toilet, je fiets en elkaar. In de stad en op een festival. Je telefoon vraagt straks om je locatie.', beeld: beeldStart, gezien: () => zet('uitleg'),
       extra: () => el('div', {}, filmKnop(), binnen && el('p', { className: 'w-noot', textContent: `Werkt je locatie niet? Tik op de puntjes en open in ${echt}.` })) }],
     { knop: 'Zoek een toilet', klaar: () => A.find('wc'), sluitTekst: 'Eerst rondkijken',
-      ook: btn('Onthoud waar mijn fiets staat', null, () => { sluit(); window.PBTerug?.nieuw(); }, 'w-warm') });
+      ook: btn('Maak een vriendengroep', null, () => { sluit(); A.go('vrienden'); window.PBVrienden?.maak(); }, 'w-vr') });
   }
   function uitleg() {
     const lijst = [{ titel: 'Toilet zoeken', tekst: 'Tik op de paarse knop en je ziet het dichtstbijzijnde toilet. Een pijl wijst je de weg.', beeld: beeldWat }];
-    lijst.push({ titel: 'Je fiets terugvinden', tekst: 'Tik op de oranje knop als je hem neerzet. Later wijst de pijl je de weg terug.', beeld: beeldFiets }, { titel: 'Je vrienden terugvinden', tekst: 'Maak een groep en stuur de link. Je ziet elkaar op de kaart, tot de groep stopt.', beeld: beeldVrienden });
+    lijst.push({ titel: 'Je fiets terugvinden', tekst: 'Tik op de oranje knop als je hem neerzet. Later wijst de pijl je de weg terug.', beeld: beeldFiets }, { titel: 'Je vrienden terugvinden', tekst: 'Maak gratis een groep en stuur de link. Je ziet elkaar op de kaart, tot de groep stopt.', beeld: beeldVrienden });
     if (!isApp()) lijst.push({ titel: stapTitel(), tekst: stapTekst(), beeld: beeldScherm, extra: stapVak });
     lijst.push({ titel: 'Waarom je locatie?', tekst: 'Alleen zo weten we welk toilet dichtbij is. We bewaren niet waar je bent geweest.', beeld: beeldPlek, gezien: () => zet('uitleg'),
       extra: () => el('ul', { className: 'w-stappen' }, [['plek', 'Je telefoon vraagt eerst of het mag', 'Kies dan voor toestaan'], ['zoek', 'Liever niet?', 'Zoek dan bovenin een straat']].map(([i, t, u]) => el('li', {}, el('span', { className: 'w-bol' }, ic(i)), el('span', {}, el('b', { textContent: t }), el('small', { textContent: u }))))) });

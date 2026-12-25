@@ -27,7 +27,7 @@
   --kaart: #eeedf2; --kaart-weg: #ffffff; --kaart-blok: #e1dfe9; --kaart-water: #a9d3ee; --kaart-park: #cfe5c4;
   --kaart-filter: saturate(.5) brightness(1);
   /* soorten: gelijk in licht en donker, want elke speld heeft een eigen witte rand */
-  --wc: #4033c7; --water: #0a7f96;
+  --wc: #4033c7; --water: #0a7f96; --vriend: #d6336c;
   /* maten */
   --speld: 48px;
   --tik: 44px; --knop: 50px; --hoofdknop: 54px;

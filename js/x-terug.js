@@ -4,12 +4,13 @@
   'use strict';
   const A = window.PBApp, P = window.PBPlus; if (!A || !P) return;
   const { el, btn, ic } = A, NAAM = 'Breng me terug', MAX = 10, ruimte = () => plekken.length < (P.heeft() ? MAX : 1), $ = id => document.getElementById(id);
-  const S = { fiets: ['Fiets', 'Je fiets'], auto: ['Auto', 'Je auto'], tent: ['Tent', 'Je tent'], slapen: ['Slaapplek', 'Je slaapplek'], afspreken: ['Afspreekpunt', 'Jullie afspreekpunt'], anders: ['Andere plek', 'Je plek'] };
-  const NAAR = { fiets: 'Naar mijn fiets', auto: 'Naar mijn auto', tent: 'Naar mijn tent', slapen: 'Naar mijn slaapplek', afspreken: 'Naar ons punt', anders: 'Naar mijn plek' };
+  const S = { fiets: ['Fiets', 'Je fiets'], auto: ['Auto', 'Je auto'], tent: ['Tent', 'Je tent'], kluis: ['Kluisje', 'Je kluisje'], slapen: ['Slaapplek', 'Je slaapplek'], afspreken: ['Afspreekpunt', 'Jullie afspreekpunt'], anders: ['Andere plek', 'Je plek'] };
+  const NAAR = { fiets: 'Naar mijn fiets', auto: 'Naar mijn auto', tent: 'Naar mijn tent', kluis: 'Naar mijn kluisje', slapen: 'Naar mijn slaapplek', afspreken: 'Naar ons punt', anders: 'Naar mijn plek' };
   A.addIcon('tr-terug', '<path d="M9 5 4 10l5 5M4.500 10H14a5.500 5.500 0 0 1 0 11h-3"/>');
   A.addIcon('tr-fiets', '<circle cx="5.500" cy="16" r="3.700"/><circle cx="18.500" cy="16" r="3.700"/><path d="M5.500 16 9 8.500h6.500l3 7.500M9 8.500l3.500 7.500H5.500M12.500 16l3-7.500M7.500 6.500h3M15.500 8.500 14.800 6H17"/>');
   A.addIcon('tr-auto', '<path d="M3.500 17v-4.500L5.500 7A2 2 0 0 1 7.400 5.500h9.200A2 2 0 0 1 18.500 7l2 5.500V17zM3.500 12.500h17M5.500 17v2M18.500 17v2M7 14.800v.1M17 14.800v.1"/>');
   A.addIcon('tr-tent', '<path d="M12 4 2.500 20h19zM12 11l-4.500 9M12 11l4.500 9M12 4l1.500-2"/>');
+  A.addIcon('tr-kluis', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 10h6M15.500 14v3"/>');
   A.addIcon('tr-slapen', '<path d="M3 5v14M3 15.500h18V19M21 15.500V13a3 3 0 0 0-3-3h-7v5.500"/><circle cx="7" cy="11.500" r="2"/>');
   A.addIcon('tr-afspreken', '<circle cx="8" cy="8" r="3"/><circle cx="16.500" cy="9" r="2.500"/><path d="M2.500 19a5.500 5.500 0 0 1 11 0M15 14.200a4.700 4.700 0 0 1 6.500 4.300"/>');
   A.addIcon('tr-anders', '<path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>');
@@ -54,7 +55,7 @@
   // ---------- pagina's ----------
   const hoofd = () => A.go('plek');
   A.addTab(A.tabs.length - 1, 'plek', 'Mijn plek', 'tr-terug', v => {
-    const box = el('div', { className: 'tr' }); v.append(el('h2', { textContent: 'Mijn plek' }), el('p', { className: 'uitleg', textContent: 'Waar staat je fiets, auto of tent?' }), box);
+    const box = el('div', { className: 'tr' }); v.append(el('h2', { textContent: 'Mijn plek' }), el('p', { className: 'uitleg', textContent: 'Waar staat je fiets, je tent of je kluisje?' }), box);
     if (!plekken.length) return box.append(el('div', { className: 'tr-leeg' }, speld('fiets', ' groot'), el('h3', { textContent: 'Waar laat je je fiets?' }), el('p', { textContent: 'Onthoud de plek. Straks wijst de pijl je de weg terug.' }), btn('Onthoud deze plek', 'plus', nieuw, 'hoofd')), stappen());
     box.append(...plekken.map(p => el('article', { className: 'tr-kaart' }, el('button', { type: 'button', className: 'tr-top', onclick: () => detail(p) }, p.f ? el('img', { src: p.f, alt: '' }) : speld(p.s), el('span', { className: 't' }, el('b', { textContent: S[p.s][1] }), el('small', { textContent: wanneer(p.t) }), p.n && el('small', { translate: false, className: 'tr-n', textContent: p.n })), el('span', { className: 'tr-ver', textContent: ver(p) })), btn(NAAM, 'tr-terug', () => loop(p, S[p.s][1]), 'hoofd'), btn('Weghalen', 'wis', () => weghalen(p), 'knop-weg'))));
     box.append(plekken.length >= MAX ? el('p', { className: 'u-klein', textContent: 'Je hebt er 10. Haal er eerst een weg.' }) : ruimte() ? btn('Nog een plek onthouden', 'plus', nieuw) : el('ul', { className: 'lijst pijlen' }, A.action('pl-ster', 'Meer plekken onthouden', 'Met Plus: 10 plekken, foto’s en delen', P.open)), el('p', { className: 'u-klein', textContent: 'Je plekken staan alleen op dit toestel. Zet Pinloo op je beginscherm, dan blijven ze goed bewaard.' }));
@@ -63,7 +64,7 @@
   function nieuw() {
     if (!ruimte()) return P.open();
     A.openPage('Onthoud deze plek', v => {
-      const stand = el('p', { className: 'uitleg', role: 'status', textContent: 'Wat laat je hier achter?' }), tegels = el('div', { className: 'tr-tegels' }, Object.keys(S).map(s => el('button', { type: 'button', onclick: () => zet(s, stand, tegels) }, ic('tr-' + s), el('span', { textContent: S[s][0] })))); v.append(stand, tegels);
+      const stand = el('p', { className: 'uitleg', role: 'status', textContent: 'Wat laat je hier achter?' }), tegels = el('div', { className: 'tr-tegels' }, ['fiets', 'tent', 'kluis', 'auto', 'slapen', 'afspreken', 'anders'].map(s => el('button', { type: 'button', onclick: () => zet(s, stand, tegels) }, ic('tr-' + s), el('span', { textContent: S[s][0] })))); v.append(stand, tegels);
       A.locate().catch(() => {});   // vast zoeken, dan is hij straks preciezer
     });
   }

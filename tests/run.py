@@ -582,9 +582,17 @@ def welkom(t):
     open_ = "!!document.querySelector('#welkom[open]')"; dicht = "!document.querySelector('#welkom')"
     for k in (dict(w=320, h=568), dict(w=320, h=568, donker=True), dict(w=844, h=390), dict(rand=(59, 34))): p = begin(**k); t.wacht(p, open_, 'welkom komt niet'); t.keur(p, 'welkom')
     maak_foto(t, p, 'welkom'); knop(p, '^Zoek een toilet', p.locator('#welkom')).click(); t.wacht(p, dicht, 'welkom blijft staan'); wacht_bak(t, p); p.reload(); t.wacht(p, '!!window.PBApp', 'start niet'); t.zeg(p.evaluate(dicht), 'welkom komt een tweede keer')
-    p = begin(); knop(p, '^Onthoud waar mijn fiets', p.locator('#welkom')).click(); t.lees(p, 'Wat laat je hier achter'); p = begin(geo=None); knop(p, '^Eerst rondkijken', p.locator('#welkom')).click(); t.wacht(p, dicht, 'rondkijken'); t.gelijk(gekozen(p), None, 'rondkijken zoekt zelf')
+    p = begin(); knop(p, '^Maak een vriendengroep', p.locator('#welkom')).click(); t.lees(p, 'Hoe noemen je vrienden je'); p = begin(geo=None); knop(p, '^Eerst rondkijken', p.locator('#welkom')).click(); t.wacht(p, dicht, 'rondkijken'); t.gelijk(gekozen(p), None, 'rondkijken zoekt zelf')
     for k in (dict(hash_='#plek=node/12@52.3813,4.6368'), dict(hash_='#groep=ABCD2345'), dict(hash_='#samen=52.38300,4.63900,fiets'), dict(pad='?doe=zoek')): p = begin(**k); t.wacht(p, '!!window.PBApp', 'start niet'); p.wait_for_timeout(300); t.zeg(p.evaluate(dicht), f'welkom ligt over {k}')
     p = begin(ua='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 380.0'); t.lees(p, 'Tik op de puntjes en open in Safari')
+
+@proef
+def nacht_uit(t):
+    """'s Nachts slaat Toilet zoeken een dicht toilet over als er in de buurt een open is, en een kluisje kun je onthouden."""
+    p = t.open(); wacht_plek(t, p); r = lambda u: p.evaluate("""u => { const D = Date; class N extends D { constructor(...a) { a.length ? super(...a) : super(2026, 5, 13, u, 30); } static now() { return new D(2026, 5, 13, u, 30).getTime(); } } window.Date = N;
+        const b = (id, i, d) => ({ b: { id, i }, d }), uit = l => PBApp.liever(l).map(x => x.b.id).join(); const o = [uit([b('winkel', { v: 1 }, 100), b('open', { h: '24/7' }, 900)]), uit([b('dicht', { h: 'Mo-Su 09:00-12:00' }, 100), b('straat', {}, 600)]), uit([b('dicht', { h: 'Mo-Su 09:00-12:00' }, 100), b('ver', {}, 2000)])]; window.Date = D; return o; }""", u)
+    t.gelijk(r(23), ['open,winkel', 'straat,dicht', 'dicht,ver'], 'nacht'); t.gelijk(r(14), ['winkel,open', 'straat,dicht', 'dicht,ver'], 'middag')
+    k = kaartje(p); knop(p, '^Plek onthouden', k).click(); v = p.locator('#view'); t.lees(p, 'Wat laat je hier achter'); t.keur(p, 'wat onthouden'); knop(p, '^Kluisje', v).click(); t.lees(p, 'Je kluisje'); tab(p, 'Kaart'); knop(p, '^Naar mijn kluisje', k).wait_for(); t.keur(p, 'kaart met kluisje')
 
 @proef
 def snelknoppen(t):
@@ -607,7 +615,7 @@ def stem_en_letters(t):
 @proef
 def instellingen(t):
     p = t.open(); wacht_plek(t, p); v = p.locator('#view'); bew = lambda k: p.evaluate("k => JSON.parse(localStorage.getItem('pb_v3'))[k]", k); open_ = lambda: (tab(p, 'Meer'), knop(p, 'instellingen', v).click()); loop = "+PBApp.walk(2000).match(/\\d+/)[0]"; g = p.evaluate(loop); open_(); keuze(p, 'Loopsnelheid', 'Rustig'); t.zeg(p.evaluate(loop) > g, 'loopsnelheid')
-    for naam, k, uit in (('Toiletten samenvoegen', 'groepjes', 'uit'), ('Kapotte overslaan', 'liever', 'uit'), ('Minder beweging', 'beweging', 'minder'), ('Scherm blijft aan', 'wakker', 'uit')): schakelaar(p, naam).click(); t.gelijk(bew(k), uit, naam)
+    for naam, k, uit in (('Toiletten samenvoegen', 'groepjes', 'uit'), ('Kapot of dicht overslaan', 'liever', 'uit'), ('Minder beweging', 'beweging', 'minder'), ('Scherm blijft aan', 'wakker', 'uit')): schakelaar(p, naam).click(); t.gelijk(bew(k), uit, naam)
     r = schakelaar(p, 'Route via straten'); r.click(); p.get_by_role('button', name='Nee, liever niet').click(); p.wait_for_timeout(100); t.gelijk(r.get_attribute('aria-checked'), 'false', 'route zonder toestemming'); knop(p, '^Instellingen terugzetten', v).click(); t.keur(p, 'terugzetten'); knop(p, '^Zet terug', v).click(); t.gelijk([bew(k) for k in ('tempo', 'groepjes', 'liever', 'beweging', 'wakker')], ['gewoon', 'aan', 'aan', 'gewoon', 'aan'], 'terugzetten')
 
 @proef
@@ -654,9 +662,12 @@ def vrienden_meedoen(t):
 
 @proef
 def vrienden_maken(t):
-    p = t.open(); wacht_plek(t, p); tab(p, 'Vrienden'); v = p.locator('#view'); t.lees(p, 'Meedoen is gratis'); knop(p, '^Maak een groep', v).click(); t.lees(p, 'Eén keer betalen'); tab(p, 'Vrienden'); knop(p, '^Ik heb een code', v).click(); v.locator('#vr-code').fill('FOUT2222'); v.locator('#vr-naam').fill('Toine'); knop(p, '^Doe mee', v).click(); t.lees(p, 'gestopt of bestaat niet')
-    t.mens['plus'] = True; p, v = met_google(t); t.wacht(p, 'PBPlus.heeft()', 'Plus'); tab(p, 'Vrienden'); knop(p, '^Maak een groep', v).click(); t.keur(p, 'groep maken'); v.locator('#vr-naam').fill('Toine'); v.get_by_role('button', name='1 dag').click(); knop(p, '^Maak de groep', v).click(); t.lees(p, 'Nu je vrienden nog'); t.gelijk(t.mens['groep']['uren'], 24, 'uren'); t.keur(p, 'nieuwe groep'); knop(p, '^Nodig vrienden uit', v).click(); t.wacht(p, "__t.share.some(x => x.url.endsWith('#groep=ABCD2345'))", 'uitnodigen')
-    knop(p, '^Stop de groep', v).click(); knop(p, '^Ja, stop', v).click(); t.lees(p, 'Je groep is gestopt'); t.gelijk(p.evaluate('PBApp.tab'), 'kaart', 'niet terug op de kaart'); t.gelijk(t.mens['groep'], None, 'groep gestopt')
+    # Gratis en zonder account, tot 24 uur. Drie dagen hoort bij Plus.
+    p = t.open(); wacht_plek(t, p); k = kaartje(p); knop(p, '^Vrienden vinden', k).click(); v = p.locator('#view'); t.lees(p, 'Gratis en zonder account'); t.keur(p, 'vrienden leeg'); knop(p, '^Ik heb een code', v).click(); v.locator('#vr-code').fill('FOUT2222'); v.locator('#vr-naam').fill('Toine'); knop(p, '^Doe mee', v).click(); t.lees(p, 'gestopt of bestaat niet')
+    tab(p, 'Vrienden'); knop(p, '^Maak een groep', v).click(); t.lees(p, 'De groep stopt'); t.keur(p, 'groep maken'); v.get_by_role('button', name='3 dagen').click(); t.lees(p, 'Eén keer betalen'); tab(p, 'Vrienden'); knop(p, '^Maak een groep', v).click(); v.locator('#vr-naam').fill('Toine'); knop(p, '^Maak de groep', v).click(); t.lees(p, 'Nu je vrienden nog'); u = t.mens['groep']['uren']; t.zeg(3 <= u <= 24, f'uren {u}'); t.keur(p, 'nieuwe groep')
+    knop(p, '^Nodig vrienden uit', v).click(); t.wacht(p, "__t.share.some(x => x.url.endsWith('#groep=ABCD2345'))", 'uitnodigen'); t.mens['groep']['leden'] += [{'d': 'yy', 'naam': 'Noor', 'lat': 52.3806, 'lon': 4.6352, 'gezien': 5}, {'d': 'zz', 'naam': 'Sam', 'lat': 52.3820, 'lon': 4.6385, 'gezien': 5}]; t.lees(p, 'Noor'); tab(p, 'Kaart'); knop(p, '^2 vrienden', k).wait_for(); t.keur(p, 'kaart met groep'); tab(p, 'Vrienden')
+    knop(p, '^Stop de groep', v).click(); knop(p, '^Ja, stop', v).click(); t.lees(p, 'Je groep is gestopt'); t.gelijk(p.evaluate('PBApp.tab'), 'kaart', 'niet terug op de kaart'); t.gelijk(t.mens['groep'], None, 'groep gestopt'); knop(p, '^Vrienden vinden', k).wait_for()
+    t.mens['plus'] = True; p, v = met_google(t); t.wacht(p, 'PBPlus.heeft()', 'Plus'); tab(p, 'Vrienden'); knop(p, '^Maak een groep', v).click(); v.locator('#vr-naam').fill('Toine'); v.get_by_role('button', name='3 dagen').click(); knop(p, '^Maak de groep', v).click(); t.lees(p, 'Nu je vrienden nog'); t.gelijk(t.mens['groep']['uren'], 72, 'uren met Plus')
 
 @proef
 def vrienden_verlopen_en_net(t):

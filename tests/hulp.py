@@ -283,8 +283,7 @@ class Proef:
         if naam.startswith('binloo_groep'):
             g = m.get('groep'); d = a['p_device']; nu = __import__('datetime').datetime.now(__import__('datetime').timezone.utc)
             if naam == 'binloo_groep_maak':
-                if not in_nl: return mis('NIET_INGELOGD')
-                if not m.get('plus'): return mis('GEEN_PLUS')
+                if a['p_uren'] > 24 and not (in_nl and m.get('plus')): return mis('GEEN_PLUS')
                 g = m['groep'] = {'code': 'ABCD2345', 'uren': a['p_uren'], 'maker': d, 'punt': None, 'leden': [{'d': d, 'naam': a['p_naam']}]}
             if naam == 'binloo_groep_erbij':
                 if not g or a['p_code'].upper().replace(' ', '') != g['code']: return klaar({'fout': 'GROEP_WEG'})

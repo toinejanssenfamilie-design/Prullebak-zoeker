@@ -523,7 +523,8 @@ create table if not exists private.groepen (
   created_at timestamptz not null default now()
 );
 create index if not exists groepen_tot on private.groepen (tot);
-create index if not exists groepen_maker on private.groepen (maker);
+alter table private.groepen add column if not exists baas bytea;   -- het toestel dat de groep maakte: een account hoeft niet
+create index if not exists groepen_maker on private.groepen (maker); create index if not exists groepen_baas on private.groepen (baas);
 create table if not exists private.groepleden (
   lid        bytea primary key,
   groep      bigint not null references private.groepen(id) on delete cascade,
@@ -550,24 +551,24 @@ begin
 end $$;
 -- Wat de groep ziet. De app laat zelf zien hoe oud een plek is.
 create or replace function private.groep_stand(l bytea) returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('code', g.code, 'tot', g.tot, 'nu', now(), 'baas', coalesce(g.maker = auth.uid(), false),
+  select jsonb_build_object('code', g.code, 'tot', g.tot, 'nu', now(), 'baas', coalesce(g.baas = l, false) or coalesce(g.maker = auth.uid(), false),
     'punt', case when g.punt_lat is not null then jsonb_build_object('lat', g.punt_lat, 'lon', g.punt_lon) end,
     'leden', (select jsonb_agg(jsonb_build_object('nr', x.nr, 'naam', x.naam, 'ik', x.lid = l, 'lat', x.lat, 'lon', x.lon, 'acc', round(x.acc), 'gezien', x.gezien) order by x.nr) from private.groepleden x where x.groep = g.id))
   from private.groepleden m join private.groepen g on g.id = m.groep where m.lid = l and g.tot > now()
 $$;
 create or replace function public.binloo_groep_maak(p_device text, p_naam text, p_uren int) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare l bytea := private.lid(p_device); u uuid := private.user_id(); n text := private.roepnaam(p_naam); h bytea; c text := ''; k bigint;
+declare l bytea := private.lid(p_device); u uuid := auth.uid(); n text := private.roepnaam(p_naam); h bytea; c text := ''; k bigint;
 begin
-  if not exists (select 1 from private.plus where user_id = u) then raise exception 'GEEN_PLUS'; end if;
   if p_uren is null or p_uren not between 1 and 72 then raise exception 'TIJD_ONGELDIG'; end if;
+  if p_uren > 24 and not exists (select 1 from private.plus where user_id = u) then raise exception 'GEEN_PLUS'; end if;   -- tot 24 uur is gratis en kan zonder account
   perform private.limit_action(l, 'groep', 10, 40, 2000);
   delete from private.groepen where tot < now();
-  delete from private.groepen where maker = u;   -- een groep tegelijk
+  delete from private.groepen where baas = l or maker = u;   -- een groep tegelijk
   delete from private.groepleden where lid = l;
   h := pg_catalog.sha256(pg_catalog.convert_to(gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8'));
   for i in 0..7 loop c := c || substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', get_byte(h, i) % 32 + 1, 1); end loop;
-  insert into private.groepen (code, maker, tot) values (c, u, now() + make_interval(hours => p_uren)) returning id into k;
+  insert into private.groepen (code, maker, baas, tot) values (c, u, l, now() + make_interval(hours => p_uren)) returning id into k;
   insert into private.groepleden (lid, groep, nr, naam) values (l, k, 0, n);
   return private.groep_stand(l);
 end $$;
@@ -614,7 +615,7 @@ language plpgsql security definer set search_path = '' as $$
 declare l bytea := private.lid(p_device); g bigint;
 begin
   delete from private.groepen where tot < now();
-  if p_alles then delete from private.groepen where maker = auth.uid(); end if;
+  if p_alles then delete from private.groepen where baas = l or maker = auth.uid(); end if;
   delete from private.groepleden where lid = l returning groep into g;
   delete from private.groepen x where x.id = g and not exists (select 1 from private.groepleden m where m.groep = x.id);
 end $$;

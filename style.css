@@ -101,14 +101,14 @@ body.tekst{position:static;display:block;overflow:auto;height:auto}body.tekst a{
 .view .onder{margin-top:14px}
 @media(max-width:360px){.kop{gap:8px}.kop h2{font-size:1.176rem}}
 /* ---------- begin op de kaart: twee grote knoppen ---------- */
-.start{display:grid;grid-template-columns:1fr 1fr;gap:10px;animation:op .3s ease-out}
-.start>button{position:relative;display:grid;align-content:space-between;justify-items:start;gap:10px;min-height:104px;padding:14px 16px;border:0;border-radius:var(--r-blad);box-shadow:var(--zacht);font-family:var(--kopletter);font-weight:700;font-size:var(--t4);line-height:1.15;letter-spacing:-.01em;text-align:left;transition:transform .15s ease-out}
-.start>button:active{transform:scale(.97)}.start>button:only-child{grid-column:1/-1}
+.start{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;animation:op .3s ease-out}
+.start>button{position:relative;display:grid;align-content:space-between;justify-items:start;gap:10px;min-height:108px;padding:12px;border:0;border-radius:var(--r-blad);box-shadow:var(--zacht);font-family:var(--kopletter);font-weight:700;font-size:var(--t3);line-height:1.15;letter-spacing:-.01em;text-align:left;hyphens:auto;transition:transform .15s ease-out}
+.start>button:active{transform:scale(.97)}
 .start .i,.start .i svg{width:34px;height:34px}.start span{min-width:0;overflow-wrap:break-word}
 .start-wc{background:var(--wc);color:#fff}.start-wc.water{background:var(--water)}
-.start-terug{background:var(--warm);color:var(--op-warm)}.start-terug b{position:absolute;right:14px;top:16px;padding:3px 9px;border-radius:99px;background:#ffffffb8;color:#2b1000;font-size:var(--t2);font-variant-numeric:tabular-nums}
-@media(max-width:340px){.start>button{padding:12px;font-size:var(--t3)}}
-@media(max-height:620px){.start>button{min-height:84px;padding:12px 14px}.start .i,.start .i svg{width:28px;height:28px}}
+.start-terug{background:var(--warm);color:var(--op-warm)}.start-vr{background:var(--vriend);color:#fff}.start-terug b{position:absolute;right:10px;top:14px;padding:3px 7px;border-radius:99px;background:#ffffffb8;color:#2b1000;font-size:var(--t2);font-variant-numeric:tabular-nums}
+@media(max-width:350px){.start>button{padding:10px 8px;font-size:var(--t2)}.start-terug b{right:6px;padding:2px 5px;font-size:12px}}
+@media(max-height:620px){.start>button{min-height:84px;padding:10px}.start .i,.start .i svg{width:28px;height:28px}}
 /* chips op de kaart */
 #kiesrij .chip{min-height:44px;padding:0 15px 0 10px}#kiesrij .i,#kiesrij .i svg,.chipsrij .chip .i,.chipsrij .chip .i svg{width:20px;height:20px}
 /* wat we van een toilet weten */
