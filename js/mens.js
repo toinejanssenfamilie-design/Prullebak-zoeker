@@ -27,7 +27,7 @@
   const got = new Map(), okId = /^(node|way|relation|bgt|heemstede|gemeente|mens)\/\d{1,16}$/;   // vakje -> { at, spots, votes, reports, sterren, infos }
   let running = Promise.resolve();
   const okSpot = s => s && Number.isFinite(s.id) && Number.isFinite(s.lat) && Number.isFinite(s.lon) && Object.hasOwn(PB.TYPES, s.type);
-  const LOS = ['votes', 'reports', 'sterren', 'infos'], leeg = () => ({ spots: [], votes: [], reports: [], sterren: [], infos: [] });
+  const LOS = ['votes', 'reports', 'sterren', 'infos', 'dicht'], leeg = () => ({ spots: [], votes: [], reports: [], sterren: [], infos: [], dicht: [] });
   // Twee vragen kunnen hetzelfde toilet bevatten, want hun gebieden overlappen. Het nieuwste antwoord telt.
   let vraag = 0;
   function push() { const d = { spots: [], ...Object.fromEntries(LOS.map(n => [n, new Map()])) }; for (const g of [...got.values()].sort((a, b) => (a.nr || 0) - (b.nr || 0))) { d.spots.push(...g.spots); for (const n of LOS) for (const x of g[n]) d[n].set(x.t, x); } PBLijst.share(d); }
@@ -68,7 +68,7 @@
     async report(b, kind, me) { await call('binloo_report', { p_device: device(true), p_target: b.id, p_kind: kind, p_lat: b.lat, p_lon: b.lon, p_user_lat: me.lat, p_user_lon: me.lon, p_accuracy: me.acc }); if (kind !== 'goed') did('meld'); await refresh(b); },
     async remove(b) { await call('binloo_remove', { p_device: device(true), p_id: +b.id.split('/')[1] }); await refresh(b); },
     async wipe() { const d = device(false); if (d || S.user) await call('binloo_wipe', { p_device: d }); },
-    nieuw: null, call, device, async link() { const d = device(false); if (d) await call('binloo_account_link', { p_device: d }); },
+    ververs: refresh, nieuw: null, call, device, async link() { const d = device(false); if (d) await call('binloo_account_link', { p_device: d }); },
     fresh() { if (got.size) load([...got.keys()], true); },
     can: b => okId.test(b.id)
   };

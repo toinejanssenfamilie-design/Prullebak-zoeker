@@ -293,6 +293,16 @@ class Proef:
         if m['fout'] and naam != 'binloo_area': return mis(m['fout'])
         in_nl = r.request.headers.get('authorization') == 'Bearer sleutel'
         if naam == 'binloo_plus': return klaar(m.get('plus', False)) if in_nl else mis('NIET_INGELOGD')
+        if naam == 'binloo_account_baas': return klaar(m.get('baas', False)) if in_nl else mis('NIET_INGELOGD')
+        if naam.startswith('binloo_account_baas'):
+            if not (in_nl and m.get('baas')): return mis('GEEN_BAAS')
+            dicht = m.setdefault('dicht', {}); t = a.get('p_target')
+            if naam.endswith('_stand'): return klaar({'accounts': 2, 'plus': 1, 'verkocht': 0, 'groepen': 0, 'sterren': 1, 'toegevoegd': 0, 'nieuw': [], 'kapot': [], 'weg': [], 'beoordeeld': [{'t': 'node/2', 'g': 1.0, 'n': 1, 'lat': 52.380491, 'lon': 4.637389, 'on': '2026-12-27'}],
+                                                       'verborgen': [{'t': k, 'naam': w[0], 'lat': w[1], 'lon': w[2], 'on': '2026-12-27'} for k, w in dicht.items()]})
+            if a['p_wat'] == 'verberg': dicht[t] = (a['p_naam'], a['p_lat'], a['p_lon'])
+            elif a['p_wat'] == 'toon': dicht.pop(t, None)
+            elif a['p_wat'] == 'sterren': m.setdefault('sterren', {}).pop(t, None)
+            return klaar()
         if naam.startswith('binloo_groep'):
             g = m.get('groep'); d = a['p_device']; nu = __import__('datetime').datetime.now(__import__('datetime').timezone.utc)
             if naam == 'binloo_groep_maak':
@@ -326,6 +336,7 @@ class Proef:
                           'votes': [{'t': t, 'er': sum(not g for g in v.values()), 'weg': sum(v.values()), 'on': '2026-12-20', 'mine': None if a['p_device'] not in v else 'weg' if v[a['p_device']] else 'er'} for t, v in m['votes'].items()],
                           'reports': [{'t': t, 'vol': list(v.values()).count('vol'), 'kapot': list(v.values()).count('kapot'), 'on': __import__('datetime').date.today().isoformat(), 'mine': v.get(a['p_device'])} for t, v in m.setdefault('meld', {}).items()],
                           'sterren': [{'t': t, 'g': round(sum(v.values()) / len(v), 1), 'n': len(v), 'mijn': v.get(a['p_device'])} for t, v in m.setdefault('sterren', {}).items() if v],
+                          'dicht': [{'t': t} for t in m.get('dicht', {})],
                           'infos': [{'t': t, **list(v.values())[-1], 'n': len(v), 'mijn': v.get(a['p_device'])} for t, v in m.setdefault('infos', {}).items()]})
         if naam == 'binloo_add': m['spots'].append({'id': 100 + len(m['spots']), 'type': a['p_type'], 'lat': a['p_lat'], 'lon': a['p_lon'], 'ok': False, 'd': a['p_device']}); return klaar(m['spots'][-1]['id'])
         s = next((s for s in m['spots'] if s['id'] == a.get('p_id')), None)

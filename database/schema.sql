@@ -162,7 +162,8 @@ begin
         select target, mode() within group (order by voor) as voor, mode() within group (order by prijs) as prijs, mode() within group (order by open) as open, count(*) as n,
           (array_agg(jsonb_build_object('voor', voor, 'prijs', prijs, 'open', open)) filter (where device = d))[1] as mijn
         from private.aanvul where lat between min_lat and max_lat and lon between min_lon and max_lon and created_at > now() - interval '2 years'
-        group by target order by max(created_at) desc limit 5000) x), '[]'::jsonb));
+        group by target order by max(created_at) desc limit 5000) x), '[]'::jsonb),
+    'dicht', coalesce((select jsonb_agg(jsonb_build_object('t', target)) from private.verborgen where lat between min_lat and max_lat and lon between min_lon and max_lon), '[]'::jsonb));
 end $$;
 
 -- Toevoegen: de plek is waar jij staat.
@@ -629,6 +630,57 @@ do $$ begin
     create extension if not exists pg_cron;
     perform cron.schedule('groepen-opruimen', '*/30 * * * *', 'delete from private.groepen where tot < now()');
   end if;
+end $$;
+
+-- ============ De baas ============ wie het CEO-paneel mag gebruiken. Alleen met de hand in te vullen (SQL), nooit via de app.
+create table if not exists private.beheer (user_id uuid primary key references auth.users(id) on delete cascade, sinds timestamptz not null default now());
+alter table private.beheer enable row level security;
+-- Toiletten die de baas voor iedereen verbergt. Weghalen kan niet, want de lijst komt van OpenStreetMap; terugzetten kan altijd.
+create table if not exists private.verborgen (
+  target text primary key check (target ~ '^(node|way|relation|bgt|gemeente|mens)/[0-9]{1,16}$'),
+  naam   text not null default '' check (length(naam) <= 120),
+  lat    double precision not null, lon double precision not null, at timestamptz not null default now()
+);
+create index if not exists verborgen_place on private.verborgen (lat, lon);
+alter table private.verborgen enable row level security;
+revoke all on private.beheer, private.verborgen from public, anon, authenticated;
+
+create or replace function private.eis_baas() returns void language plpgsql stable set search_path = '' as $$
+begin if not exists (select 1 from private.beheer where user_id = private.user_id()) then raise exception 'GEEN_BAAS'; end if; end $$;
+-- De namen beginnen met binloo_account, want die zijn dicht voor wie niet is ingelogd (zie rechten hieronder).
+create or replace function public.binloo_account_baas() returns boolean language plpgsql stable security definer set search_path = '' as $$
+begin return exists (select 1 from private.beheer where user_id = private.user_id()); end $$;
+
+-- Cijfers en lijstjes. Nooit namen, e-mailadressen, toestelcodes of plekken van mensen: alleen wat over toiletten gaat.
+create or replace function public.binloo_account_baas_stand() returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.eis_baas();
+  return jsonb_build_object(
+    'accounts', (select count(*) from auth.users), 'plus', (select count(*) from private.plus), 'verkocht', (select count(*) from private.plus where bron = 'gekocht'),
+    'groepen', (select count(*) from private.groepen where tot > now()), 'sterren', (select count(*) from private.sterren), 'toegevoegd', (select count(*) from private.spots where type in ('wc', 'water')),
+    'nieuw', coalesce((select jsonb_agg(jsonb_build_object('t', 'mens/' || id, 'soort', type, 'lat', lat, 'lon', lon, 'on', created_at::date) order by created_at desc) from (select * from private.spots where not approved and type in ('wc', 'water') and created_at > now() - interval '60 days' order by created_at desc limit 50) s), '[]'::jsonb),
+    'kapot', coalesce((select jsonb_agg(jsonb_build_object('t', target, 'n', n, 'lat', lat, 'lon', lon, 'on', op) order by op desc) from (select target, count(*) n, min(lat) lat, min(lon) lon, max(created_at)::date op from private.reports where created_at > now() - interval '30 days' group by target order by max(created_at) desc limit 50) r), '[]'::jsonb),
+    'weg', coalesce((select jsonb_agg(jsonb_build_object('t', target, 'n', n, 'lat', lat, 'lon', lon, 'on', op) order by op desc) from (select target, count(*) n, min(lat) lat, min(lon) lon, max(created_at)::date op from private.votes where gone and created_at > now() - interval '1 year' and target not in (select target from private.verborgen) group by target order by max(created_at) desc limit 50) v), '[]'::jsonb),
+    'beoordeeld', coalesce((select jsonb_agg(jsonb_build_object('t', target, 'g', g, 'n', n, 'lat', lat, 'lon', lon, 'on', op) order by op desc) from (select target, round(avg(ster), 1) g, count(*) n, min(lat) lat, min(lon) lon, max(created_at)::date op from private.sterren group by target order by max(created_at) desc limit 50) s), '[]'::jsonb),
+    'verborgen', coalesce((select jsonb_agg(jsonb_build_object('t', target, 'naam', naam, 'lat', lat, 'lon', lon, 'on', at::date) order by at desc) from (select * from private.verborgen order by at desc limit 200) h), '[]'::jsonb));
+end $$;
+
+create or replace function public.binloo_account_baas_doe(p_wat text, p_target text, p_lat double precision default null, p_lon double precision default null, p_naam text default null) returns void language plpgsql security definer set search_path = '' as $$
+declare n bigint := case when p_target ~ '^mens/[0-9]{1,16}$' then substr(p_target, 6)::bigint end;
+begin
+  perform private.eis_baas();
+  if p_target is null or p_target !~ '^(node|way|relation|bgt|gemeente|mens)/[0-9]{1,16}$' then raise exception 'STEM_ONGELDIG'; end if;
+  if p_wat = 'verberg' then
+    perform private.check_gps(p_lat, p_lon, 0, 1);
+    insert into private.verborgen (target, naam, lat, lon) values (p_target, left(coalesce(p_naam, ''), 120), p_lat, p_lon) on conflict (target) do nothing;
+  elsif p_wat = 'toon' then delete from private.verborgen where target = p_target;
+  elsif p_wat = 'sterren' then delete from private.sterren where target = p_target;
+  elsif p_wat = 'aanvul' then delete from private.aanvul where target = p_target;
+  elsif p_wat = 'meldingen' then delete from private.reports where target = p_target; delete from private.votes where target = p_target and gone;
+  elsif p_wat = 'goed' and n is not null then update private.spots set approved = true where id = n; if not found then raise exception 'PLEK_WEG'; end if;
+  elsif p_wat = 'weg' and n is not null then delete from private.spots where id = n; if not found then raise exception 'PLEK_WEG'; end if;
+    delete from private.votes where target = p_target; delete from private.reports where target = p_target; delete from private.sterren where target = p_target; delete from private.aanvul where target = p_target; delete from private.verborgen where target = p_target;
+  else raise exception 'STEM_ONGELDIG'; end if;
 end $$;
 
 -- ============ rechten ============ alles dicht, daarna alleen de functies voor de app open

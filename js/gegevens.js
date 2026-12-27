@@ -6,7 +6,7 @@
   'use strict';
   const { TEL, vakRand, vakVan, hokVan, blokVan, bitVan, distance } = PB, NR = Object.fromEntries(TEL.map((t, i) => [t, i])), MAX = 60;
   const cells = new Map(), busy = new Map(), hooks = [];   // vakje -> { bins }
-  let deel = { spots: [], votes: new Map(), reports: new Map(), sterren: new Map(), infos: new Map() }, marked = [], shareKey = '', shareTurn = 0;
+  let deel = { spots: [], votes: new Map(), reports: new Map(), sterren: new Map(), infos: new Map(), dicht: new Map() }, marked = [], shareKey = '', shareTurn = 0;
   let index = null, bins = [], turn = 0, hokken = [];
   const get = url => fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(20000) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 
@@ -29,16 +29,17 @@
   function rebuild() {
     ownParts.clear(); bins = []; for (const c of cells.values()) bins.push(...c.bins);
     for (const s of deel.spots) bins.push({ lat: s.lat, lon: s.lon, types: [s.type], id: 'mens/' + s.id, mens: { pending: !s.ok, mine: !!s.mine }, i: {}, restricted: false, source: 'mens', old: false, year: 0 });
-    for (const x of marked) { delete x.seen; delete x.gone; delete x.meld; delete x.ster; delete x.van; delete x.aanvul; x.i = x.basis; } marked = [];
+    for (const x of marked) { delete x.seen; delete x.gone; delete x.verborgen; delete x.meld; delete x.ster; delete x.van; delete x.aanvul; x.i = x.basis; } marked = [];
     // Zeggen twee mensen meer "weg" dan "is er nog", of zei jij het zelf, dan verdwijnt hij van de kaart.
-    const { votes, reports, sterren, infos } = deel;
-    if (votes.size || reports.size || sterren.size || infos.size) for (const x of bins) {
-      const v = votes.get(x.id), r = reports.get(x.id), s = sterren.get(x.id), m = infos.get(x.id); if (!v && !r && !s && !m) continue;
+    const { votes, reports, sterren, infos, dicht } = deel;
+    if (votes.size || reports.size || sterren.size || infos.size || dicht.size) for (const x of bins) {
+      const v = votes.get(x.id), r = reports.get(x.id), s = sterren.get(x.id), m = infos.get(x.id), h = dicht.has(x.id); if (!v && !r && !s && !m && !h) continue;
       x.basis ??= x.i; marked.push(x);
       if (v) { x.seen = { er: +v.er || 0, weg: +v.weg || 0, on: v.on, mine: v.mine }; x.gone = v.mine === 'weg' || v.mine !== 'er' && x.seen.weg - x.seen.er >= (x.mens?.pending ? 1 : 2); }
       if (r) x.meld = { kapot: (+r.kapot || 0) + (+r.vol || 0), on: r.on, mine: r.mine };
       if (s) x.ster = { g: +s.g || 0, n: +s.n || 0, mijn: +s.mijn || 0 };
       if (m) vulAan(x, m);
+      if (h) x.gone = x.verborgen = true;   // de eigenaar heeft hem voor iedereen verborgen
     }
     hooks.forEach(f => { try { f(); } catch (e) { console.error(e); } });
   }
@@ -122,7 +123,7 @@
       }, () => false).finally(() => blokBezig.delete(k))));
       if (klaar.some(Boolean)) { countCache.clear(); hooks.forEach(f => { try { f(); } catch (e) { console.error(e); } }); }
     },
-    share(d) { const k = JSON.stringify([d.spots, ...['votes', 'reports', 'sterren', 'infos'].map(n => [...d[n].values()])]); if (k === shareKey) return; shareKey = k; shareTurn++; deel = d; for (const c of cells.values()) c.f.clear(); rebuild(); },
+    share(d) { const k = JSON.stringify([d.spots, ...['votes', 'reports', 'sterren', 'infos', 'dicht'].map(n => [...d[n].values()])]); if (k === shareKey) return; shareKey = k; shareTurn++; deel = d; for (const c of cells.values()) c.f.clear(); rebuild(); },
     parts, has: k => cells.has(k)
   };
 })(globalThis);

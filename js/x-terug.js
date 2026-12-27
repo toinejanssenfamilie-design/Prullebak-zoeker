@@ -131,7 +131,7 @@
       ruimte() && btn('Bewaar deze plek', 'plus', () => { const q = { ...p, id: Date.now().toString(36) + 'gast', acc: null, t: Date.now(), n: '', f: '' }; plekken.unshift(q); gast = null; bewaar(); hoofd(); detail(q); })))));
   }
   function uitLink() {
-    const m = /^#samen=(\d{2}\.\d{1,6}),(\d\.\d{1,6}),([a-z]+)$/.exec(location.hash); if (!m) return; history.replaceState(null, '', location.pathname + location.search);
+    const m = /^#samen=(\d{2}\.\d{1,6}),(-?\d{1,2}\.\d{1,6}),([a-z]+)$/.exec(location.hash); if (!m) return; history.replaceState(null, '', location.pathname + location.search);
     const p = { id: 'gedeeld', lat: +m[1], lon: +m[2], s: m[3], n: '', f: '' }; if (Object.hasOwn(S, p.s) && A.inArea(p)) ontvang(p); else A.toast('Deze link klopt niet.');
   }
   addEventListener('hashchange', uitLink); Promise.resolve(A.ready).catch(() => {}).then(() => setTimeout(uitLink));

@@ -541,6 +541,16 @@ def sterren_geven(t):
     k.get_by_role('button', name='4 sterren').click(); t.lees(p, 'Je sterren zijn weg'); t.gelijk(t.mens['sterren']['node/2'], {}, 'sterren blijven'); t.mens['fout'] = 'TE_VAAK'; t.mag += ['status of 400']; k.get_by_role('button', name='1 ster', exact=True).click(); t.lees(p, 'al vaak gedaan')
 
 @proef
+def baas(t):
+    """Het CEO-paneel: alleen voor de eigenaar. Verbergen geldt voor iedereen en kan terug, sterren wissen vraagt een tweede tik."""
+    p, v = met_google(t); tab(p, 'Meer'); p.wait_for_timeout(300); t.gelijk(v.get_by_text('CEO-paneel').count(), 0, 'paneel voor gewone gebruiker')
+    p.evaluate("localStorage.setItem('pb_x_baas', JSON.stringify({ id: PBSessie.user.id }))"); p.reload(); wacht_plek(t, p); t.wacht(p, "JSON.parse(localStorage.getItem('pb_x_baas')).id === ''", 'nagemaakte baas blijft')
+    t.mens['baas'] = True; t.mens['sterren'] = {'node/2': {'x': 1}}; p.reload(); wacht_plek(t, p); tab(p, 'Meer'); knop(p, '^CEO-paneel', v).click(); t.lees(p, 'keer verkocht'); t.lees(p, 'Laatste sterren'); t.keur(p, 'paneel')
+    v.locator('.ba .item').first.click(); wacht_bak(t, p, 'node/2'); knop(p, 'Meer info').click(); t.lees(p, 'Alleen voor jou als baas'); t.keur(p, 'knoppen'); knop(p, 'Wis alle sterren', v).click(); t.lees(p, 'Zeker weten?'); t.zeg(t.mens['sterren'], 'te snel gewist'); knop(p, 'Zeker weten', v).click(); t.lees(p, 'De sterren zijn weg'); t.gelijk(t.mens['sterren'], {}, 'sterren')
+    knop(p, 'Verberg voor iedereen', v).click(); t.lees(p, 'Terugzetten kan altijd'); t.zeg('node/2' in t.mens['dicht'], 'niet verborgen'); q = t.open(); wacht_plek(t, q); t.wacht(q, "PBApp.bins.find(b => b.id === 'node/2')?.gone === true", 'nog te zien voor een ander'); t.gelijk(q.get_by_text('CEO-paneel').count(), 0, 'paneel bij een ander')
+    knop(p, 'Zet terug op de kaart', v).click(); t.lees(p, 'weer op de kaart'); t.gelijk(t.mens['dicht'], {}, 'niet terug')
+
+@proef
 def aanvullen(t):
     p = t.open(geo=PLEKKEN[7][:2]); wacht_plek(t, p); k = kaartje(p); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'way/92'))"); v = p.locator('#view'); knop(p, 'info', k).click(); v.get_by_role('button', name='Aanvullen').click(); knop(p, '^Bewaar', v).click(); t.lees(p, 'minstens één ding'); v.get_by_role('group', name='Voor wie?').get_by_role('button', name='Dames').click(); v.get_by_role('button', name='Betaald').click(); v.get_by_label('Prijs in euro').fill('12'); knop(p, '^Bewaar', v).click(); t.lees(p, 'hoogstens 10,00'); v.get_by_label('Prijs in euro').fill('0,50'); v.get_by_role('button', name='Van tot').click(); v.get_by_label('Open tot').fill('22:00'); t.keur(p, 'aanvullen gevuld'); knop(p, '^Bewaar', v).click()
     t.lees(p, 'Zo weten anderen het ook'); t.gelijk(list(t.mens['infos']['way/92'].values())[0], {'voor': 'v', 'prijs': 50, 'open': '08:00-22:00'}, 'verstuurd'); knop(p, 'info', k).click(); t.lees(p, 'Kost € 0,50 .van een bezoeker.'); t.lees(p, '08:00 tot 22:00'); t.lees(p, 'Van een bezoeker'); t.lees(p, 'Alleen voor dames .van een bezoeker.')
@@ -593,6 +603,12 @@ def andere_landen(t):
     knop(p, 'sluit', kaartje(p)).click(); p.evaluate('PBApp.map.setView([51.5, -0.1], 6)'); t.wacht(p, "PBLijst.counts('wc').filter(c => c.lon < .4 && c.lat > 50).length === 2", 'overzicht per hok'); t.gelijk(p.evaluate("PBLijst.counts('wc').reduce((n, c) => n + c.n, 0)"), p.evaluate("PBLijst.total('wc')"), 'telling')
     p.evaluate('PBApp.map.setView([51.5, -0.1], 10)'); t.wacht(p, "PBLijst.counts('wc').some(c => Math.abs(c.lat - 51.525) < .001)", 'aantallen worden niet fijner'); t.gelijk(p.evaluate("PBLijst.counts('wc').reduce((n, c) => n + c.n, 0)"), p.evaluate("PBLijst.total('wc')"), 'telling na inzoomen')
     p = t.open(data=lijst, geo=(48.85, 2.35)); knop(p, 'dichtst', kaartje(p)).click(); t.lees(p, 'Pinloo werkt in Nederland, België')
+
+@proef
+def links_ver_weg(t):
+    """Een gedeelde link met een min in de lengtegraad (Madeira, Engeland) opent gewoon."""
+    lijst = {'date': 'x', 'plekken': [*PLEKKEN, [32.6480, -16.9080, 'wc', 'node/804', {'z': 'pt'}]]}
+    p = t.open(data=lijst, hash_='#plek=node/804@32.64800,-16.90800'); wacht_bak(t, p, 'node/804', 'link naar Madeira'); p = t.open(data=lijst, hash_='#samen=32.64800,-16.90800,afspreken'); t.lees(p, 'Iemand stuurde je deze plek')
 
 @proef
 def welkom(t):

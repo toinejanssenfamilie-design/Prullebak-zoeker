@@ -1,0 +1,4 @@
+/* CEO-paneel, alleen zichtbaar voor de eigenaar */
+.ba{display:grid;gap:8px}.ba-tegels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ba-tegel{display:grid;gap:2px;padding:14px 12px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust);min-width:0}.ba-tegel b{font-size:1.6rem;line-height:1.1;color:var(--actie)}.ba-tegel span{font-size:var(--t1);color:var(--grijs)}
+.ba-n{color:var(--grijs);font-weight:600}.ba-vak{margin-top:16px}.ba-vak h3{display:flex;align-items:center;gap:8px}.ba-vak h3 .i,.ba-vak h3 svg{width:20px;height:20px;color:var(--warm)}.ba-knoppen{display:grid;gap:8px}

@@ -22,6 +22,8 @@ Pinloo = de vroegere Binloo. Prullenbakken, afvalhulp, spel, rondje en badges zi
 `python3 tests/run.py`, `node database/test.mjs`, `node scripts/test-data.mjs`, `node scripts/taal-lijst.mjs`, `node scripts/bouw.mjs /tmp/_site`. Pushen naar `main` zet online.
 
 ## Nog open
+- **CEO-paneel (27 dec)**: `js/x-baas.js`, alleen voor accounts in `private.beheer` (nu het Google-account van Toine; toevoegen kan alleen met SQL). Verbergen, goedkeuren, sterren/meldingen/aanvullingen wissen, cijfers. De server controleert elke actie (`private.eis_baas`). Geeft nooit namen, e-mail of plekken van mensen terug. Migratie `baas_paneel`.
+- Links `#plek=` en `#samen=` werkten niet met een min in de lengtegraad (Engeland, Madeira); opgelost 27 dec.
 - **Vier landen (25 dec)**: Nederland, België, Duitsland en het VK, samen 102.756 toiletten (de 65.953, gb 25.193, nl 7.639, be 3.971) en 18.388 waterpunten. Rij heeft `z` (be/de/gb; niets = Nederland).
   - **Madeira (27 dec)**: `z` = pt, met Porto Santo. Komt uit het Portugal-bestand; de rest van Portugal valt weg door het vak in `PB.LANDEN`. Migratie `madeira`.
   - Bouw: `scripts/osm.sh` haalt per land Geofabrik (reserve: OpenStreetMap Frankrijk), bewaard per land in `werk/osm-<land>.json`, één keer per week. Ontbreekt een land helemaal, dan stopt de bouw en blijft de live site staan.

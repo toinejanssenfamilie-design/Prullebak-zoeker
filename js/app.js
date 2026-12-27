@@ -733,7 +733,7 @@
   function setHash(id) { history.replaceState(null, '', id ? '#plek=' + id : location.pathname + location.search); }
   async function fromHash() {
     let h = ''; try { h = decodeURIComponent(location.hash); } catch { /* kapotte link */ }
-    const m = /^#plek=(?:[a-z]+\/(?=\w+\/))?(\w+\/\d+)(?:@(\d+\.\d+),(\d+\.\d+))?$/.exec(h); if (!m) return false;
+    const m = /^#plek=(?:[a-z]+\/(?=\w+\/))?(\w+\/\d+)(?:@(-?\d+\.\d+),(-?\d+\.\d+))?$/.exec(h); if (!m) return false;
     if (m[2]) { const p = { lat: +m[2], lon: +m[3] }; await PBLijst.need(PBLijst.within(p, 200)); if (/^mens/.test(m[1])) await window.PBMens?.load(PBLijst.within(p, 200)); }
     const b = bins.find(x => x.id === m[1]); if (b && chosen !== b) { choose(b, false, true); show([b], 17); } if (!b) toast('Deze plek staat niet meer in de lijst.'); return !!b;
   }
