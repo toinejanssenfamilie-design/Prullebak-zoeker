@@ -546,9 +546,26 @@ def baas(t):
     p, v = met_google(t); tab(p, 'Meer'); p.wait_for_timeout(300); t.gelijk(v.get_by_text('CEO-paneel').count(), 0, 'paneel voor gewone gebruiker')
     p.evaluate("localStorage.setItem('pb_x_baas', JSON.stringify({ id: PBSessie.user.id }))"); p.reload(); wacht_plek(t, p); t.wacht(p, "JSON.parse(localStorage.getItem('pb_x_baas')).id === ''", 'nagemaakte baas blijft')
     t.mens['baas'] = True; t.mens['sterren'] = {'node/2': {'x': 1}}; p.reload(); wacht_plek(t, p); tab(p, 'Meer'); knop(p, '^CEO-paneel', v).click(); t.lees(p, 'keer verkocht'); t.lees(p, 'Laatste sterren'); t.keur(p, 'paneel')
-    v.locator('.ba .item').first.click(); wacht_bak(t, p, 'node/2'); knop(p, 'Meer info').click(); t.lees(p, 'Alleen voor jou als baas'); t.keur(p, 'knoppen'); knop(p, 'Wis alle sterren', v).click(); t.lees(p, 'Zeker weten?'); t.zeg(t.mens['sterren'], 'te snel gewist'); knop(p, 'Zeker weten', v).click(); t.lees(p, 'De sterren zijn weg'); t.gelijk(t.mens['sterren'], {}, 'sterren')
+    v.locator('.ba .item').filter(has_text='van 5').first.click(); wacht_bak(t, p, 'node/2'); knop(p, 'Meer info').click(); t.lees(p, 'Alleen voor jou als baas'); t.keur(p, 'knoppen'); knop(p, 'Wis alle sterren', v).click(); t.lees(p, 'Zeker weten?'); t.zeg(t.mens['sterren'], 'te snel gewist'); knop(p, 'Zeker weten', v).click(); t.lees(p, 'De sterren zijn weg'); t.gelijk(t.mens['sterren'], {}, 'sterren')
     knop(p, 'Verberg voor iedereen', v).click(); t.lees(p, 'Terugzetten kan altijd'); t.zeg('node/2' in t.mens['dicht'], 'niet verborgen'); q = t.open(); wacht_plek(t, q); t.wacht(q, "PBApp.bins.find(b => b.id === 'node/2')?.gone === true", 'nog te zien voor een ander'); t.gelijk(q.get_by_text('CEO-paneel').count(), 0, 'paneel bij een ander')
     knop(p, 'Zet terug op de kaart', v).click(); t.lees(p, 'weer op de kaart'); t.gelijk(t.mens['dicht'], {}, 'niet terug')
+
+@proef
+def meteen_zichtbaar(t):
+    """Sterren zie je binnen een halve seconde, ook als het internet traag is. Mislukt het, dan gaan ze weer weg en zie je waarom."""
+    t.mens['traag'] = 3; p = t.open(); wacht_plek(t, p); k = kaartje(p); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'node/2'))")
+    ms = p.evaluate("new Promise(ok => { const t = performance.now(), kijk = () => document.querySelectorAll('#card .ster-rij .mijn').length === 3 ? ok(performance.now() - t) : requestAnimationFrame(kijk); document.querySelectorAll('#card .ster-rij button')[2].click(); kijk(); })")
+    t.zeg(ms < 500, f'sterren pas na {ms:.0f} ms te zien'); t.lees(p, 'Anderen zien je sterren'); t.gelijk(list(t.mens['sterren']['node/2'].values()), [3], 'niet bewaard'); t.lees(p, '3,0 van 5')
+    t.mens['traag'] = 0; t.mens['fout'] = 'TE_VAAK'; t.mag += ['status of 400']; k.get_by_role('button', name='5 sterren').click(); t.lees(p, 'al vaak gedaan'); t.wacht(p, "document.querySelectorAll('#card .ster-rij .mijn').length === 3", 'oude sterren komen niet terug')
+
+@proef
+def baas_regels(t):
+    """De baas zet dingen aan en uit voor iedereen, plaatst een bericht en vult aan zonder er te staan."""
+    t.mens['baas'] = True; p, v = met_google(t); t.wacht(p, 'PBBaas.ben()', 'baas'); tab(p, 'Meer'); knop(p, '^CEO-paneel', v).click(); knop(p, '^Regels voor iedereen', v).click(); t.keur(p, 'regels')
+    v.get_by_role('switch', name='Sterren geven').click(); t.lees(p, 'Dit geldt nu voor iedereen'); t.gelijk(t.mens['instel'], {'sterren': False}, 'regel'); v.get_by_role('switch', name='Toiletten toevoegen').click(); t.wacht(p, "PBInstel.aan('toevoegen', true) === false", 'toevoegen'); v.locator('textarea').fill('Fijne <b>jaarwisseling</b>!'); knop(p, 'Zet bericht', v).click(); t.lees(p, 'staat op de kaart')
+    q = t.open(); wacht_plek(t, q); t.lees(q, 'Fijne <b>jaarwisseling</b>!'); t.zeg(not q.locator('#toilet-erbij').is_visible(), 'toevoegen nog te zien'); q.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'node/2'))"); t.zeg(not q.locator('.ster-vak').first.is_visible(), 'sterren nog te zien'); knop(q, 'sluit', kaartje(q)).click(); t.keur(q, 'bericht'); q.get_by_label('Sluit bericht').click(); t.zeg(not q.locator('#baas-bericht').is_visible(), 'bericht blijft'); q.reload(); wacht_plek(t, q); t.zeg(not q.locator('#baas-bericht').is_visible(), 'bericht komt terug')
+    tab(p, 'Kaart'); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'node/2'))"); knop(p, 'Meer info').click(); knop(p, 'Pas aan', v).click(); v.get_by_role('button', name='Gratis').click(); knop(p, '^Bewaar', v).click(); t.lees(p, 'Zo weten anderen het ook'); t.wacht(p, "PBApp.prijs(PBApp.chosen.i) === 'Gratis'", 'baas verbetert de prijs niet')
+    p.evaluate('PBApp.home(); PBApp.addBin("wc")'); knop(p, 'midden van de kaart', v).click(); wacht_bak(t, p, 'mens/900', 'neergezet toilet')
 
 @proef
 def aanvullen(t):

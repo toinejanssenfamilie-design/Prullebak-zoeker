@@ -293,6 +293,10 @@ class Proef:
         if m['fout'] and naam != 'binloo_area': return mis(m['fout'])
         in_nl = r.request.headers.get('authorization') == 'Bearer sleutel'
         if naam == 'binloo_plus': return klaar(m.get('plus', False)) if in_nl else mis('NIET_INGELOGD')
+        if naam == 'binloo_instel': return klaar(m.get('instel', {}))
+        if m.get('traag') and naam in ('binloo_ster', 'binloo_aanvul'): time.sleep(m['traag'])
+        if naam == 'binloo_account_baas_zet' and m.get('baas'): m.setdefault('instel', {})[a['p_wat']] = a['p_waarde']; return klaar(m['instel'])
+        if naam == 'binloo_account_baas_erbij' and m.get('baas'): m['spots'].append({'id': 900, 'type': a['p_type'], 'lat': a['p_lat'], 'lon': a['p_lon'], 'ok': True, 'd': None}); return klaar(900)
         if naam == 'binloo_account_baas': return klaar(m.get('baas', False)) if in_nl else mis('NIET_INGELOGD')
         if naam.startswith('binloo_account_baas'):
             if not (in_nl and m.get('baas')): return mis('GEEN_BAAS')
@@ -348,7 +352,7 @@ class Proef:
         if naam == 'binloo_ster':
             w = m.setdefault('sterren', {}).setdefault(a['p_target'], {}); w.pop(a['p_device'], None)
             if a['p_ster']: w[a['p_device']] = a['p_ster']
-        if naam == 'binloo_aanvul': m.setdefault('infos', {}).setdefault(a['p_target'], {})[a['p_device']] = {'voor': a['p_voor'], 'prijs': a['p_prijs'], 'open': a['p_open']}
+        if naam == 'binloo_aanvul': m.setdefault('infos', {}).setdefault(a['p_target'], {})[a['p_device']] = {'voor': a['p_voor'], 'prijs': a['p_prijs'], 'open': a['p_open'], **({'baas': True} if in_nl and m.get('baas') else {})}
         if naam == 'binloo_vote': m['votes'].setdefault(a['p_target'], {})[a['p_device']] = a['p_gone']
         return klaar()
     def luister(self, p):

@@ -21,10 +21,11 @@
   // Wat bezoekers invulden, gebruiken we alleen waar de officiële lijst niets zegt.
   function vulAan(x, m) {
     const i = { ...x.basis }, van = [];
-    if (m.voor && !i.x) { i.x = m.voor; van.push('x'); }
-    if (Number.isInteger(m.prijs) && !i.f && !i.c) { i.f = m.prijs ? 'yes' : 'no'; if (m.prijs) i.c = (m.prijs / 100).toFixed(2); van.push('f'); }
-    if (m.open && !i.h) { i.h = m.open; van.push('h'); }
-    x.i = i; x.van = van; x.aanvul = { n: +m.n || 0, mijn: m.mijn || null };
+    const mag = k => m.baas === true || !k, bij = k => { if (!m.baas) van.push(k); };   // de baas mag ook verbeteren wat onze bronnen zeggen
+    if (m.voor && mag(i.x)) { i.x = m.voor; bij('x'); }
+    if (Number.isInteger(m.prijs) && mag(i.f || i.c)) { i.f = m.prijs ? 'yes' : 'no'; delete i.c; if (m.prijs) i.c = (m.prijs / 100).toFixed(2); bij('f'); }
+    if (m.open && mag(i.h)) { i.h = m.open; bij('h'); }
+    x.i = i; x.van = van; x.aanvul = { n: +m.n || 0, mijn: m.mijn || null, rij: m };
   }
   function rebuild() {
     ownParts.clear(); bins = []; for (const c of cells.values()) bins.push(...c.bins);

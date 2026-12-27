@@ -86,6 +86,7 @@ create table if not exists private.aanvul (
 );
 create index if not exists aanvul_place on private.aanvul (lat, lon);
 create index if not exists aanvul_device on private.aanvul (device);
+alter table private.aanvul add column if not exists baas boolean not null default false;   -- wat de baas invult, gaat voor
 alter table private.sterren enable row level security; alter table private.aanvul enable row level security;
 -- Alleen voor limieten. Het IP-adres staat er nooit in, alleen een versleutelde vorm. Na 2 dagen weg.
 create table if not exists private.log (
@@ -100,6 +101,15 @@ alter table private.secret enable row level security; alter table private.spots 
 alter table private.confirms enable row level security; alter table private.votes enable row level security;
 alter table private.log enable row level security;
 revoke all on all tables in schema private from public, anon, authenticated;
+
+-- ============ Instellingen van de baas ============ één rij; wat er niet in staat, heeft de gewone waarde
+create table if not exists private.instel (een boolean primary key default true check (een), v jsonb not null default '{}');
+insert into private.instel default values on conflict do nothing;
+alter table private.instel enable row level security;
+revoke all on private.instel from public, anon, authenticated;
+create or replace function private.aan(k text, anders boolean) returns boolean language sql stable set search_path = '' as $$ select coalesce((select (v->>k)::boolean from private.instel), anders) $$;
+create table if not exists private.beheer (user_id uuid primary key references auth.users(id) on delete cascade, sinds timestamptz not null default now());
+create or replace function private.is_baas() returns boolean language sql stable set search_path = '' as $$ select exists (select 1 from private.beheer where user_id = auth.uid()) $$;
 
 create or replace function private.meters(lat1 double precision, lon1 double precision, lat2 double precision, lon2 double precision)
 returns double precision language sql immutable set search_path = '' as $$
@@ -144,7 +154,7 @@ begin
     'spots', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'type', s.type, 'lat', s.lat, 'lon', s.lon, 'ok', s.approved, 'on', s.created_at::date, 'mine', coalesce(s.device = d, false))) from (
         (select * from private.spots where approved and lat between min_lat and max_lat and lon between min_lon and max_lon order by id limit 5000)
         union all
-        (select * from private.spots where not approved and created_at > now() - interval '60 days' and lat between min_lat and max_lat and lon between min_lon and max_lon order by id desc limit 500)) s), '[]'::jsonb),
+        (select * from private.spots where not approved and created_at > now() - interval '60 days' and (device = d or not private.aan('keuren', false) or private.is_baas()) and lat between min_lat and max_lat and lon between min_lon and max_lon order by id desc limit 500)) s), '[]'::jsonb),
     'votes', coalesce((select jsonb_agg(jsonb_build_object('t', v.target, 'er', v.er, 'weg', v.weg, 'on', v.last, 'mine', v.mine)) from (
         select target, count(*) filter (where not gone) as er, count(*) filter (where gone) as weg, max(created_at) filter (where not gone)::date as last,
           case when bool_or(device = d and gone) then 'weg' when bool_or(device = d) then 'er' end as mine
@@ -158,8 +168,8 @@ begin
         select target, round(avg(ster), 1) as g, count(*) as n, max(ster) filter (where device = d) as mijn
         from private.sterren where lat between min_lat and max_lat and lon between min_lon and max_lon and created_at > now() - interval '2 years'
         group by target order by max(created_at) desc limit 5000) x), '[]'::jsonb),
-    'infos', coalesce((select jsonb_agg(jsonb_build_object('t', x.target, 'voor', x.voor, 'prijs', x.prijs, 'open', x.open, 'n', x.n, 'mijn', x.mijn)) from (
-        select target, mode() within group (order by voor) as voor, mode() within group (order by prijs) as prijs, mode() within group (order by open) as open, count(*) as n,
+    'infos', coalesce((select jsonb_agg(jsonb_build_object('t', x.target, 'voor', x.voor, 'prijs', x.prijs, 'open', x.open, 'n', x.n, 'mijn', x.mijn, 'baas', x.baas)) from (
+        select target, coalesce(max(voor) filter (where baas), mode() within group (order by voor)) as voor, coalesce(max(prijs) filter (where baas), mode() within group (order by prijs)) as prijs, coalesce(max(open) filter (where baas), mode() within group (order by open)) as open, count(*) as n, bool_or(baas) as baas,
           (array_agg(jsonb_build_object('voor', voor, 'prijs', prijs, 'open', open)) filter (where device = d))[1] as mijn
         from private.aanvul where lat between min_lat and max_lat and lon between min_lon and max_lon and created_at > now() - interval '2 years'
         group by target order by max(created_at) desc limit 5000) x), '[]'::jsonb),
@@ -172,6 +182,7 @@ language plpgsql security definer set search_path = '' as $$
 declare d bytea := private.device(p_device); n bigint;
 begin
   if p_type is null or p_type not in ('straat','container','glas','papier','plastic','hond','wc','water') then raise exception 'SOORT_ONGELDIG'; end if;
+  if not private.aan('toevoegen', true) and not private.is_baas() then raise exception 'UIT'; end if;
   perform private.check_gps(p_lat, p_lon, p_accuracy, 25);
   perform private.limit_action(d, 'add', 10, 40, 2000);
   if exists (select 1 from private.spots s where s.type = p_type and s.lat between p_lat - 0.0002 and p_lat + 0.0002 and s.lon between p_lon - 0.0004 and p_lon + 0.0004
@@ -236,6 +247,7 @@ declare d bytea := private.device(p_device);
 begin
   if p_ster is null or p_ster not between 0 and 5 or p_target is null or p_target !~ '^(node|way|relation|bgt|gemeente|mens)/[0-9]{1,16}$' then raise exception 'STEM_ONGELDIG'; end if;
   if p_ster = 0 then delete from private.sterren where target = p_target and device = d; return; end if;
+  if not private.aan('sterren', true) and not private.is_baas() then raise exception 'UIT'; end if;
   perform private.check_gps(p_lat, p_lon, 0, 1);
   perform private.limit_action(d, 'ster', 20, 60, 20000);
   insert into private.sterren (target, device, ster, lat, lon) values (p_target, d, p_ster, p_lat, p_lon)
@@ -249,11 +261,14 @@ begin
   if p_prijs is not null and p_prijs not between 0 and 1000 then raise exception 'PRIJS_ONGELDIG'; end if;
   if p_open is not null and p_open <> '24/7' and p_open !~ '^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-4]):[0-5][0-9]$' then raise exception 'TIJD_ONGELDIG'; end if;
   if p_voor is null and p_prijs is null and p_open is null then delete from private.aanvul where target = p_target and device = d; return; end if;
-  perform private.check_gps(p_lat, p_lon, 0, 1); perform private.check_gps(p_user_lat, p_user_lon, p_accuracy, 50);
-  if private.meters(p_lat, p_lon, p_user_lat, p_user_lon) > 50 then raise exception 'TE_VER'; end if;
-  perform private.limit_action(d, 'aanvul', 20, 60, 20000);
-  insert into private.aanvul (target, device, voor, prijs, open, lat, lon) values (p_target, d, p_voor, p_prijs, p_open, p_lat, p_lon)
-  on conflict (target, device) do update set voor = excluded.voor, prijs = excluded.prijs, open = excluded.open, lat = excluded.lat, lon = excluded.lon, created_at = now();
+  perform private.check_gps(p_lat, p_lon, 0, 1);
+  if not private.is_baas() then   -- de baas mag dit van overal
+    perform private.check_gps(p_user_lat, p_user_lon, p_accuracy, 50);
+    if private.meters(p_lat, p_lon, p_user_lat, p_user_lon) > 50 then raise exception 'TE_VER'; end if;
+    perform private.limit_action(d, 'aanvul', 20, 60, 20000);
+  end if;
+  insert into private.aanvul (target, device, voor, prijs, open, lat, lon, baas) values (p_target, d, p_voor, p_prijs, p_open, p_lat, p_lon, private.is_baas())
+  on conflict (target, device) do update set baas = excluded.baas, voor = excluded.voor, prijs = excluded.prijs, open = excluded.open, lat = excluded.lat, lon = excluded.lon, created_at = now();
 end $$;
 
 create or replace function public.binloo_remove(p_device text, p_id bigint) returns void
@@ -471,7 +486,7 @@ revoke all on private.plus from public, anon, authenticated;
 
 create or replace function public.binloo_plus() returns boolean
 language plpgsql stable security definer set search_path = '' as $$
-begin return exists (select 1 from private.plus where user_id = private.user_id()); end $$;
+begin return exists (select 1 from private.plus where user_id = private.user_id()) or private.aan('plus_gratis', false); end $$;
 
 -- ============ betalen ============ alleen de Edge Function `betaal` (service_role) gebruikt dit. Creem doet het betalen; wij zien nooit een rekeningnummer.
 create table if not exists private.betalingen (
@@ -565,7 +580,8 @@ language plpgsql security definer set search_path = '' as $$
 declare l bytea := private.lid(p_device); u uuid := auth.uid(); n text := private.roepnaam(p_naam); h bytea; c text := ''; k bigint;
 begin
   if p_uren is null or p_uren not between 1 and 72 then raise exception 'TIJD_ONGELDIG'; end if;
-  if p_uren > 24 and not exists (select 1 from private.plus where user_id = u) then raise exception 'GEEN_PLUS'; end if;   -- tot 24 uur is gratis en kan zonder account
+  if not private.aan('groepen', true) and not private.is_baas() then raise exception 'UIT'; end if;
+  if p_uren > 24 and not exists (select 1 from private.plus where user_id = u) and not (u is not null and private.aan('plus_gratis', false)) then raise exception 'GEEN_PLUS'; end if;   -- tot 24 uur is gratis en kan zonder account
   perform private.limit_action(l, 'groep', 10, 40, 2000);
   delete from private.groepen where tot < now();
   delete from private.groepen where baas = l or maker = u;   -- een groep tegelijk
@@ -633,7 +649,6 @@ do $$ begin
 end $$;
 
 -- ============ De baas ============ wie het CEO-paneel mag gebruiken. Alleen met de hand in te vullen (SQL), nooit via de app.
-create table if not exists private.beheer (user_id uuid primary key references auth.users(id) on delete cascade, sinds timestamptz not null default now());
 alter table private.beheer enable row level security;
 -- Toiletten die de baas voor iedereen verbergt. Weghalen kan niet, want de lijst komt van OpenStreetMap; terugzetten kan altijd.
 create table if not exists private.verborgen (
@@ -681,6 +696,25 @@ begin
   elsif p_wat = 'weg' and n is not null then delete from private.spots where id = n; if not found then raise exception 'PLEK_WEG'; end if;
     delete from private.votes where target = p_target; delete from private.reports where target = p_target; delete from private.sterren where target = p_target; delete from private.aanvul where target = p_target; delete from private.verborgen where target = p_target;
   else raise exception 'STEM_ONGELDIG'; end if;
+end $$;
+
+-- Een toilet neerzetten waar de baas dat wil. Staat meteen vast.
+create or replace function public.binloo_account_baas_erbij(p_type text, p_lat double precision, p_lon double precision) returns bigint language plpgsql security definer set search_path = '' as $$
+declare n bigint;
+begin
+  perform private.eis_baas(); if p_type is null or p_type not in ('wc', 'water') then raise exception 'SOORT_ONGELDIG'; end if; perform private.check_gps(p_lat, p_lon, 0, 1);
+  if exists (select 1 from private.spots s where s.type = p_type and s.lat between p_lat - 0.0002 and p_lat + 0.0002 and s.lon between p_lon - 0.0004 and p_lon + 0.0004 and private.meters(s.lat, s.lon, p_lat, p_lon) <= 10) then raise exception 'DUBBEL'; end if;
+  insert into private.spots (type, lat, lon, device, approved) values (p_type, round(p_lat::numeric, 6), round(p_lon::numeric, 6), private.device(null), true) returning id into n; return n;
+end $$;
+-- Deze instellingen mag iedereen lezen, want elke app moet ze kennen. Zet er dus nooit iets geheims in.
+create or replace function public.binloo_instel() returns jsonb language sql stable security definer set search_path = '' as $$ select v from private.instel $$;
+create or replace function public.binloo_account_baas_zet(p_wat text, p_waarde jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.eis_baas();
+  if p_wat in ('toevoegen', 'sterren', 'groepen', 'keuren', 'plus_gratis') then if p_waarde is null or jsonb_typeof(p_waarde) <> 'boolean' then raise exception 'WAARDE_ONGELDIG'; end if;
+  elsif p_wat = 'bericht' then if p_waarde is null or jsonb_typeof(p_waarde) <> 'string' or length(p_waarde #>> '{}') > 160 or (p_waarde #>> '{}') ~ '[[:cntrl:]]' then raise exception 'WAARDE_ONGELDIG'; end if;
+  else raise exception 'WAARDE_ONGELDIG'; end if;
+  update private.instel set v = v || jsonb_build_object(p_wat, p_waarde); return (select v from private.instel);
 end $$;
 
 -- ============ rechten ============ alles dicht, daarna alleen de functies voor de app open

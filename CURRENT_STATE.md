@@ -22,6 +22,7 @@ Pinloo = de vroegere Binloo. Prullenbakken, afvalhulp, spel, rondje en badges zi
 `python3 tests/run.py`, `node database/test.mjs`, `node scripts/test-data.mjs`, `node scripts/taal-lijst.mjs`, `node scripts/bouw.mjs /tmp/_site`. Pushen naar `main` zet online.
 
 ## Nog open
+- **Sneller en regels (27 dec)**: sterren, aanvullen en de meeste baas-acties zie je meteen (`direct` in `js/mens.js`); opslaan gaat op de achtergrond, met één nieuwe poging en terugdraaien bij een fout. Regels voor iedereen staan in `private.instel` (toevoegen, keuren, sterren, groepen, plus_gratis, bericht), te lezen met `binloo_instel()`, te wijzigen met `binloo_account_baas_zet`; de server handhaaft ze. De baas vult aan van overal en zijn antwoord gaat voor (`aanvul.baas`), en zet toiletten neer in het midden van de kaart. Migratie `baas_regels`.
 - **CEO-paneel (27 dec)**: `js/x-baas.js`, alleen voor accounts in `private.beheer` (nu het Google-account van Toine; toevoegen kan alleen met SQL). Verbergen, goedkeuren, sterren/meldingen/aanvullingen wissen, cijfers. De server controleert elke actie (`private.eis_baas`). Geeft nooit namen, e-mail of plekken van mensen terug. Migratie `baas_paneel`.
 - Links `#plek=` en `#samen=` werkten niet met een min in de lengtegraad (Engeland, Madeira); opgelost 27 dec.
 - **Vier landen (25 dec)**: Nederland, België, Duitsland en het VK, samen 102.756 toiletten (de 65.953, gb 25.193, nl 7.639, be 3.971) en 18.388 waterpunten. Rij heeft `z` (be/de/gb; niets = Nederland).

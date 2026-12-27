@@ -2,3 +2,7 @@
 .ba{display:grid;gap:8px}.ba-tegels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ba-tegel{display:grid;gap:2px;padding:14px 12px;border-radius:var(--r);background:var(--paneel);box-shadow:var(--rust);min-width:0}.ba-tegel b{font-size:1.6rem;line-height:1.1;color:var(--actie)}.ba-tegel span{font-size:var(--t1);color:var(--grijs)}
 .ba-n{color:var(--grijs);font-weight:600}.ba-vak{margin-top:16px}.ba-vak h3{display:flex;align-items:center;gap:8px}.ba-vak h3 .i,.ba-vak h3 svg{width:20px;height:20px;color:var(--warm)}.ba-knoppen{display:grid;gap:8px}
+#baas-bericht:not([hidden]){display:flex;align-items:flex-start;gap:8px;margin:8px 16px 0;padding:10px 6px 10px 12px;border-radius:var(--r-knop);background:var(--paneel);color:var(--inkt);box-shadow:var(--rust);font-size:var(--t2);pointer-events:auto}
+#baas-bericht>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}#baas-bericht .i,#baas-bericht svg{width:20px;height:20px;flex:none}#baas-bericht>.i{color:var(--actie)}
+#baas-bericht button{display:grid;place-items:center;width:44px;height:44px;margin:-12px 0;border:0;background:none;color:var(--grijs)}
+.gg-vak .ba-tekst{font:inherit}
