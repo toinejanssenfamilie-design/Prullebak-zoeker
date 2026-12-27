@@ -87,11 +87,11 @@ await ok('gemeenten: urinoir is voor heren, en een lege plek valt weg', () => {
 });
 
 await ok('over de grens: vakjes links van Greenwich, hokken en bits', () => {
-  for (const p of [{ lat: 51.5074, lon: -0.1278 }, { lat: 55.95, lon: -3.19 }, { lat: 52.52, lon: 13.4 }, { lat: 50.85, lon: 4.35 }]) {
+  for (const p of [{ lat: 51.5074, lon: -0.1278 }, { lat: 55.95, lon: -3.19 }, { lat: 52.52, lon: 13.4 }, { lat: 50.85, lon: 4.35 }, { lat: 32.649, lon: -16.908 }]) {
     const k = PB.vakVan(p), r = PB.vakRand(k); assert.match(k, /^\d+_-?\d+$/); assert.ok(p.lat >= r.south && p.lat < r.north && p.lon >= r.west && p.lon < r.east, k); assert.ok(PB.inGebied(p) && !PB.inNL(p));
     const [y, x] = PB.hokVan(k).split('_').map(n => n * 5), b = PB.bitVan(k); assert.equal(`${y + (b / 5 | 0)}_${x + b % 5}`, k);
   }
-  assert.ok(!PB.inGebied({ lat: 48.85, lon: 2.35 })); for (const [lat, lon] of [[52.38, 4.63], [50.85, 5.69], [53.21, 6.56], [51.49, 3.61], [52.22, 6.89], [51.44, 5.47]]) assert.ok(PB.inNL({ lat, lon }), lat + ' ' + lon); for (const [lat, lon] of [[51.22, 4.4], [51.05, 3.72], [51.22, 6.77], [50.77, 6.08]]) assert.ok(!PB.inNL({ lat, lon }), lat + ' ' + lon);
+  assert.ok(!PB.inGebied({ lat: 48.85, lon: 2.35 }) && !PB.inGebied({ lat: 38.72, lon: -9.14 })); for (const [lat, lon] of [[52.38, 4.63], [50.85, 5.69], [53.21, 6.56], [51.49, 3.61], [52.22, 6.89], [51.44, 5.47]]) assert.ok(PB.inNL({ lat, lon }), lat + ' ' + lon); for (const [lat, lon] of [[51.22, 4.4], [51.05, 3.72], [51.22, 6.77], [50.77, 6.08]]) assert.ok(!PB.inNL({ lat, lon }), lat + ' ' + lon);
   const s = split([[51.5, -0.12, 'wc', 'node/1', { z: 'gb' }], [51.51, -0.12, 'water', 'node/2', { z: 'gb' }], [51.62, -0.12, 'wc', 'node/3', { z: 'gb', a: 'customers' }]]); assert.equal(Object.values(s.hok).reduce((n, h) => n + h[0], 0), 2); assert.equal(Object.values(s.tel).flatMap(t => Object.values(t.cells)).reduce((n, c) => n + c[0], 0), 2);
 });
 await ok('over de grens: Toilet Map, Berlijn en München', () => {
@@ -101,7 +101,7 @@ await ok('over de grens: Toilet Map, Berlijn en München', () => {
   const b = berlijn({ standort: 'WC-Center', kategorie: 'Bestand im ToiV', oeffnungszeiten: 'Mo-Sa 07:00-22:00\nSo 10:00-22:00', nutzungsentgelt: .5, barrierefrei: 'nein', wickeltisch: 'ja', kabinen: 'getrennt' }); assert.deepEqual([b.h, b.c, b.w, b.x], ['Mo-Sa 07:00-22:00; Su 10:00-22:00', '0.50 EUR', 'no', 'b']); assert.equal(PBOpen(b.h, new Date('2026-11-29T12:00')), true);
   assert.equal(munchen({ zustand: 'defekt oder nicht zugänglich' }), null); assert.equal(munchen({ oeffnungszeiten: 'Täglich 06:00 Uhr bis 24:00 Uhr', kategorie: 'männlich' }).h, 'Mo-Su 06:00-24:00');
 });
-await ok('over de grens: feestdagen per land', () => { const h = 'Mo-Su 08:00-18:00', t = new Date('2026-10-03T12:00'); assert.equal(PBOpen(h, t), true); assert.equal(PBOpen(h, t, 'de'), null); assert.equal(PBOpen(h, new Date('2026-08-31T12:00'), 'gb'), null); assert.equal(PBOpen(h, new Date('2026-04-27T12:00'), 'gb'), true); });
+await ok('over de grens: feestdagen per land', () => { const h = 'Mo-Su 08:00-18:00', t = new Date('2026-10-03T12:00'); assert.equal(PBOpen(h, t), true); assert.equal(PBOpen(h, t, 'de'), null); assert.equal(PBOpen(h, new Date('2026-08-31T12:00'), 'gb'), null); assert.equal(PBOpen(h, new Date('2026-07-01T12:00'), 'pt'), null); assert.equal(PBOpen(h, new Date('2026-04-27T12:00'), 'gb'), true); });
 await ok('plaatsen: andere namen, stad in de buurt en vreemde letters', () => {
   const r = (name, place, lon, lat, o = {}) => uitRegel(JSON.stringify({ geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { name, place, ...o } }));
   assert.equal(r('<b>', 'city', 1, 51), null); const d = plaatsen([{ z: 'de', plaats: [r('Köln', 'city', 6.96, 50.94, { 'name:nl': 'Keulen', 'name:en': 'Cologne', population: '1000000' }), r('Kölnerdorf', 'village', 6.97, 50.95)] }]);

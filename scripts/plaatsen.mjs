@@ -5,7 +5,7 @@ import '../js/zoek.js';
 const RANG = { city: 0, town: 1, village: 2, suburb: 2 }, goed = s => typeof s === 'string' && s.trim() && s.length <= 60 && !/[<>{}]/.test(s) ? s.trim() : null;
 // GeoJSON-regel -> [naam, lat, lon, rang, inwoners, andere namen]
 export function uitRegel(regel) {
-  const f = JSON.parse(regel.replace(/^\x1e/, '')), t = f.properties || {}, c = f.geometry?.type === 'Point' && f.geometry.coordinates, naam = goed(t.name); if (!c || !naam || !Object.hasOwn(RANG, t.place)) return null;
+  const f = JSON.parse(regel.replace(/^\x1e/, '')), t = f.properties || {}, c = f.geometry?.type === 'Point' && f.geometry.coordinates, naam = goed(t.name); if (!c || !naam || !Object.hasOwn(RANG, t.place) || !PB.inGebied({ lat: c[1], lon: c[0] })) return null;   // van Portugal alleen Madeira
   const rang = RANG[t.place], anders = rang > 1 ? [] : [...new Set(['nl', 'en', 'de', 'fr'].map(l => goed(t['name:' + l])).filter(n => n && PBZoek.kaal(n) !== PBZoek.kaal(naam)))];
   return [naam, +c[1].toFixed(4), +c[0].toFixed(4), rang, parseInt(t.population, 10) || 0, anders];
 }

@@ -1,9 +1,9 @@
-// Zoeken naar een straat of plaats. Nederland: PDOK, terwijl je typt. België, Duitsland en het VK: onze eigen lijst met plaatsen (data/p/),
+// Zoeken naar een straat of plaats. Nederland: PDOK, terwijl je typt. België, Duitsland, het VK en Madeira: onze eigen lijst met plaatsen (data/p/),
 // en voor een straat Nominatim van OpenStreetMap. Dat laatste mag alleen als iemand er zelf om vraagt, dus nooit tijdens het typen.
 (function (root) {
   'use strict';
   const land = c => { try { return new Intl.DisplayNames([root.document?.documentElement.lang === 'en' ? 'en' : 'nl'], { type: 'region' }).of(c.toUpperCase()); } catch { return ''; } };
-  const LAND = Object.fromEntries(['be', 'de', 'gb'].map(c => [c, land(c)])), kaal = s => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[^a-z0-9]/g, '');
+  const LAND = Object.fromEntries(['be', 'de', 'gb', 'pt'].map(c => [c, land(c)])), kaal = s => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[^a-z0-9]/g, '');
   const bestand = s => { const k = kaal(s).slice(0, 2); return /^[a-z]{2}$/.test(k) ? k : null; };
   const gehad = new Map(), haal = async (url, ms = 9000) => { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
   // Typ je er een plaats bij ('Grote Markt Haarlem'), dan gaat die voor op wat dichtbij is.
@@ -35,7 +35,7 @@
       return { rows: rows.slice(0, 7), fout: a.status === 'rejected' && !rows.length };
     },
     async straat(q, c) {
-      const u = new URLSearchParams({ q, format: 'jsonv2', limit: 6, countrycodes: 'be,de,gb', addressdetails: 1, 'accept-language': 'nl', ...(c && !PB.inNL(c) && { viewbox: [c.lon - .5, c.lat + .3, c.lon + .5, c.lat - .3].map(x => x.toFixed(1)).join() }) });
+      const u = new URLSearchParams({ q, format: 'jsonv2', limit: 12, countrycodes: 'be,de,gb,pt', addressdetails: 1, 'accept-language': 'nl', ...(c && !PB.inNL(c) && { viewbox: [c.lon - .5, c.lat + .3, c.lon + .5, c.lat - .3].map(x => x.toFixed(1)).join() }) });
       return (await haal('https://nominatim.openstreetmap.org/search?' + u, 12000)).map(d => {
         const t = d.address || {}, plaats = t.city || t.town || t.village || t.municipality || t.suburb || '', naam = [t.road || d.name, t.road && t.house_number].filter(Boolean).join(' ');
         return { lat: +d.lat, lon: +d.lon, name: [...new Set([d.name && d.name !== t.road ? d.name : '', naam, plaats, LAND[t.country_code]].filter(Boolean))].join(', ') || String(d.display_name || '') };

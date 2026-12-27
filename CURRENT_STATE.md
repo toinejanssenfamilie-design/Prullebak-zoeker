@@ -23,6 +23,7 @@ Pinloo = de vroegere Binloo. Prullenbakken, afvalhulp, spel, rondje en badges zi
 
 ## Nog open
 - **Vier landen (25 dec)**: Nederland, België, Duitsland en het VK, samen 102.756 toiletten (de 65.953, gb 25.193, nl 7.639, be 3.971) en 18.388 waterpunten. Rij heeft `z` (be/de/gb; niets = Nederland).
+  - **Madeira (27 dec)**: `z` = pt, met Porto Santo. Komt uit het Portugal-bestand; de rest van Portugal valt weg door het vak in `PB.LANDEN`. Migratie `madeira`.
   - Bouw: `scripts/osm.sh` haalt per land Geofabrik (reserve: OpenStreetMap Frankrijk), bewaard per land in `werk/osm-<land>.json`, één keer per week. Ontbreekt een land helemaal, dan stopt de bouw en blijft de live site staan.
   - Lijsten erbij (`scripts/gemeenten.mjs`): Toilet Map (CC BY 4.0, alleen nagekeken of veranderd sinds 2021; de oudere helft is te onzeker), Berlijn, München, Dortmund, Gelsenkirchen, Brussel, Gent.
   - Snel houden: `data/gebied.json` (overzicht per hok van 5x5 vakjes met bits, 17 kB ingepakt), `data/t/` (aantallen, alleen vanaf zoom 9), `data/v/` (plekken per vakje). Gemeten op 4x vertraagde processor: even snel als met alleen Nederland. `data/index.json` is alleen nog voor telefoons met de vorige versie en de iPhone-proef.

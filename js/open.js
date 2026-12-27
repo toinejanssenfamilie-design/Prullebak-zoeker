@@ -14,7 +14,8 @@
   // Feestdagen (PH) per land. Pasen volgens de regel van Gauss/Butcher; na is het aantal dagen na eerste paasdag.
   const FEEST = {
     nl: { na: [0, 1, 39, 49, 50], md: [101, 1225, 1226] }, be: { na: [0, 1, 39, 49, 50], md: [101, 501, 721, 815, 1101, 1111, 1225] },
-    de: { na: [-2, 0, 1, 39, 49, 50], md: [101, 501, 1003, 1225, 1226] }, gb: { na: [-2, 0, 1], md: [101, 1225, 1226] }
+    de: { na: [-2, 0, 1, 39, 49, 50], md: [101, 501, 1003, 1225, 1226] }, gb: { na: [-2, 0, 1], md: [101, 1225, 1226] },
+    pt: { na: [-2, 0, 60], md: [101, 425, 501, 610, 701, 815, 1005, 1101, 1201, 1208, 1225, 1226] }   // met de eigen dagen van Madeira: 1 juli en 26 december
   };
   function feest(t, land) {
     const y = t.getFullYear(), a = y % 19, b = y / 100 | 0, c = y % 100, h = (19 * a + b - (b >> 2) - ((b - ((b + 8) / 25 | 0) + 1) / 3 | 0) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * (c >> 2) - h - c % 4) % 7, m = (a + 11 * h + 22 * l) / 451 | 0, n = h + l - 7 * m + 114;

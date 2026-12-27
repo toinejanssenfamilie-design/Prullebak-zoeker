@@ -580,12 +580,13 @@ def kaart_leeg_en_nederland(t):
 @proef
 def andere_landen(t):
     """Londen en Keulen: vakjes links van Greenwich, ponden, plaatsen en straten zoeken, en aantallen die fijner worden als je inzoomt."""
-    ld = (51.5074, -0.1278); lijst = {'date': '2026-12-22T00:00:00Z', 'plekken': [*PLEKKEN, [51.5080, -0.1270, 'wc', 'node/800', {'z': 'gb', 'c': '20p', 'f': 'yes', 'h': 'Mo-Su 00:00-24:00'}], [51.52, -0.35, 'wc', 'node/801', {'z': 'gb'}], [51.44, 0.05, 'wc', 'node/802', {'z': 'gb'}], [50.9390, 6.9600, 'wc', 'node/803', {'z': 'de', 'c': '0,50€'}]]}
+    ld = (51.5074, -0.1278); lijst = {'date': '2026-12-22T00:00:00Z', 'plekken': [*PLEKKEN, [51.5080, -0.1270, 'wc', 'node/800', {'z': 'gb', 'c': '20p', 'f': 'yes', 'h': 'Mo-Su 00:00-24:00'}], [51.52, -0.35, 'wc', 'node/801', {'z': 'gb'}], [51.44, 0.05, 'wc', 'node/802', {'z': 'gb'}], [50.9390, 6.9600, 'wc', 'node/803', {'z': 'de', 'c': '0,50€'}], [32.6480, -16.9080, 'wc', 'node/804', {'z': 'pt'}]]}
     p = t.open(data=lijst, geo=ld); t.wacht(p, 'PBApp.me', 'geen plek'); knop(p, 'dichtst', kaartje(p)).click(); wacht_bak(t, p, 'node/800', 'dichtstbijzijnde in Londen'); t.lees(p, '£ 0,20'); t.keur(p, 'Londen')
     t.gelijk(p.evaluate("PBApp.prijs({ c: '0,50€', z: 'de' }) + PBApp.prijs({ c: '1', z: 'gb' }) + PBApp.prijs({ c: '0 EUR' }) + PBApp.prijs({ c: '70 ct' })"), 'Kost € 0,50Kost £ 1,00GratisKost € 0,70', 'prijzen'); knop(p, 'sluit', kaartje(p)).click()
     zoekvak(p).fill('keulen'); uitslag(p).filter(has_text='Keulen, Duitsland').first.click(); wacht_bak(t, p, 'node/803', 'toilet in Keulen')
-    zoekvak(p).fill('oxford street'); uitslag(p).filter(has_text='Zoek deze straat').first.click(); uitslag(p).filter(has_text='Oxford Street, Londen, Verenigd Koninkrijk').first.click(); wacht_bak(t, p, 'node/800', 'straat in Londen'); t.gelijk(p.straat['countrycodes'], ['be,de,gb'], 'landen')
-    knop(p, 'sluit', kaartje(p)).click(); p.evaluate('PBApp.map.setView([51.5, -0.1], 6)'); t.wacht(p, "PBLijst.counts('wc').filter(c => c.lon < .4).length === 2", 'overzicht per hok'); t.gelijk(p.evaluate("PBLijst.counts('wc').reduce((n, c) => n + c.n, 0)"), p.evaluate("PBLijst.total('wc')"), 'telling')
+    zoekvak(p).fill('funchal'); uitslag(p).filter(has_text='Funchal, Portugal').first.click(); wacht_bak(t, p, 'node/804', 'toilet in Funchal')
+    zoekvak(p).fill('oxford street'); uitslag(p).filter(has_text='Zoek deze straat').first.click(); uitslag(p).filter(has_text='Oxford Street, Londen, Verenigd Koninkrijk').first.click(); wacht_bak(t, p, 'node/800', 'straat in Londen'); t.gelijk(p.straat['countrycodes'], ['be,de,gb,pt'], 'landen')
+    knop(p, 'sluit', kaartje(p)).click(); p.evaluate('PBApp.map.setView([51.5, -0.1], 6)'); t.wacht(p, "PBLijst.counts('wc').filter(c => c.lon < .4 && c.lat > 50).length === 2", 'overzicht per hok'); t.gelijk(p.evaluate("PBLijst.counts('wc').reduce((n, c) => n + c.n, 0)"), p.evaluate("PBLijst.total('wc')"), 'telling')
     p.evaluate('PBApp.map.setView([51.5, -0.1], 10)'); t.wacht(p, "PBLijst.counts('wc').some(c => Math.abs(c.lat - 51.525) < .001)", 'aantallen worden niet fijner'); t.gelijk(p.evaluate("PBLijst.counts('wc').reduce((n, c) => n + c.n, 0)"), p.evaluate("PBLijst.total('wc')"), 'telling na inzoomen')
     p = t.open(data=lijst, geo=(48.85, 2.35)); knop(p, 'dichtst', kaartje(p)).click(); t.lees(p, 'Pinloo werkt in Nederland, België')
 

@@ -112,7 +112,7 @@
   // ---------- kaart ----------
   const area = L.latLngBounds([AREA.south, AREA.west], [AREA.north, AREA.east]);
   // Zolang we niet weten waar je bent: het land waar de klok van je telefoon op staat.
-  const START = { London: [52.8, -1.8, 6], Berlin: [51.2, 10.3, 6], Brussels: [50.7, 4.6, 7] }[Intl.DateTimeFormat().resolvedOptions().timeZone?.split('/').pop()] || [52.2, 5.3, 7];
+  const START = { London: [52.8, -1.8, 6], Berlin: [51.2, 10.3, 6], Brussels: [50.7, 4.6, 7], Madeira: [32.75, -16.95, 10] }[Intl.DateTimeFormat().resolvedOptions().timeZone?.split('/').pop()] || [52.2, 5.3, 7];
   // kaart.js kiest zelf: vloeiend (MapLibre) of gewoon (Leaflet). map werkt in beide gevallen als een Leaflet-kaart.
   const begin = store.view.length === 3 && store.view.every(Number.isFinite) && area.contains(store.view.slice(0, 2)) ? [...store.view] : START;
   if (store.opent !== 'laatst' && begin[2] >= 11 && begin[2] < 15) begin[2] = 15;   // zo zie je losse toiletten en geen rondjes met een aantal
@@ -437,7 +437,7 @@
     try {
       const p = spot || await locate(); await ready;
       if (tab !== 'kaart') return;   // je keek intussen al ergens anders
-      if (!inArea(p)) return toast('Pinloo werkt in Nederland, België, Duitsland en het VK. Zoek bovenin een straat of plaats.');
+      if (!inArea(p)) return toast('Pinloo werkt in Nederland, België, Duitsland, het VK en op Madeira. Zoek bovenin een straat of plaats.');
       if (!PBLijst.index) { await PBLijst.start(); await load(); if (!PBLijst.index) return toast(loadState); }
       const got = await PBLijst.near(p, filter === 'wc' ? 'wcvrij' : filter, 12, b => fits(b)); if (tab !== 'kaart') return;
       if (!got && !nearest(p, filter, 1).length) return toast('Laden lukt nu niet. Controleer je internet.');
@@ -539,14 +539,14 @@
     if (go1st && rows.length) return pick(rows[0]);
     if (go1st && !error) return buitenland(q, c);
     const first = kind ? [el('li', {}, el('button', { type: 'button', onclick: () => { clearSpot(); $('q').blur(); find(kind); } }, tile(kind), el('b', { textContent: `Dichtstbijzijnde ${NEAR[kind]}` })))] : [];
-    toonGevonden(first, rows, kind && !rows.length ? '' : error || 'Niets gevonden.', !kind && !error && el('li', {}, el('button', { type: 'button', onclick: () => buitenland(q, c) }, ic('zoek'), el('span', { textContent: 'Zoek deze straat in België, Duitsland of het VK' }))));
+    toonGevonden(first, rows, kind && !rows.length ? '' : error || 'Niets gevonden.', !kind && !error && el('li', {}, el('button', { type: 'button', onclick: () => buitenland(q, c) }, ic('zoek'), el('span', { textContent: 'Zoek deze straat in België, Duitsland, het VK of op Madeira' }))));
   }
   function toonGevonden(first, rows, leeg, laatst) {
     $('results').replaceChildren(...first, ...(rows.length ? rows.map(p => el('li', {}, el('button', { type: 'button', onclick: () => pick(p) }, ic('lijst'), el('span', { textContent: p.name })))) : leeg ? [el('li', { className: 'leeg', textContent: leeg })] : []), ...(laatst ? [laatst] : []));
     $('results').hidden = false; $('kiesrij').hidden = true; say(rows.length || first.length ? `${rows.length + first.length} gevonden, zie de lijst` : leeg);
   }
   async function buitenland(q, c) {
-    const no = ++searchNo; clearTimeout(searchTimer); toonGevonden([], [], 'Even zoeken…'); let rows = [], leeg = 'Niets gevonden in België, Duitsland of het VK.';
+    const no = ++searchNo; clearTimeout(searchTimer); toonGevonden([], [], 'Even zoeken…'); let rows = [], leeg = 'Niets gevonden in België, Duitsland, het VK of op Madeira.';
     try { rows = await PBZoek.straat(q, c); } catch { leeg = 'Zoeken lukt nu niet. Controleer je internet.'; }
     if (no === searchNo) toonGevonden([], rows, leeg);
   }
@@ -600,7 +600,7 @@
     const vak = (text, ...knop) => el('div', { className: 'leegvak' }, el('p', { textContent: text }), ...knop);
     const mislukt = doe => vak('Laden lukt nu niet. Controleer je internet.', btn('Probeer opnieuw', 'volgende', doe, 'hoofd'));
     const ask = () => !PBLijst.index && loadState ? (loadState === 'Toiletten laden…' ? skelet() : mislukt(() => { loadState = 'Toiletten laden…'; render(); PBLijst.start(); load().then(() => { draw(); opnieuw(); }); }))
-      : p ? vak('Pinloo werkt in Nederland, België, Duitsland en het VK. Zoek op de kaart een straat of plaats.') : vak('Zet je locatie aan om te zien wat dichtbij is.', btn('Gebruik mijn locatie', 'plek', () => locate().then(() => { render(); land($('view').querySelector('h2')); }, e => toast(e.message)), 'hoofd'));
+      : p ? vak('Pinloo werkt in Nederland, België, Duitsland, het VK en op Madeira. Zoek op de kaart een straat of plaats.') : vak('Zet je locatie aan om te zien wat dichtbij is.', btn('Gebruik mijn locatie', 'plek', () => locate().then(() => { render(); land($('view').querySelector('h2')); }, e => toast(e.message)), 'hoofd'));
     // Eerst ophalen wat hier dichtbij ligt, dan pas de lijst. Loop je een stukje, dan blijft de oude lijst staan tot de nieuwe er is.
     const kind = telSoort(), key = there && `${p.lat.toFixed(3)} ${p.lon.toFixed(3)} ${listName()}`, klaar = nearDone.key === key && (nearDone.ok || Date.now() - nearDone.at < 10000), wait = there && !loadState && !klaar;
     if (wait && nearBusy !== key) {
@@ -697,7 +697,7 @@
       ...moreRange(v, 4, 5), ...moreRange(v, 6, 15), ...moreRange(v, 16, 65), ...moreRange(v, 66, 70), ...moreRange(v, 71, 80),
       ...list('Over Pinloo', ...moreRows(v, 65, 66), ...moreRows(v, 70, 71),
         action('slot', 'Privacy en contact', 'Wat er met je locatie gebeurt', 'privacy.html')),
-      el('p', { className: 'uitleg meer-voet', textContent: `${count(PBLijst.total('wc'))} toiletten en ${count(PBLijst.total('water'))} watertappen in Nederland, België, Duitsland en het VK${dataDate ? ', bijgewerkt op ' + dataDate : ''}. Er kunnen er ontbreken of weg zijn.` })].filter(Boolean));
+      el('p', { className: 'uitleg meer-voet', textContent: `${count(PBLijst.total('wc'))} toiletten en ${count(PBLijst.total('water'))} watertappen in Nederland, België, Duitsland, het VK en op Madeira${dataDate ? ', bijgewerkt op ' + dataDate : ''}. Er kunnen er ontbreken of weg zijn.` })].filter(Boolean));
   }
   const TABS = [['kaart', 'Kaart', 'kaart'], ['toiletten', 'Toiletten', 'wc', viewNear, true], ['meer', 'Meer', 'meer', viewMore]];   // uitbreidingen zetten er met addTab een bij. true: geen eigen knop onderin, hoort bij de kaart
   function render() { stay($('view'), paint); layers(); }

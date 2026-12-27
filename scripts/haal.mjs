@@ -1,4 +1,4 @@
-// Maakt de lijst voor Nederland, België, Duitsland en het VK: data/gebied.json (overzicht), data/t/ (aantallen), data/v/ (de plekken per vakje) en data/p/ (plaatsnamen).
+// Maakt de lijst voor Nederland, België, Duitsland, het VK en Madeira: data/gebied.json (overzicht), data/t/ (aantallen), data/v/ (de plekken per vakje) en data/p/ (plaatsnamen).
 // data/index.json is het oude overzicht van alleen Nederland, voor telefoons die nog de vorige versie hebben.
 // OpenStreetMap komt uit de landbestanden van Geofabrik (scripts/osm.sh), de rest van open overheidsbronnen.
 // In de map werk/ bewaren we per bron de laatste goede lijst. Lukt een bron niet, dan gebruiken we die.
@@ -28,7 +28,7 @@ export async function readOsm(lines) {
   for await (const line of lines) { if (line.length < 5) continue; const e = element(line), p = e && plek.fromOsm(e); if (p) out.set(p[3], p); }
   return PB.clean([...out.values()], 1e7);
 }
-const LANDEN = [['be', 2500], ['gb', 12000], ['de', 40000]];   // en hoeveel er minstens in moeten zitten
+const LANDEN = [['pt', 40], ['be', 2500], ['gb', 12000], ['de', 40000]];   // en hoeveel er minstens in moeten zitten
 
 // Haalt een bron op, of pakt de bewaarde lijst als die nog vers is of als ophalen mislukt.
 async function source(name, minimum, get, { dir, now, fresh = 6 }) {

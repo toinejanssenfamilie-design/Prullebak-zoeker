@@ -20,6 +20,7 @@ land() {   # code, naam bij Geofabrik, bewaarde lijst
   rm -rf "$T"
 }
 land nl netherlands osm8
+land pt portugal osm-pt   # alleen Madeira blijft over, zie LANDEN in js/basis.js
 land be belgium osm-be
 land gb united-kingdom osm-gb
 land de germany osm-de

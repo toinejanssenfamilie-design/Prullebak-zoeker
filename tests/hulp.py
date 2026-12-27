@@ -53,7 +53,7 @@ def gegeven(lijst, rel):
     """Het bestand data/... dat bij deze lijst hoort, of None."""
     i, v, tel = knip(lijst); m = re.search(r'data/(?:([vtp])/)?([^/]+)\.json$', rel)
     return None if not m else {None: {'gebied': i}, 'v': v, 't': tel, 'p': {m[2]: {'p': [r for r in PLAATSEN if r[0].lower().startswith(m[2])]}}}[m[1]].get(m[2])
-PLAATSEN = [['London', 51.5074, -0.1278, 'gb', 0], ['Londen', 51.5074, -0.1278, 'gb', 0], ['Köln', 50.9384, 6.96, 'de', 0], ['Keulen', 50.9384, 6.96, 'de', 0], ['Newport', 51.588, -2.998, 'gb', 1, 'Cardiff']]
+PLAATSEN = [['London', 51.5074, -0.1278, 'gb', 0], ['Londen', 51.5074, -0.1278, 'gb', 0], ['Köln', 50.9384, 6.96, 'de', 0], ['Keulen', 50.9384, 6.96, 'de', 0], ['Funchal', 32.6497, -16.9084, 'pt', 0], ['Newport', 51.588, -2.998, 'gb', 1, 'Cardiff']]
 STRAAT = {'type': 'weg', 'id': 'weg-1', 'weergavenaam': 'Kleverparkweg, Haarlem', 'centroide_ll': 'POINT(4.6300 52.3950)'}
 CODE = {'type': 'weg', 'id': 'weg-2', 'weergavenaam': '<img src=x onerror=alert(1)>, Haarlem', 'centroide_ll': 'POINT(4.6310 52.3950)'}
 VER = {'type': 'weg', 'id': 'weg-3', 'weergavenaam': 'Rue de Rivoli, Parijs', 'centroide_ll': 'POINT(2.35 48.85)'}

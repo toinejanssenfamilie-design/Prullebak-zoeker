@@ -27,8 +27,8 @@
     return (m / 1000).toFixed(1).replace('.', ',') + ' km';
   }
 
-  // Waar we toiletten hebben, als ruwe vakken: Nederland, België, Duitsland en het Verenigd Koninkrijk.
-  const LANDEN = { nl: { south: 50.74, west: 3.34, north: 53.58, east: 7.25 }, be: { south: 49.49, west: 2.5, north: 51.52, east: 6.42 }, de: { south: 47.26, west: 5.85, north: 55.1, east: 15.06 }, gb: { south: 49.84, west: -8.68, north: 60.9, east: 1.8 } };
+  // Waar we toiletten hebben, als ruwe vakken: Nederland, België, Duitsland, het Verenigd Koninkrijk en Madeira (pt, met Porto Santo; de rest van Portugal niet).
+  const LANDEN = { nl: { south: 50.74, west: 3.34, north: 53.58, east: 7.25 }, be: { south: 49.49, west: 2.5, north: 51.52, east: 6.42 }, de: { south: 47.26, west: 5.85, north: 55.1, east: 15.06 }, gb: { south: 49.84, west: -8.68, north: 60.9, east: 1.8 }, pt: { south: 32.35, west: -17.35, north: 33.2, east: -16.2 } };
   const alle = Object.values(LANDEN), AREA = { south: Math.min(...alle.map(v => v.south)), west: Math.min(...alle.map(v => v.west)), north: Math.max(...alle.map(v => v.north)), east: Math.max(...alle.map(v => v.east)) };
   const binnen = (v, lat, lon, ruim = 0) => lat > v.south - ruim && lat < v.north + ruim && lon > v.west - ruim && lon < v.east + ruim;
   const inGebied = (p, ruim) => alle.some(v => binnen(v, p.lat, p.lon, ruim));
@@ -53,7 +53,7 @@
   // Een rij is [lat, lon, soorten, id, weetjes]. Weetjes, alleen als we het weten:
   // n naam, h openingstijden, f gratis (no) of betaald (yes), c bedrag, a toegang, v in een gebouw, w rolstoel, x voor wie (m mannen, v vrouwen, b iedereen),
   // p adres, q het dichtstbijzijnde adres (niet dat van de plek zelf), e verdieping, b beheerder, t website, d uitleg, r douche, m wanneer nagekeken,
-  // z land (be, de of gb; niets is Nederland), u alleen urinoirs, l verschoontafel, s werkt niet het hele jaar, g plek geschat, o mogelijk verouderd, j jaar
+  // z land (be, de, gb of pt; niets is Nederland), u alleen urinoirs, l verschoontafel, s werkt niet het hele jaar, g plek geschat, o mogelijk verouderd, j jaar
   // We laten alleen toiletten zien die er zeker zijn: een bron zegt dat ze er zijn. Geen gok (k), geen geschatte plek (g) en geen verouderde (o).
   const zeker = r => !(String(r[2]).includes('wc') && r[4] && (r[4].k || r[4].g || r[4].o));
   const DICHT = /^(customers|residents|permit)$/;
