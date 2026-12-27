@@ -227,15 +227,15 @@ begin
   on conflict (target, device) do update set kind = excluded.kind, lat = excluded.lat, lon = excluded.lon, created_at = now();
 end $$;
 
--- Sterren geven kan alleen als je er staat. 0 haalt je eigen sterren weg.
+-- Sterren geven kan overal (keuze van Toine, 27 dec 2026), één keer per toestel per toilet. 0 haalt je eigen sterren weg.
+-- p_user_* en p_accuracy worden niet meer gebruikt; ze staan er nog voor telefoons met een oudere versie.
 create or replace function public.binloo_ster(p_device text, p_target text, p_ster int, p_lat double precision, p_lon double precision, p_user_lat double precision, p_user_lon double precision, p_accuracy double precision) returns void
 language plpgsql security definer set search_path = '' as $$
 declare d bytea := private.device(p_device);
 begin
   if p_ster is null or p_ster not between 0 and 5 or p_target is null or p_target !~ '^(node|way|relation|bgt|gemeente|mens)/[0-9]{1,16}$' then raise exception 'STEM_ONGELDIG'; end if;
   if p_ster = 0 then delete from private.sterren where target = p_target and device = d; return; end if;
-  perform private.check_gps(p_lat, p_lon, 0, 1); perform private.check_gps(p_user_lat, p_user_lon, p_accuracy, 50);
-  if private.meters(p_lat, p_lon, p_user_lat, p_user_lon) > 50 then raise exception 'TE_VER'; end if;
+  perform private.check_gps(p_lat, p_lon, 0, 1);
   perform private.limit_action(d, 'ster', 20, 60, 20000);
   insert into private.sterren (target, device, ster, lat, lon) values (p_target, d, p_ster, p_lat, p_lon)
   on conflict (target, device) do update set ster = excluded.ster, lat = excluded.lat, lon = excluded.lon, created_at = now();

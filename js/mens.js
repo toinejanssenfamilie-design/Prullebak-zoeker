@@ -28,10 +28,12 @@
   let running = Promise.resolve();
   const okSpot = s => s && Number.isFinite(s.id) && Number.isFinite(s.lat) && Number.isFinite(s.lon) && Object.hasOwn(PB.TYPES, s.type);
   const LOS = ['votes', 'reports', 'sterren', 'infos'], leeg = () => ({ spots: [], votes: [], reports: [], sterren: [], infos: [] });
-  function push() { const d = { spots: [], ...Object.fromEntries(LOS.map(n => [n, new Map()])) }; for (const g of got.values()) { d.spots.push(...g.spots); for (const n of LOS) for (const x of g[n]) d[n].set(x.t, x); } PBLijst.share(d); }
+  // Twee vragen kunnen hetzelfde toilet bevatten, want hun gebieden overlappen. Het nieuwste antwoord telt.
+  let vraag = 0;
+  function push() { const d = { spots: [], ...Object.fromEntries(LOS.map(n => [n, new Map()])) }; for (const g of [...got.values()].sort((a, b) => (a.nr || 0) - (b.nr || 0))) { d.spots.push(...g.spots); for (const n of LOS) for (const x of g[n]) d[n].set(x.t, x); } PBLijst.share(d); }
   async function fetchBox(keys) {
     const r = keys.map(PB.vakRand), b = { min_lat: Math.min(...r.map(x => x.south)), min_lon: Math.min(...r.map(x => x.west)), max_lat: Math.max(...r.map(x => x.north)), max_lon: Math.max(...r.map(x => x.east)) };
-    const d = await call('binloo_area', { ...b, p_device: device(false) }), at = Date.now(), fresh = Object.fromEntries(keys.map(k => [k, { at, met: keys, ...leeg() }]));
+    const d = await call('binloo_area', { ...b, p_device: device(false) }), at = Date.now(), nr = ++vraag, fresh = Object.fromEntries(keys.map(k => [k, { at, nr, met: keys, ...leeg() }]));
     if (d && root.PBMens.nieuw !== ('sterren' in d)) { root.PBMens.nieuw = 'sterren' in d; root.dispatchEvent?.(new Event('binloo-nieuw')); }   // kent de database sterren en groepen al?
     for (const s of Array.isArray(d?.spots) ? d.spots.filter(okSpot) : []) fresh[PB.vakVan(s)]?.spots.push(s);
     // De rest heeft geen plek; we hangen het aan het eerste vakje van deze vraag.
@@ -50,7 +52,8 @@
     });
   }
   const around = p => PBLijst.within(p, 300), gps = m => ({ p_lat: m.lat, p_lon: m.lon, p_accuracy: m.acc }), bij = (b, m) => ({ p_lat: b.lat, p_lon: b.lon, p_user_lat: m.lat, p_user_lon: m.lon, p_accuracy: m.acc });
-  const refresh = p => load([...new Set([PB.vakVan(p), ...around(p)])], true);
+  // Na iets doen bij een toilet: vergeet eerst wat we er in andere vakjes nog van wisten, anders blijft een oud antwoord staan.
+  const refresh = p => { if (p.id) for (const g of got.values()) for (const n of LOS) g[n] = g[n].filter(x => x.t !== p.id); return load([...new Set([PB.vakVan(p), ...around(p)])], true); };
   const did = kind => root.dispatchEvent?.(new CustomEvent('binloo-mee', { detail: kind }));
   root.PBMens = {
     load,
@@ -58,7 +61,7 @@
     async confirm(b, me) { await call('binloo_confirm', { p_device: device(true), p_id: +b.id.split('/')[1], ...gps(me) }); did('check'); await refresh(b); },
     async vote(b, gone, me) { const eerste = !b.seen?.mine; await call('binloo_vote', { p_device: device(true), p_target: b.id, p_gone: gone, p_lat: b.lat, p_lon: b.lon, p_user_lat: me.lat, p_user_lon: me.lon, p_accuracy: me.acc }); if (eerste) did('check'); await refresh(b); },
     // sterren: 1 tot 5, of 0 om je sterren weg te halen
-    async ster(b, n, me) { await call('binloo_ster', { p_device: device(true), p_target: b.id, p_ster: n, ...bij(b, me) }); await refresh(b); },
+    async ster(b, n) { await call('binloo_ster', { p_device: device(true), p_target: b.id, p_ster: n, p_lat: b.lat, p_lon: b.lon, p_user_lat: null, p_user_lon: null, p_accuracy: null }); await refresh(b); },
     // wat: { voor: 'm' | 'v' | 'b' | null, prijs: centen of null, open: '24/7' | '08:00-20:00' | null }
     async aanvul(b, w, me) { await call('binloo_aanvul', { p_device: device(true), p_target: b.id, p_voor: w.voor, p_prijs: w.prijs, p_open: w.open, ...bij(b, me) }); await refresh(b); },
     // kind: kapot of goed (goed haalt de meldingen weg)

@@ -532,8 +532,12 @@ def filters(t):
 
 @proef
 def sterren_geven(t):
-    p = t.open(); wacht_plek(t, p); k = kaartje(p); p.evaluate("PBApp.choose(PBApp.bins.find(b => b.id === 'node/2'))"); t.zeg(not k.locator('.ster-vak').is_visible(), 'sterren op het kaartje terwijl je ver weg bent'); knop(p, 'info', k).click(); t.lees(p, 'Geef ze als je er bent'); p.locator('#view').get_by_role('button', name='4 sterren').click(); t.lees(p, 'alleen als je bij het toilet staat'); t.zeg(not any(n == 'binloo_ster' for n, _ in t.mens['vragen']), 'sterren van ver')
-    p = t.open(geo=PLEKKEN[1][:2]); wacht_plek(t, p); k = kaartje(p); knop(p, 'dichtst', k).click(); wacht_bak(t, p, 'node/2'); t.lees(p, 'Hoe schoon is het hier'); k.get_by_role('button', name='4 sterren').click(); t.lees(p, 'Jouw sterren'); t.lees(p, '4,0 van 5'); t.gelijk(k.locator('.ster-rij .mijn').count(), 4, 'sterren'); t.keur(p, 'sterren gegeven'); a = next(a for n, a in t.mens['vragen'] if n == 'binloo_ster'); t.gelijk(sorted(a), ['p_accuracy', 'p_device', 'p_lat', 'p_lon', 'p_ster', 'p_target', 'p_user_lat', 'p_user_lon'], 'wat we sturen')
+    p = t.open(); wacht_plek(t, p); k = kaartje(p); kies = "PBApp.choose(PBApp.bins.find(b => b.id === 'node/2'))"; p.evaluate(kies); t.lees(p, 'Hoe schoon is dit toilet?')
+    # Van ver geven kan, en na elke tik zie je precies het aantal dat je koos. Ook als er intussen een ander stuk kaart is geladen dat de oude sterren nog kent.
+    k.get_by_role('button', name='5 sterren').click(); t.lees(p, '5,0 van 5'); p.evaluate("PBMens.load(['1040_70'])"); p.wait_for_timeout(300)
+    for n in (3, 1, 4, 2): k.get_by_role('button', name='1 ster' if n == 1 else f'{n} sterren', exact=True).click(); t.wacht(p, f"document.querySelectorAll('#card .ster-rij .mijn').length === {n}", f'{n} sterren niet te zien'); t.lees(p, f'{n},0 van 5')
+    v = next(a for n, a in t.mens['vragen'] if n == 'binloo_ster'); t.gelijk((v['p_user_lat'], v['p_user_lon'], v['p_accuracy']), (None, None, None), 'plek meegestuurd bij sterren'); t.mens['sterren'] = {}
+    p = t.open(geo=PLEKKEN[1][:2]); wacht_plek(t, p); k = kaartje(p); knop(p, 'dichtst', k).click(); wacht_bak(t, p, 'node/2'); t.lees(p, 'Hoe schoon is dit toilet?'); k.get_by_role('button', name='4 sterren').click(); t.lees(p, 'Jouw sterren'); t.lees(p, '4,0 van 5'); t.gelijk(k.locator('.ster-rij .mijn').count(), 4, 'sterren'); t.keur(p, 'sterren gegeven'); a = next(a for n, a in t.mens['vragen'] if n == 'binloo_ster'); t.gelijk(sorted(a), ['p_accuracy', 'p_device', 'p_lat', 'p_lon', 'p_ster', 'p_target', 'p_user_lat', 'p_user_lon'], 'wat we sturen')
     k.get_by_role('button', name='4 sterren').click(); t.lees(p, 'Je sterren zijn weg'); t.gelijk(t.mens['sterren']['node/2'], {}, 'sterren blijven'); t.mens['fout'] = 'TE_VAAK'; t.mag += ['status of 400']; k.get_by_role('button', name='1 ster', exact=True).click(); t.lees(p, 'al vaak gedaan')
 
 @proef
