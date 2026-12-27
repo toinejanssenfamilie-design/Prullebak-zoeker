@@ -714,7 +714,7 @@ begin
   if p_wat in ('toevoegen', 'sterren', 'groepen', 'keuren', 'plus_gratis') then if p_waarde is null or jsonb_typeof(p_waarde) <> 'boolean' then raise exception 'WAARDE_ONGELDIG'; end if;
   elsif p_wat = 'bericht' then if p_waarde is null or jsonb_typeof(p_waarde) <> 'string' or length(p_waarde #>> '{}') > 160 or (p_waarde #>> '{}') ~ '[[:cntrl:]]' then raise exception 'WAARDE_ONGELDIG'; end if;
   else raise exception 'WAARDE_ONGELDIG'; end if;
-  update private.instel set v = v || jsonb_build_object(p_wat, p_waarde); return (select v from private.instel);
+  update private.instel set v = v || jsonb_build_object(p_wat, p_waarde) where een; return (select v from private.instel);
 end $$;
 
 -- ============ rechten ============ alles dicht, daarna alleen de functies voor de app open
