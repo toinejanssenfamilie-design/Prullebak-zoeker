@@ -279,6 +279,18 @@ def kompas(t):
         p.evaluate(stuur, ['deviceorientation', {'webkitCompassHeading': 90, 'alpha': 5}]); wacht_pijl(t, p, (r - 90) % 360 if antwoord == 'granted' else r, f'iPhone-kompas {antwoord}'); t.lees(p, Z['volg'] if antwoord == 'granted' else Z['zonder_kompas'])
 
 
+@proef
+def kijkrichting(t):
+    """De blauwe bundel op de kaart: gaat aan met de plek-knop, volgt de draaisensor meteen en springt niet om als je je telefoon rechtop houdt."""
+    p = t.open(ua=IPHONE, init="delete window.ondeviceorientationabsolute; window.__kv = 0; DeviceOrientationEvent.requestPermission = async () => { window.__kv++; return 'granted'; };"); wacht_plek(t, p); t.gelijk(p.evaluate('__kv'), 0, 'vraagt al zonder tik')
+    p.locator('#locate').click(); t.wacht(p, '__kv === 1', 'kompas gaat niet aan'); p.wait_for_timeout(100)
+    zet = "([kompas, a, b, g]) => { for (let i = 0; i < 3; i++) dispatchEvent(Object.assign(new Event('deviceorientation'), { webkitCompassHeading: kompas, webkitCompassAccuracy: 10, alpha: a, beta: b, gamma: g })); return PBApp.heading?.deg; }"
+    def hoek(w, kompas, a, b, g, wat): d = p.evaluate(zet, [kompas, a, b, g]); t.zeg(d is not None and abs((d - w + 180) % 360 - 180) < 4, f'{wat}: {d}, verwacht {w}')
+    hoek(90, 90, 200, 20, 0, 'plat'); hoek(180, 90, 110, 20, 0, 'draait meteen mee, ook als het kompas nog achterloopt')
+    hoek(180, 0, 110, 85, 0, 'bijna rechtop'); hoek(180, 0, 110, 100, 0, 'voorbij rechtop'); hoek(270, 0, 20, 90, 0, 'rechtop gedraaid')
+    t.wacht(p, "(() => { const c = document.querySelector('.kijkt'), m = /rotate\\((-?[\\d.]+)/.exec(c?.style.transform || ''); return c && !c.hidden && m && Math.abs((+m[1] - 270) % 360) < 5 })()", 'bundel staat verkeerd')
+    p.reload(); wacht_plek(t, p); t.gelijk(p.evaluate('__kv'), 0, 'vraagt na herladen zonder tik'); knop(p, 'dichtst', kaartje(p)).click(); t.wacht(p, '__kv === 1', 'na een ja gaat het kompas niet vanzelf mee aan')
+
 # ---------- bakken ontbreken of zijn kapot ----------
 @proef
 def bakken_ontbreken(t):

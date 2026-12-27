@@ -52,7 +52,7 @@
   });
 
   // ---------- opslag op dit toestel ----------
-  const KEY = 'pb_v3', store = { saved: [], where: {}, theme: 'auto', maps: '', view: [], opent: 'mij', namen: 'gewoon', wakker: 'aan', gps: false, tempo: 'gewoon', liever: 'aan', groepjes: 'aan', beweging: 'gewoon', soort: 'wc', f: {} }, NIEUW = { ...store };
+  const KEY = 'pb_v3', store = { saved: [], where: {}, theme: 'auto', maps: '', view: [], opent: 'mij', namen: 'gewoon', wakker: 'aan', gps: false, tempo: 'gewoon', liever: 'aan', groepjes: 'aan', beweging: 'gewoon', kompas: '', soort: 'wc', f: {} }, NIEUW = { ...store };
   try {
     const nieuw = localStorage.getItem(KEY), o = JSON.parse(nieuw || localStorage.getItem('pb_v2'));   // je instellingen van Binloo gaan mee
     for (const k in store) if (o && (nieuw || !/^(saved|where|soort)$/.test(k)) && typeof o[k] === typeof store[k] && Array.isArray(o[k]) === Array.isArray(store[k])) store[k] = o[k] ?? store[k];
@@ -257,7 +257,7 @@
   }
   for (const n of ['deviceorientation', 'deviceorientationabsolute']) addEventListener(n, () => { if (!coneWait && meMark) { coneWait = true; requestAnimationFrame(drawCone); } });
   map.on('thema', () => { drawLine(); draw(); }); map.on('groepjes', () => draw());
-  map.on('engine', () => { shown = new Map(); layer.clearLayers(); drawn = { name: '', lists: NONE }; });
+  map.on('engine', () => { shown = new Map(); layer.clearLayers(); drawn = { name: '', lists: NONE }; coneFor = null; });
   // Houdt rekening met de zoekbalk boven en het kaartje onder (of rechts, als je telefoon ligt).
   function room() {
     if (guiding && opKaart) return { paddingTopLeft: [50, 70], paddingBottomRight: [50, Math.min($('guide').offsetHeight + 40, map.getSize().y * .6)] };
@@ -454,21 +454,41 @@
   let starting = false;
   async function stayAwake() { if (store.wakker === 'uit') return; try { const l = await navigator.wakeLock?.request('screen'); if (guiding || starting) lock = l; else await l?.release(); } catch { /* mag niet */ } }
   function letSleep() { lock?.release?.().catch(() => {}); lock = null; }
+  // De richting waar je heen kijkt. We tellen de bovenkant en de achterkant van je telefoon bij elkaar op: plat in je hand telt de bovenkant, rechtop de achterkant.
+  // Zo springt hij niet om als je je telefoon rechtop houdt. Geeft graden vanaf het nulpunt van de draaisensor, met de klok mee.
+  function kijkrichting(e, hoek) {
+    const r = Math.PI / 180, a = e.alpha * r, b = (e.beta || 0) * r, g = (e.gamma || 0) * r, h = hoek * r, { sin, cos } = Math;
+    const boven = [-sin(a) * cos(b), cos(a) * cos(b)], rechts = [cos(a) * cos(g) - sin(a) * sin(b) * sin(g), sin(a) * cos(g) + cos(a) * sin(b) * sin(g)], achter = [-cos(a) * sin(g) - sin(a) * sin(b) * cos(g), -sin(a) * sin(g) + cos(a) * sin(b) * cos(g)];
+    const x = boven[0] * cos(h) + rechts[0] * sin(h) + achter[0], y = boven[1] * cos(h) + rechts[1] * sin(h) + achter[1];
+    return Math.hypot(x, y) < .15 ? null : Math.atan2(x, y) / r;   // recht naar beneden of boven: geen richting
+  }
+  // iPhone: de draaisensor is snel maar weet niet waar het noorden is, het kompas weet dat wel maar loopt achter. noord is het verschil; dat stellen we rustig bij.
+  let noord = null, noordVast = false, vorige = 0; const om = d => ((d % 360) + 540) % 360 - 180;
   function onCompass(e) {
-    const deg = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
-    if (deg == null || isNaN(deg) || deg < 0 || e.webkitCompassAccuracy < 0) return;
-    const now = (deg + (screen.orientation?.angle ?? window.orientation ?? 0)) % 360;
-    if (heading && !heading.gps && Math.abs(((now - heading.deg) % 360 + 540) % 360 - 180) < 1) return;   // trilling van minder dan 1 graad
+    const hoek = screen.orientation?.angle ?? window.orientation ?? 0, ios = e.webkitCompassHeading != null, zeker = ios && e.webkitCompassHeading >= 0 && !(e.webkitCompassAccuracy < 0);
+    let deg = null;
+    if (ios && e.alpha != null && e.beta != null && e.gamma != null) {
+      const plat = Math.abs(e.beta) < 65 && Math.abs(e.gamma) < 45, stil = Math.abs(om(e.alpha - vorige)) < .5; vorige = e.alpha;   // alleen bijstellen als je niet draait, want dan loopt het kompas niet achter
+      if (zeker && (plat || noord == null)) { const nu = om(e.webkitCompassHeading + e.alpha); if (noord == null || plat && !noordVast) { noord = nu; noordVast = plat; } else if (stil) noord = om(noord + om(nu - noord) * .01); }
+      const k = noord == null ? null : kijkrichting(e, hoek); if (k == null) return; deg = k + noord;
+    } else if (ios) deg = zeker ? e.webkitCompassHeading + hoek : null;
+    else if (e.absolute && e.alpha != null) deg = kijkrichting(e, hoek);
+    if (deg == null || isNaN(deg)) return; const now = (deg % 360 + 360) % 360;
+    if (heading && !heading.gps && Math.abs(om(now - heading.deg)) < .7) return;   // trilling
     heading = { deg: now };
     if (guiding && !frame) frame = requestAnimationFrame(() => { frame = 0; if (guiding) updateGuide(); });
   }
+  document.addEventListener('visibilitychange', () => { noord = null; noordVast = false; });   // na een pauze kan de draaisensor een ander nulpunt hebben
+  // Een iPhone vraagt hier toestemming voor, en dat mag alleen direct na een tik.
   async function compass() {
     if (compassOn || typeof DeviceOrientationEvent === 'undefined') return;
     try {
-      if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return 'nee';
-      addEventListener('ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', onCompass); compassOn = true;
+      if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') { store.kompas = 'nee'; save(); return 'nee'; }
+      if (compassOn) return; addEventListener('ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', onCompass); compassOn = true; if (DeviceOrientationEvent.requestPermission) { store.kompas = 'ja'; save(); }
     } catch { /* geen kompas */ }
   }
+  // Android heeft geen vraag nodig. Zei je op je iPhone al ja, dan gaat het kompas bij je eerste tik weer aan.
+  if (typeof DeviceOrientationEvent !== 'undefined') { if (!DeviceOrientationEvent.requestPermission) compass(); else if (store.kompas === 'ja') addEventListener('click', () => compass(), { once: true, capture: true }); }
   // bij een plek: { naam, nog: () => staat hij nog open?, host: het kaartje }
   let opKaart = false, volg = true, vanaf = null;   // opKaart: de route op de kaart in plaats van de grote pijl. volg: de kaart loopt met je mee
   function volgMij(nu) {
@@ -740,7 +760,7 @@
 
   // ---------- start ----------
   document.querySelectorAll('[data-i]').forEach(e => e.replaceWith(ic(e.dataset.i)));
-  $('locate').onclick = () => { clearSpot(); const b = $('locate'); b.classList.add('bezig'); locate().finally(() => b.classList.remove('bezig')).then(p => { if (chosen) { drawLine(); choose(chosen, true, true); } if (inArea(p)) map.setView([p.lat, p.lon], 17); else toast('Hier hebben we nog geen toiletten'); }, e => toast(e.message)); };
+  $('locate').onclick = () => { if (store.kompas !== 'nee') compass(); clearSpot(); const b = $('locate'); b.classList.add('bezig'); locate().finally(() => b.classList.remove('bezig')).then(p => { if (chosen) { drawLine(); choose(chosen, true, true); } if (inArea(p)) map.setView([p.lat, p.lon], 17); else toast('Hier hebben we nog geen toiletten'); }, e => toast(e.message)); };
   map.on('moveend', () => { draw(); loadView(); const c = map.getCenter(); store.view = [+c.lat.toFixed(4), +c.lng.toFixed(4), +map.getZoom().toFixed(1)]; clearTimeout(viewTimer); viewTimer = setTimeout(save, 600); }); map.on('click', () => { const lijst = !$('results').hidden || document.activeElement === $('q'); hideResults(); $('q').blur(); if (!lijst) tikNaast(); });
   // Tik naast de plek: het kaartje gaat dicht. Even wachten, want dubbel tikken is inzoomen.
   let naastTimer; const naastWeg = () => clearTimeout(naastTimer); for (const n of ['dblclick', 'zoomstart', 'dragstart']) map.on(n, naastWeg);
