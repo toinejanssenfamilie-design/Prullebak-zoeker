@@ -1,15 +1,15 @@
-// Looproute via straten. Vraagt de route op bij routing.openstreetmap.de (OSRM, van FOSSGIS).
-// Regels van die dienst: hooguit 1 aanvraag per seconde, geen zwaar gebruik, bron noemen en een link naar "fix the map".
+// Looproute via straten, berekend door Geoapify. We vragen hem via onze eigen functie `route` (supabase/functions/route), die houdt de sleutel geheim.
+// Gratis zijn er zo'n 1400 routes per dag en "Powered by Geoapify" moet erbij staan.
 // Daarom: alleen na een tik, bewaren in het geheugen, nooit vanzelf opnieuw vragen. Lukt het niet, dan blijft de rechte lijn.
 (function () {
   'use strict';
-  const A = window.PBApp; if (!A) return;
+  const A = window.PBApp, S = window.PBSessie; if (!A || !S) return;
   const AAN = true;   // zet op false om de looproute helemaal uit te zetten
   if (!AAN) return;
   const { el, btn, round, map } = A;
-  const SERVER = 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/';
+  const SERVER = S.BASE + '/functions/v1/route';
   const FAR = 10000, OFF = 40, GAP = 1100, PAUSE = 60000, PAUSE_BUSY = 300000;
-  const mem = A.data('route', { ok: false });
+  const mem = A.data('route', { geo: false });
   A.addIcon('route', '<circle cx="6" cy="18.500" r="2.500"/><circle cx="18" cy="5.500" r="2.500"/><path d="M8.500 18.500H15a3.250 3.250 0 0 0 0-6.500H9a3.250 3.250 0 0 1 0-6.500h6.500"/>');
 
   // ---------- rekenen ----------
@@ -76,11 +76,11 @@
     const wait = lastAt + GAP - Date.now(); if (wait > 0) await new Promise(f => setTimeout(f, wait));
     if (signal.aborted) throw new Error('gestopt');
     lastAt = Date.now();
-    const at = x => `${x.lon.toFixed(5)},${x.lat.toFixed(5)}`, timer = setTimeout(() => stop && stop.signal === signal && stop.abort(), 9000);
+    const at = x => [+x.lat.toFixed(5), +x.lon.toFixed(5)], timer = setTimeout(() => stop && stop.signal === signal && stop.abort(), 9000);
     try {
-      const res = await fetch(`${SERVER}${at(p)};${at(b)}?overview=full&geometries=geojson&steps=true`, { signal, credentials: 'omit' });
+      const res = await fetch(SERVER, { method: 'POST', headers: { apikey: S.KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ van: at(p), naar: at(b) }), signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
       if (res.status === 429 || res.status === 403) { quietUntil = Date.now() + PAUSE_BUSY; throw new Error('druk'); }
-      if (res.status >= 500) throw new Error('storing');
+      if (res.status === 404) throw new Error('leeg'); if (!res.ok) throw new Error('storing');
       const r = read(await res.json());
       if (cache.size > 20) cache.delete(cache.keys().next().value);
       cache.set(key, r); return r;
@@ -90,15 +90,15 @@
 
   // ---------- eenmalige uitleg ----------
   function consent() {
-    if (mem.v.ok) return Promise.resolve(true);
+    if (mem.v.geo) return Promise.resolve(true);
     return new Promise(done => {
       const d = el('dialog', { className: 'x-route-vraag', 'aria-labelledby': 'x-route-kop' },
         el('h2', { id: 'x-route-kop', textContent: 'Mag je plek naar de routedienst?' }),
-        el('p', { textContent: 'Voor een route via straten sturen we je plek en de plek waar je heen gaat naar FOSSGIS, een Duitse vereniging achter OpenStreetMap.' }),
-        el('p', { textContent: 'Die ziet ook je IP-adres en bewaart aanvragen in een logboek. Dit gebeurt alleen als je zelf een route vraagt of op Volg de pijl of Volg de kaart tikt. Uitzetten kan bij Instellingen.' }),
+        el('p', { textContent: 'Voor een route via straten sturen we je plek en de plek waar je heen gaat via onze server naar Geoapify, een routedienst.' }),
+        el('p', { textContent: 'Geoapify ziet niet wie je bent en ook niet je IP-adres. Dit gebeurt alleen als je zelf een route vraagt of op Volg de pijl of Volg de kaart tikt. Uitzetten kan bij Instellingen.' }),
         btn('Ja, maak de route', 'route', () => d.close('ja'), 'hoofd'), btn('Nee, liever niet', null, () => d.close('')));
       d.addEventListener('click', e => { if (e.target === d) d.close(''); });
-      d.addEventListener('close', () => { const yes = d.returnValue === 'ja'; if (yes) { mem.v.ok = true; mem.save(); } d.remove(); done(yes); }, { once: true });
+      d.addEventListener('close', () => { const yes = d.returnValue === 'ja'; if (yes) { mem.v.geo = true; mem.save(); } d.remove(); done(yes); }, { once: true });
       document.body.append(d); d.showModal();
     });
   }
@@ -134,7 +134,7 @@
     const inGuide = host.classList.contains('in-wijzer');
     if (inGuide ? state === 'aan' : state === '') return host.replaceChildren();   // op het kaartje blijft het rustig: de knop staat in de wijzer
     if (state === 'aan') return host.replaceChildren(
-      el('p', {}, 'Route: OSRM van FOSSGIS, © OpenStreetMap. ', el('a', { href: 'https://www.openstreetmap.org/fixthemap', target: '_blank', rel: 'noopener', textContent: 'Fout melden' })),
+      el('p', {}, el('a', { href: 'https://www.geoapify.com/', target: '_blank', rel: 'noopener', textContent: 'Powered by Geoapify' }), ' © OpenStreetMap. ', el('a', { href: 'https://www.openstreetmap.org/fixthemap', target: '_blank', rel: 'noopener', textContent: 'Fout melden' })),
       round('Route verbergen', 'kruis', () => { clear(); if (A.chosen) A.choose(A.chosen, true); }));
     const b = btn(LABEL[state], 'route', () => start(nu())); b.disabled = state === 'bezig';
     host.replaceChildren(b);
@@ -179,7 +179,7 @@
       if (!b || /^vriend\//.test(b.id)) return;   // waar een vriend is, sturen we nooit naar een andere dienst
       const host = el('div', { className: 'x-route in-wijzer' }); document.querySelector('#guide .knoppen')?.before(host);
       const usable = active && zelfde(active.bin, b) && where(A.me);
-      if (!usable && state !== 'bezig') { if (active) clear(); if (mem.v.ok && PB.distance(A.me, b) > OFF) start(b); }
+      if (!usable && state !== 'bezig') { if (active) clear(); if (mem.v.geo && PB.distance(A.me, b) > OFF) start(b); }
       refresh(); if (!host.childNodes.length) fill(host);
     });
     // Wie de kaart kiest, wil een route over de straten zien. De eerste keer vragen we of het mag.
@@ -193,7 +193,7 @@
   let last = null;
   A.on('choose', refresh); A.on('place', refresh);
   new MutationObserver(() => { if (!nu() && (active || state)) clear(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  const uitzetten = () => { mem.v.ok = false; mem.save(); cache.clear(); clear(); };
-  A.addMore(85, () => A.schakelrij('Route via straten', 'Je locatie gaat dan naar FOSSGIS, een routedienst', mem.v.ok, aan => aan ? consent() : uitzetten()));
+  const uitzetten = () => { mem.v.geo = false; mem.save(); cache.clear(); clear(); };
+  A.addMore(85, () => A.schakelrij('Route via straten', 'Je locatie gaat dan naar Geoapify, een routedienst', mem.v.geo, aan => aan ? consent() : uitzetten()));
   A.on('reset', uitzetten);
 })();

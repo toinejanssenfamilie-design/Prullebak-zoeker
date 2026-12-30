@@ -717,6 +717,18 @@ begin
   update private.instel set v = v || jsonb_build_object(p_wat, p_waarde) where een; return (select v from private.instel);
 end $$;
 
+-- ============ looproute ============ alleen de Edge Function `route` (service_role). Per toestel 40 per uur, samen 1400 per dag (gratis grens van Geoapify).
+create or replace function public.dienst_route_mag(p_ip text) returns boolean language plpgsql security definer set search_path = '' as $$
+declare i bytea := private.ip_hash(p_ip);
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('binloo:route'));
+  delete from private.pogingen where at < now() - interval '1 day';
+  if (select count(*) from private.pogingen where actie = 'route' and ip = i and at > now() - interval '1 hour') >= 40 or (select count(*) from private.pogingen where actie = 'route') >= 1400 then return false; end if;
+  insert into private.pogingen (actie, ip) values ('route', i); return true;
+end $$;
+revoke execute on function public.dienst_route_mag(text) from public, anon, authenticated;
+grant execute on function public.dienst_route_mag(text) to service_role;
+
 -- ============ rechten ============ alles dicht, daarna alleen de functies voor de app open
 revoke execute on all functions in schema private from public, anon, authenticated;
 do $$ declare f regprocedure; begin
