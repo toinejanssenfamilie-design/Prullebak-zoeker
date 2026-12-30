@@ -46,6 +46,7 @@ jobs:
       - run: node scripts/bouw.mjs _site
         env:
           NOODREM: ${{ inputs.noodrem }}
+      - run: node scripts/steden.mjs _site || echo '::warning::Plaatspagina''s maken mislukt, de app gaat wel online'
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
