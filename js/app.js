@@ -408,6 +408,7 @@
     me = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
     if (heading == null || heading.gps) heading = p.coords.speed > .7 && p.coords.heading != null && !isNaN(p.coords.heading) ? { deg: p.coords.heading, gps: true } : null;
     if (!store.gps) { store.gps = true; save(); }
+    dispatchEvent(new Event('binloo-plek'));
     drawMe(me);
     if (chosen && !guiding) freshen();
     if (guiding) updateGuide();
@@ -786,8 +787,7 @@
   // Alleen als je je locatie al eens gebruikte, laten we meteen zien waar je bent. Een iPhone onthoudt je toestemming niet altijd en vraagt het dan nog eens.
   let geschoven = false; for (const n of ['pointerdown', 'wheel']) $('map').addEventListener(n, () => { geschoven = true; }, { once: true, capture: true, passive: true });   // schoof je zelf al, dan blijft de kaart waar jij kijkt
   const opJouPlek = () => locate().then(p => { if (store.opent !== 'laatst' && !chosen && !spot && !geschoven && !/^#(plek|samen|groep)=/.test(startHash) && inArea(p)) map.setView([p.lat, p.lon], 17); }, e => { if (e.code === 1) { store.gps = false; save(); } });
-  if (navigator.permissions?.query) navigator.permissions.query({ name: 'geolocation' }).then(s => { if (s.state === 'granted' || s.state === 'prompt' && store.gps && store.opent !== 'laatst') opJouPlek(); }, () => {});
-  else if (store.gps && store.opent !== 'laatst') opJouPlek();
+  if (navigator.permissions?.query) navigator.permissions.query({ name: 'geolocation' }).then(s => { if (s.state === 'granted') opJouPlek(); }, () => {});   // nooit uit onszelf vragen: een iPhone vraagt anders bij elke start opnieuw toestemming
   window.PBApp = {
     far, count, at, past, prijs, openNu, cijfer, naam, zetSoort, filterPage,
     startGuide, kaartdelen, openSettings: () => { go('meer'); openPage('Instellingen', viewSettings); },

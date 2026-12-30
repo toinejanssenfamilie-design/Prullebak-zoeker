@@ -4,6 +4,7 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import '../js/basis.js';
+import { GIDS } from './gidsen.mjs';
 
 const SITE = 'https://pinloo.nl/', MIN = 3, MIN_OVER = 8, FEITEN = 4, TOP = 100, STRAAL = [6000, 3000];   // STRAAL: stad, stadje (meters)
 const NL = { code: 'nl', map: 'toiletten', dagen: ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo', 'feestdagen', 'dicht'], alle: 'Alle plaatsen', lijst: 'Openbare toiletten per plaats', gratis: 'Gratis', betaald: 'Betaald', altijd: 'Altijd open', open: 'Open: ', rolstoel: 'Rolstoeltoegankelijk', urinoir: 'Alleen urinoir', seizoen: 'Niet het hele jaar', wc: 'Openbaar toilet', kaart: 'Toon op de kaart', knop: 'Vind het dichtstbijzijnde toilet',
@@ -50,11 +51,16 @@ export function rondom(rows, plaatsen, land) {
   return [...uit.values()].sort((a, b) => a.naam.localeCompare(b.naam));
 }
 
+// Verwijst van elke pagina naar de uitleg in dezelfde taal (Duits krijgt Engels).
+const meer = (code, pad) => { const l = GIDS.filter(g => g.code === (code === 'nl' ? 'nl' : 'en') && g.pad !== pad); return `\n<h2>${code === 'nl' ? 'Ook handig als je uit bent' : code === 'de' ? 'Auch praktisch' : 'Also useful when you are out'}</h2><ul>${l.map(g => `<li><a href="/${g.pad}">${esc(g.kort)}</a></li>`).join('')}</ul>`; };
+const gids = g => blad(g.code === 'nl' ? NL : EN, g.titel, g.uitleg, g.pad, `<h1>${esc(g.kop)}</h1>${g.stuk.map(([k, x], i) => (k ? `<h2>${esc(k)}</h2>` : '') + (Array.isArray(x) ? (i === 1 ? '<ol>' : '<ul class="tips">') + x.map(y => `<li>${esc(y)}</li>`).join('') + (i === 1 ? '</ol>' : '</ul>') : `<p>${esc(x)}</p>`) + (i === 1 ? `<p><a class="knop" href="/?van=${g.van}">${esc(g.knop)}</a></p>` : '')).join('\n')}`);
+
 const blad = (T, titel, uitleg, pad, inhoud) => `<!doctype html>
 <html lang="${T.code}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(titel)}</title><meta name="description" content="${esc(uitleg)}"><link rel="canonical" href="${SITE}${pad}"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:0 auto;padding:16px}a{color:light-dark(#372bb0,#b9b2ff)}ul{padding:0;list-style:none}li{padding:12px 0;border-bottom:1px solid #8884}.knop{display:inline-block;background:#4033c7;color:#fff;padding:12px 16px;border-radius:12px;text-decoration:none}small{opacity:.75}ul.plaatsen li{display:inline-block;margin-right:16px;border:0;padding:4px 0}</style>
-</head><body><p><a href="/">Pinloo</a> · <a href="/${T.map}/">${T.alle}</a></p>${inhoud}
+<meta property="og:type" content="website"><meta property="og:site_name" content="Pinloo"><meta property="og:title" content="${esc(titel)}"><meta property="og:description" content="${esc(uitleg)}"><meta property="og:url" content="${SITE}${pad}"><meta property="og:image" content="${SITE}icons/deel.png?v=3"><meta name="twitter:card" content="summary_large_image">
+<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:0 auto;padding:16px}a{color:light-dark(#372bb0,#b9b2ff)}ul{padding:0;list-style:none}li{padding:12px 0;border-bottom:1px solid #8884}.knop{display:inline-block;background:#4033c7;color:#fff;padding:12px 16px;border-radius:12px;text-decoration:none}small{opacity:.75}ul.plaatsen li{display:inline-block;margin-right:16px;border:0;padding:4px 0}ol li,ul.tips li{border:0;padding:4px 0}ul.tips{list-style:disc;padding-left:1.4em}h1{line-height:1.2}</style>
+</head><body><p><a href="/">Pinloo</a> · <a href="/${T.map}/">${T.alle}</a></p>${inhoud}${meer(T.code, pad)}
 <p><small>${T.voet}</small></p></body></html>
 `;
 
@@ -84,6 +90,7 @@ export async function maak(rows, uit, werk = 'werk') {
     let plaats = []; try { plaats = JSON.parse(await readFile(`${werk}/osm-${land}.json`, 'utf8')).plaats || []; } catch { console.log('::warning::geen plaatsen voor ' + land); }
     const l = rondom(rows, plaats, land); paden.push(...await schrijf(uit, l, T)); tel[land] = l.length;
   }
+  for (const g of GIDS) { await mkdir(uit + '/' + g.pad, { recursive: true }); await writeFile(`${uit}/${g.pad}index.html`, gids(g)); paden.push(g.pad); }
   await writeFile(uit + '/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paden.map(x => `<url><loc>${SITE}${x}</loc></url>`).join('\n')}\n</urlset>\n`);
   await writeFile(uit + '/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
   return tel;

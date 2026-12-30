@@ -293,6 +293,7 @@ class Proef:
         if m['fout'] and naam != 'binloo_area': return mis(m['fout'])
         in_nl = r.request.headers.get('authorization') == 'Bearer sleutel'
         if naam == 'binloo_plus': return klaar(m.get('plus', False)) if in_nl else mis('NIET_INGELOGD')
+        if naam == 'binloo_tel': m.setdefault('tel', []).append(a['p_bron']); return klaar()
         if naam == 'binloo_instel': return klaar(m.get('instel', {}))
         if m.get('traag') and naam in ('binloo_ster', 'binloo_aanvul'): time.sleep(m['traag'])
         if naam == 'binloo_account_baas_zet' and m.get('baas'): m.setdefault('instel', {})[a['p_wat']] = a['p_waarde']; return klaar(m['instel'])
@@ -301,7 +302,7 @@ class Proef:
         if naam.startswith('binloo_account_baas'):
             if not (in_nl and m.get('baas')): return mis('GEEN_BAAS')
             dicht = m.setdefault('dicht', {}); t = a.get('p_target')
-            if naam.endswith('_stand'): return klaar({'accounts': 2, 'plus': 1, 'verkocht': 0, 'groepen': 0, 'sterren': 1, 'toegevoegd': 0, 'nieuw': [], 'kapot': [], 'weg': [], 'beoordeeld': [{'t': 'node/2', 'g': 1.0, 'n': 1, 'lat': 52.380491, 'lon': 4.637389, 'on': '2026-12-27'}],
+            if naam.endswith('_stand'): return klaar({'accounts': 2, 'plus': 1, 'verkocht': 0, 'groepen': 0, 'sterren': 1, 'toegevoegd': 0, 'bezoek': [{'b': 'tiktok', 'v': 4, 'w': 9, 'm': 21}, {'b': 'plus-bekeken', 'v': 1, 'w': 2, 'm': 3}], 'nieuw': [], 'kapot': [], 'weg': [], 'beoordeeld': [{'t': 'node/2', 'g': 1.0, 'n': 1, 'lat': 52.380491, 'lon': 4.637389, 'on': '2026-12-27'}],
                                                        'verborgen': [{'t': k, 'naam': w[0], 'lat': w[1], 'lon': w[2], 'on': '2026-12-27'} for k, w in dicht.items()]})
             if a['p_wat'] == 'verberg': dicht[t] = (a['p_naam'], a['p_lat'], a['p_lon'])
             elif a['p_wat'] == 'toon': dicht.pop(t, None)

@@ -405,9 +405,21 @@ def tik_naast_en_tabs(t):
 
 @proef
 def kaart_blijft_waar_je_kijkt(t):
-    p = t.open(eigen_geo=True, init="Object.defineProperty(navigator, 'permissions', { value: undefined });", opslag={'pb_v3': '{"view":[52.36,4.6,16],"gps":true}'}); t.wacht(p, '__geo.vragen > 0', 'vraagt je plek niet'); p.mouse.move(200, 350); p.mouse.down(); p.mouse.move(230, 350, steps=3); p.mouse.up(); p.evaluate('([a, b]) => __geo.geef(a, b)', THUIS); wacht_plek(t, p); p.wait_for_timeout(300)
+    p = t.open(eigen_geo=True, init="Object.defineProperty(navigator, 'permissions', { value: { query: async () => ({ state: 'granted' }) } });", opslag={'pb_v3': '{"view":[52.36,4.6,16],"gps":true}'}); t.wacht(p, '__geo.vragen > 0', 'vraagt je plek niet'); p.mouse.move(200, 350); p.mouse.down(); p.mouse.move(230, 350, steps=3); p.mouse.up(); p.evaluate('([a, b]) => __geo.geef(a, b)', THUIS); wacht_plek(t, p); p.wait_for_timeout(300)
     t.zeg(abs(p.evaluate('PBApp.map.getCenter().lat') - 52.36) < .01, 'kaart springt weg terwijl je zelf al schoof')
 
+
+@proef
+def locatie_niet_uit_onszelf(t):
+    """Een iPhone zonder vaste toestemming: bij het openen vragen we niets, pas na een tik."""
+    p = t.open(eigen_geo=True, ua=IPHONE, init="Object.defineProperty(navigator, 'permissions', { value: { query: async () => ({ state: 'prompt' }) } });", opslag={'pb_v3': '{"view":[52.36,4.6,16],"gps":true}', 'pb_x_tel': '{"dag":"","plus":"","keer":2,"tip":false}'}); p.wait_for_timeout(900); t.gelijk(p.evaluate('__geo.vragen'), 0, 'vraagt je plek bij het openen')
+    p.locator('#locate').click(); t.wacht(p, '__geo.vragen > 0', 'vraagt niet na een tik'); p.evaluate('([a, b]) => __geo.geef(a, b)', THUIS); t.lees(p, 'Vraagt je iPhone steeds om je locatie'); p.get_by_role('button', name='Zet dat uit').click(); t.lees(p, 'Zet Locatie op Sta toe'); t.keur(p, 'uitleg locatie')
+
+@proef
+def telt_bezoek(t):
+    """Eén keer per dag, alleen een woord, en niet als je browser vraagt om je niet te volgen."""
+    p = t.open(pad='?van=tiktok'); wacht_plek(t, p); p.wait_for_timeout(3200); t.gelijk(t.mens.get('tel'), ['tiktok'], 'bron'); t.zeg('van=' not in p.url, 'adres niet opgeruimd'); p.reload(); wacht_plek(t, p); p.wait_for_timeout(3200); t.gelijk(t.mens.get('tel'), ['tiktok'], 'telt dubbel')
+    t.mens['tel'] = []; p = t.open(init="Object.defineProperty(navigator, 'globalPrivacyControl', { value: true });"); wacht_plek(t, p); p.wait_for_timeout(3200); t.gelijk(t.mens['tel'], [], 'telt toch')
 
 @proef
 def deel_met_qr(t):
@@ -557,7 +569,7 @@ def baas(t):
     """Het CEO-paneel: alleen voor de eigenaar. Verbergen geldt voor iedereen en kan terug, sterren wissen vraagt een tweede tik."""
     p, v = met_google(t); tab(p, 'Meer'); p.wait_for_timeout(300); t.gelijk(v.get_by_text('CEO-paneel').count(), 0, 'paneel voor gewone gebruiker')
     p.evaluate("localStorage.setItem('pb_x_baas', JSON.stringify({ id: PBSessie.user.id }))"); p.reload(); wacht_plek(t, p); t.wacht(p, "JSON.parse(localStorage.getItem('pb_x_baas')).id === ''", 'nagemaakte baas blijft')
-    t.mens['baas'] = True; t.mens['sterren'] = {'node/2': {'x': 1}}; p.reload(); wacht_plek(t, p); tab(p, 'Meer'); knop(p, '^CEO-paneel', v).click(); t.lees(p, 'keer verkocht'); t.lees(p, 'Laatste sterren'); t.keur(p, 'paneel')
+    t.mens['baas'] = True; t.mens['sterren'] = {'node/2': {'x': 1}}; p.reload(); wacht_plek(t, p); tab(p, 'Meer'); knop(p, '^CEO-paneel', v).click(); t.lees(p, 'keer verkocht'); t.lees(p, '4 vandaag, 21 in 30 dagen'); t.lees(p, '3 keer Plus bekeken'); t.lees(p, 'Laatste sterren'); t.keur(p, 'paneel')
     v.locator('.ba .item').filter(has_text='van 5').first.click(); wacht_bak(t, p, 'node/2'); knop(p, 'Meer info').click(); t.lees(p, 'Alleen voor jou als baas'); t.keur(p, 'knoppen'); knop(p, 'Wis alle sterren', v).click(); t.lees(p, 'Zeker weten?'); t.zeg(t.mens['sterren'], 'te snel gewist'); knop(p, 'Zeker weten', v).click(); t.lees(p, 'De sterren zijn weg'); t.gelijk(t.mens['sterren'], {}, 'sterren')
     knop(p, 'Verberg voor iedereen', v).click(); t.lees(p, 'Terugzetten kan altijd'); t.zeg('node/2' in t.mens['dicht'], 'niet verborgen'); q = t.open(); wacht_plek(t, q); t.wacht(q, "PBApp.bins.find(b => b.id === 'node/2')?.gone === true", 'nog te zien voor een ander'); t.gelijk(q.get_by_text('CEO-paneel').count(), 0, 'paneel bij een ander')
     knop(p, 'Zet terug op de kaart', v).click(); t.lees(p, 'weer op de kaart'); t.gelijk(t.mens['dicht'], {}, 'niet terug')

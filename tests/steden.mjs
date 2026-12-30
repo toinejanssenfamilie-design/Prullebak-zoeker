@@ -14,7 +14,7 @@ await writeFile(uit + '/data/v/1047_57.json', JSON.stringify({ p: [
 ] }));
 const log = execFileSync('node', ['scripts/steden.mjs', uit, uit + '/werk'], { encoding: 'utf8' });
 const h = await readFile(uit + '/toiletten/haarlem/index.html', 'utf8');
-assert.match(log, /"nl":1,"gb":1,"pt":0,"de":0,"be":0/); assert.match(h, /3 toiletten, waarvan 1 gratis/); assert.equal(h.match(/<li>/g).length, 3);
+assert.match(log, /"nl":1,"gb":1,"pt":0,"de":0,"be":0/); assert.match(h, /3 toiletten, waarvan 1 gratis/); assert.equal(h.match(/<li><strong>/g).length, 3);
 assert.ok(!h.includes('<script>'), 'vreemde tekst moet onschadelijk zijn');
 assert.match(h, /#plek=node\/1@52\.3810,4\.6300/); assert.match(h, /Open: ma-za 09:00-18:00/); assert.match(h, /Altijd open/);
 assert.match(await readFile(uit + '/sitemap.xml', 'utf8'), /toiletten\/haarlem\//);
@@ -22,4 +22,6 @@ assert.match(await readFile(uit + '/robots.txt', 'utf8'), /sitemap\.xml/);
 const y = await readFile(uit + '/en/public-toilets/york/index.html', 'utf8');
 assert.match(y, /<html lang="en">/); assert.match(y, /9 public toilets in and around York, 1 of them known to be free\./); assert.match(y, /Paid \(0\.40 GBP\) · Open: Mon-Sat 07:00-19:00; Sun closed/); assert.match(y, /#plek=node\/100@53\.9591,-1\.0815/); assert.ok(!y.includes('Flares'), 'café is geen openbaar toilet'); assert.ok(!/toilet in |Gratis|Bij /.test(y), 'Nederlands op een Engelse pagina');
 assert.match(await readFile(uit + '/sitemap.xml', 'utf8'), /en\/public-toilets\/york\//);
+for (const g of ['vrienden-terugvinden', 'fiets-terugvinden', 'toilet-in-de-stad', 'en/find-friends-festival', 'en/find-my-bike']) { const x = await readFile(`${uit}/${g}/index.html`, 'utf8'); assert.match(x, /<ol><li>/); assert.match(x, /href="\/\?van=gids"/); assert.ok(!x.includes('undefined')); assert.ok((await readFile(uit + '/sitemap.xml', 'utf8')).includes('/' + g + '/')); }
+assert.match(h, /\/vrienden-terugvinden\//); assert.match(y, /\/en\/find-my-bike\//);
 console.log('steden: alles goed', uit);

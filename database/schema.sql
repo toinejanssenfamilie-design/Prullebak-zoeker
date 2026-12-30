@@ -666,6 +666,13 @@ begin if not exists (select 1 from private.beheer where user_id = private.user_i
 create or replace function public.binloo_account_baas() returns boolean language plpgsql stable security definer set search_path = '' as $$
 begin return exists (select 1 from private.beheer where user_id = private.user_id()); end $$;
 
+-- ============ bezoek tellen ============ alleen een getal per dag en per bron; niets over wie of waar
+create table if not exists private.bezoek (dag date not null default current_date, bron text not null, n int not null default 1, primary key (dag, bron));
+alter table private.bezoek enable row level security;
+create or replace function public.binloo_tel(p_bron text) returns void language sql security definer set search_path = '' as $$
+  insert into private.bezoek as b (bron) values (case when p_bron in ('direct', 'app', 'google', 'gids', 'gedeeld', 'vrienden', 'site', 'tiktok', 'instagram', 'whatsapp', 'poster', 'festival', 'plus-bekeken') then p_bron else 'anders' end)
+  on conflict (dag, bron) do update set n = least(b.n + 1, 1000000) $$;
+
 -- Cijfers en lijstjes. Nooit namen, e-mailadressen, toestelcodes of plekken van mensen: alleen wat over toiletten gaat.
 create or replace function public.binloo_account_baas_stand() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -673,6 +680,7 @@ begin
   return jsonb_build_object(
     'accounts', (select count(*) from auth.users), 'plus', (select count(*) from private.plus), 'verkocht', (select count(*) from private.plus where bron = 'gekocht'),
     'groepen', (select count(*) from private.groepen where tot > now()), 'sterren', (select count(*) from private.sterren), 'toegevoegd', (select count(*) from private.spots where type in ('wc', 'water')),
+    'bezoek', coalesce((select jsonb_agg(jsonb_build_object('b', bron, 'v', v, 'w', w, 'm', m) order by m desc, bron) from (select bron, sum(n) filter (where dag = current_date) v, sum(n) filter (where dag > current_date - 7) w, sum(n) m from private.bezoek where dag > current_date - 30 group by bron) x), '[]'::jsonb),
     'nieuw', coalesce((select jsonb_agg(jsonb_build_object('t', 'mens/' || id, 'soort', type, 'lat', lat, 'lon', lon, 'on', created_at::date) order by created_at desc) from (select * from private.spots where not approved and type in ('wc', 'water') and created_at > now() - interval '60 days' order by created_at desc limit 50) s), '[]'::jsonb),
     'kapot', coalesce((select jsonb_agg(jsonb_build_object('t', target, 'n', n, 'lat', lat, 'lon', lon, 'on', op) order by op desc) from (select target, count(*) n, min(lat) lat, min(lon) lon, max(created_at)::date op from private.reports where created_at > now() - interval '30 days' group by target order by max(created_at) desc limit 50) r), '[]'::jsonb),
     'weg', coalesce((select jsonb_agg(jsonb_build_object('t', target, 'n', n, 'lat', lat, 'lon', lon, 'on', op) order by op desc) from (select target, count(*) n, min(lat) lat, min(lon) lon, max(created_at)::date op from private.votes where gone and created_at > now() - interval '1 year' and target not in (select target from private.verborgen) group by target order by max(created_at) desc limit 50) v), '[]'::jsonb),

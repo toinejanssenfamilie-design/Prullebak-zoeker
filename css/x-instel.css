@@ -30,3 +30,4 @@
 [data-contrast=hoog] .in-groep{outline:2px solid var(--inkt);outline-offset:-2px}[data-contrast=hoog] .in-wissel i{outline:2px solid var(--inkt)}
 @media(max-width:360px){.in-rij{padding-inline:12px}.in-rij+.in-rij{background-position:12px 0}}
 @media(forced-colors:active){.in-wissel i{border:2px solid ButtonText}.in-wissel[aria-checked=true] i{background:Highlight;forced-color-adjust:none}}
+.in-vak ol{margin:0 0 12px;padding-left:22px}.in-vak ol li{padding:5px 0}

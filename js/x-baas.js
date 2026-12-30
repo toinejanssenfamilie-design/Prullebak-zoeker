@@ -69,6 +69,13 @@
     const vak = PBLijst.within(r, 50); await PBLijst.need(vak); await M.load(vak); const b = PBLijst.bins.find(x => x.id === r.t); if (!b) return A.toast('Dit toilet staat niet meer in de lijst.');
     A.go('kaart'); A.choose(b); A.show([b], 17);
   }
+  const BRON = { direct: 'Rechtstreeks', app: 'Beginscherm', google: 'Google en andere zoekers', gids: 'Onze plaatspagina\'s', gedeeld: 'Gedeeld toilet', vrienden: 'Uitnodiging van een vriend', site: 'Andere website', tiktok: 'TikTok', instagram: 'Instagram', whatsapp: 'WhatsApp', poster: 'Poster', festival: 'Festival', anders: 'Anders' };
+  function bezoek(rijen) {
+    const l = (Array.isArray(rijen) ? rijen : []).filter(r => r && +r.m > 0), echt = l.filter(r => r.b !== 'plus-bekeken'), som = k => echt.reduce((a, r) => a + (+r[k] || 0), 0), plus = l.find(r => r.b === 'plus-bekeken');
+    return [el('h3', { textContent: 'Bezoek' }), el('div', { className: 'ba-tegels' }, [['v', 'vandaag'], ['w', '7 dagen'], ['m', '30 dagen']].map(([k, t]) => el('div', { className: 'ba-tegel' }, el('b', { textContent: A.count(som(k)) }), el('span', { textContent: t })))),
+      echt.length ? el('ul', { className: 'lijst' }, echt.map(r => el('li', { className: 'item' }, el('span', { className: 't' }, el('b', { textContent: BRON[r.b] || BRON.anders }), el('small', { textContent: `${A.count(+r.v || 0)} vandaag, ${A.count(+r.m)} in 30 dagen` }))))) : el('p', { className: 'uitleg', textContent: 'Nog geen bezoek geteld.' }),
+      el('p', { className: 'uitleg', textContent: `${A.count(+plus?.m || 0)} keer Plus bekeken in 30 dagen. Een toestel telt één keer per dag. Jij telt niet mee.` })];
+  }
   async function open() {
     A.openPage('CEO-paneel', v => {
       const host = el('div', { className: 'ba' }, el('p', { className: 'uitleg', textContent: 'Even laden…' })); v.append(host);
@@ -77,6 +84,7 @@
         const lijst = (titel, rijen, icoon, tekst, sub) => [el('h3', {}, el('span', { textContent: titel }), ' ', el('span', { className: 'ba-n', textContent: String(rijen.length) })), rijen.length ? el('ul', { className: 'lijst pijlen' }, rijen.map(r => A.action(icoon, tekst(r), sub(r), () => naar(r)))) : el('p', { className: 'uitleg', textContent: 'Niets op dit moment.' })];
         const rij = k => (Array.isArray(d?.[k]) ? d[k] : []).filter(r => r && typeof r.t === 'string' && Number.isFinite(r.lat) && Number.isFinite(r.lon)), keer = r => `${r.n} keer, laatst op ${dag(r.on)}`;
         host.replaceChildren(el('div', { className: 'ba-tegels' }, tegel(d.accounts, 'accounts'), tegel(d.plus, 'met Plus'), tegel(d.verkocht, 'keer verkocht'), tegel(d.groepen, 'groepen nu'), tegel(d.sterren, 'keer sterren'), tegel(d.toegevoegd, 'toegevoegd')),
+          ...bezoek(d.bezoek),
           el('ul', { className: 'lijst pijlen' }, A.action('tandwiel', 'Regels voor iedereen', 'Aan, uit, goedkeuren en een bericht', instellingen)),
           el('p', { className: 'uitleg', textContent: 'Tik op een toilet en dan op Meer info. Daar kun je het verbergen, goedkeuren of opschonen.' }),
           ...lijst('Wacht op goedkeuring', rij('nieuw'), 'plusvak', r => r.soort === 'water' ? 'Nieuw waterpunt' : 'Nieuw toilet', r => `Toegevoegd op ${dag(r.on)}`), ...lijst('Kapot of dicht gemeld', rij('kapot'), 'info', () => 'Toilet', keer), ...lijst('Volgens bezoekers weg', rij('weg'), 'kruis', () => 'Toilet', keer),

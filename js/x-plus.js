@@ -26,7 +26,7 @@
       mis.textContent = ''; if (!vink.checked) { mis.textContent = 'Zet eerst het vinkje aan.'; return vink.focus(); }
       knop.disabled = true; try { const { link } = await kassa('koop', { akkoord: true }); if (!/^https:\/\/([a-z0-9-]+\.)*creem\.io\//.test(link)) throw new Error('Dat lukt nu niet. Probeer het later nog eens.'); location.href = link; } catch (e) { mis.textContent = e.message; knop.disabled = false; }
     } });
-    return [el('label', { className: 'pl-akkoord', htmlFor: 'pl-akkoord' }, vink, el('span', { textContent: 'Ik wil Plus meteen gebruiken. Ik weet dat ik de koop dan niet meer binnen 14 dagen kan annuleren.' })), mis, knop, el('p', { className: 'u-klein', textContent: 'Je betaalt veilig via Creem, bijvoorbeeld met iDEAL. Creem is de verkoper en staat op je bon.' }), el('p', { className: 'u-klein' }, el('a', { href: 'voorwaarden.html', textContent: 'Lees de voorwaarden' }))];
+    return [el('label', { className: 'pl-akkoord', htmlFor: 'pl-akkoord' }, vink, el('span', { textContent: 'Ik wil Plus meteen gebruiken. Ik weet dat ik de koop dan niet meer binnen 14 dagen kan annuleren.' })), mis, knop, el('p', { className: 'u-klein', textContent: 'Je betaalt veilig via Creem, in Nederland ook met iDEAL. Creem is de verkoper en staat op je bon.' }), el('p', { className: 'u-klein' }, el('a', { href: 'voorwaarden.html', textContent: 'Lees de voorwaarden' }))];
   }
   // Terug van Creem. Zij plakken zelf nog nummers achter het adres; die halen we weg. Soms duurt het een paar tellen voordat de betaling binnen is.
   async function terug() {
@@ -43,7 +43,7 @@
       ja ? winkel?.test ? el('div', { className: 'pl-koop' }, koopknop('Doe een testbetaling')) : '' : el('div', { className: 'pl-koop' }, el('p', { className: 'pl-prijs' }, el('b', { textContent: PRIJS }), ' ', el('span', { textContent: 'eenmalig' })), ...(!winkel?.koop ? [el('button', { type: 'button', className: 'knop hoofd', disabled: true, textContent: 'Binnenkort te koop' })] : S.user ? koopknop('Koop Plus') : [btn('Log in om te kopen', 'persoon', () => A.openAccount?.(), 'hoofd')]),
         S.user || winkel?.koop ? '' : btn('Heb je al Plus? Log in', 'persoon', () => A.openAccount?.()), el('p', { className: 'u-klein', textContent: 'Toiletten zoeken, één plek onthouden en een groep tot 24 uur blijven gratis.' })));
   }
-  const open = () => A.openPage(NAAM, v => { host = el('div', { className: 'pl' }); v.append(host); vul(); kijk(); vraagWinkel(); });
+  const open = () => A.openPage(NAAM, v => { host = el('div', { className: 'pl' }); v.append(host); vul(); kijk(); vraagWinkel(); window.PBTel?.plus(); });
   window.PBPlus = { heeft, kijk, open, erbij(x) { extra.push(x); }, label: () => el('span', { className: 'pl-label', textContent: 'Plus', translate: false }) };
   A.addMore(15.6, () => [el('ul', { className: 'lijst pijlen' }, A.action('pl-ster', NAAM, heeft() ? 'Staat aan' : 'Extra functies, eenmalig betalen', open))]);
   addEventListener('binloo-account', kijk);
