@@ -23,11 +23,13 @@ const prijs = (i, T) => i.f === 'no' ? T.gratis : i.f === 'yes' ? T.betaald + (i
 const DAG = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su', 'PH', 'off'];
 const tijden = (h, T) => !h ? '' : h === '24/7' ? T.altijd : T.open + String(h).replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g, d => T.dagen[DAG.indexOf(d)]);
 
+// Een toilet in een gebouw (café, winkel) heet hier niet openbaar, tenzij de stad het zelf op zijn lijst zet.
+const openbaar = r => r.types.includes('wc') && !r.restricted && (!r.i.v || r.source === 'gemeente');
 export function groepeer(rows) {
   const uit = new Map(), gezien = new Set();
   for (const b of PB.clean(rows, Infinity)) {
     const r = PB.open(b), naam = plaats(r.i);
-    if (!r.types.includes('wc') || r.restricted || r.i.z || !PB.inNL(r) || gezien.has(r.id) || !slug(naam)) continue;
+    if (!openbaar(r) || r.i.z || !PB.inNL(r) || gezien.has(r.id) || !slug(naam)) continue;
     gezien.add(r.id);
     const s = slug(naam); if (!uit.has(s)) uit.set(s, { naam, slug: s, wc: [] }); uit.get(s).wc.push(r);
   }
@@ -39,7 +41,7 @@ export function rondom(rows, plaatsen, land) {
   const vak = new Map(), k = (y, x) => Math.floor(y * 10) + '_' + Math.floor(x * 5), uit = new Map(), gezien = new Set();
   for (const [naam, lat, lon, rang, inwoners] of plaatsen) if (rang <= 1 && slug(naam)) { const s = k(lat, lon); if (!vak.has(s)) vak.set(s, []); vak.get(s).push({ naam, slug: slug(naam), lat, lon, rang, inwoners: inwoners || 0, wc: [] }); }
   for (const rij of rows) {
-    if (rij[4]?.z !== land || !PB.clean([rij]).length) continue; const r = PB.open(rij); if (!r.types.includes('wc') || r.restricted || gezien.has(r.id)) continue; gezien.add(r.id);
+    if (rij[4]?.z !== land || !PB.clean([rij]).length) continue; const r = PB.open(rij); if (!openbaar(r) || gezien.has(r.id)) continue; gezien.add(r.id);
     let best = null, score = 1; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) for (const p of vak.get(k(r.lat + y / 10, r.lon + x / 5)) || []) { const m = PB.distance(r, p), d = m / STRAAL[p.rang]; if (d < score) { score = d; best = p; r.m = m; } }
     if (best) best.wc.push(r);
   }
