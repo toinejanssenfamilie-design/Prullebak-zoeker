@@ -21,6 +21,26 @@ export const GIDS = [
     ['Alleen wat je nodig hebt', 'Filter op nu open, gratis, schoon, rolstoel, verschoontafel, dames of heren. Openingstijden en prijzen staan erbij als ze bekend zijn.'],
     ['’s Avonds en ’s nachts', 'Veel openbare toiletten gaan ’s avonds dicht. Zet daarom het filter Nu open aan. Ga niet wildplassen: dat is verboden en kan je een boete kosten.'],
     ['Hoe weet Pinloo dit?', 'Uit OpenStreetMap, lijsten van gemeenten en aanvullingen van bezoekers. Er staan alleen toiletten op waarvan een bron zegt dat ze er zijn. Klopt er iets niet, dan kun je dat in de app melden.']] },
+  { code: 'nl', pad: 'toilet-met-kinderen/', kort: 'Onderweg met kinderen: snel een wc', titel: 'Kind moet plassen onderweg? Vind snel een toilet | Pinloo', uitleg: '“Mama, ik moet plassen.” Zie meteen welk toilet dichtbij is, of het open is en of er een verschoontafel is. Gratis, zonder account.',
+    kop: 'Je kind moet nú plassen? Zo vind je snel een toilet', knop: 'Zoek een toilet', van: 'gids', stuk: [
+    ['', 'Een half uur geleden hoefde er niemand. Nu moet het meteen. Pinloo laat zien welk toilet dichtbij is en brengt je erheen.'],
+    ['Zo werkt het', ['Open Pinloo en tik op Toilet zoeken.', 'Tik op Filter en zet aan wat je nodig hebt, zoals Nu open, Gratis of Met verschoontafel.', 'Volg de pijl of de route op de kaart.']],
+    ['Met een baby', 'Zet het filter Met verschoontafel aan. Je ziet dan alleen toiletten waarvan bekend is dat er een verschoontafel is. Niet elke plek is al aangevuld. Zie je niets, zet het filter dan uit en kijk bij Meer info.'],
+    ['In de auto', 'Laat iemand anders zoeken, of stop eerst op een veilige plek. Kijk nooit op je telefoon terwijl je rijdt.'],
+    ['Tips voor een dagje weg', ['Kijk voor je vertrekt al waar de toiletten zijn.', 'Ga met zijn allen als er een toilet is, ook als niemand hoeft.', 'Neem kleingeld mee: sommige toiletten kosten geld.']]] },
+  { code: 'nl', pad: 'rolstoeltoilet/', kort: 'Een rolstoeltoilet vinden', titel: 'Rolstoeltoilet in de buurt vinden | Pinloo', uitleg: 'Zie openbare toiletten waarvan bekend is dat ze geschikt zijn voor een rolstoel. Met tijden en prijs als die bekend zijn. Gratis, zonder account.',
+    kop: 'Een rolstoeltoilet in de buurt vinden', knop: 'Zoek een toilet', van: 'gids', stuk: [
+    ['', 'Een toilet dichtbij is niet genoeg als je er niet in kunt. In Pinloo zie je alleen de toiletten waarvan bekend is dat ze geschikt zijn voor een rolstoel.'],
+    ['Zo werkt het', ['Open Pinloo en tik op Filter.', 'Zet Geschikt voor een rolstoel aan.', 'Tik op Laat zien en kies een toilet.', 'Volg de pijl of de route op de kaart.']],
+    ['Hoe weet Pinloo dit?', 'Uit OpenStreetMap, lijsten van gemeenten en aanvullingen van bezoekers. Staat er niets over een rolstoel bij, dan laten we dat toilet niet zien met dit filter. Zo gokken we niet.'],
+    ['Goed om te weten', 'Pinloo weet niet hoe breed een deur is of hoeveel draairuimte er is. Een lift of deur kan ook kapot zijn. Heb je een plek echt nodig, bel dan liever even van tevoren.'],
+    ['Help anderen', 'Weet jij of een toilet geschikt is? Als je er staat, kun je dat in de app aanvullen. Dat kost een paar tikken en je hebt geen account nodig.']] },
+  { code: 'nl', pad: 'waterfles-vullen/', kort: 'Gratis je waterfles vullen', titel: 'Gratis je waterfles vullen: watertappunt in de buurt | Pinloo', uitleg: 'Zie waar je gratis drinkwater kunt tappen in de buurt. Handig in de zomer, op de fiets en tijdens een dag in de stad.',
+    kop: 'Gratis je waterfles vullen in de buurt', knop: 'Zoek drinkwater', van: 'gids', stuk: [
+    ['', 'Een flesje water kopen hoeft niet. In veel steden staan tappunten waar je gratis je eigen fles vult.'],
+    ['Zo werkt het', ['Open Pinloo en tik op Filter.', 'Kies Drinkwater.', 'Kies een tappunt en volg de pijl of de route op de kaart.']],
+    ['Kost het iets?', 'Nee. Pinloo laat openbare waterpunten zien en zoeken is gratis, zonder account.'],
+    ['Goed om te weten', ['In de winter gaan veel tappunten dicht tegen de vorst.', 'Laat het water even lopen voordat je je fles vult.', 'Is een tappunt weg of kapot? Meld het in de app, dan loopt niemand voor niets.']]] },
   { code: 'en', pad: 'en/find-friends-festival/', kort: 'Find your friends at a festival', titel: 'Lost your friends at a festival? Find each other | Pinloo', uitleg: 'Start a free group, share the link and see everyone on the map. No account and no app store download needed.',
     kop: 'Lost your friends at a festival? Find each other again', knop: 'Start a group', van: 'gids', stuk: [
     ['', 'One trip to the toilet and your group is gone. Calling is hopeless next to the speakers. With Pinloo you see each other on the map.'],

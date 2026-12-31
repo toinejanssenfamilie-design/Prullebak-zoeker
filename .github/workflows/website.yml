@@ -63,3 +63,19 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+  # Zoekmachines een seintje geven. Mislukt dit, dan is de site gewoon online.
+  melden:
+    needs: online
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sleep 45 && node scripts/indexnow.mjs

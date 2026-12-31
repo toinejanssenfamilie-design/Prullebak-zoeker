@@ -12,7 +12,7 @@ const MAPPEN = ['js', 'css', 'icons', 'vendor', 'data', 'fonts', 'img'], fouten 
 if (UIT === VAN || VAN.startsWith(UIT + path.sep)) { console.error('Kies een andere map.'); process.exit(1); }
 if (existsSync(UIT) && (await readdir(UIT)).length && !existsSync(path.join(UIT, 'sw.js'))) { console.error('Map is niet leeg en niet van ons: ' + UIT); process.exit(1); }
 await rm(UIT, { recursive: true, force: true }); await mkdir(UIT, { recursive: true });
-for (const f of await readdir(VAN)) if (/\.(html|css|webmanifest)$/.test(f) || f === 'sw.js' || MAPPEN.includes(f)) await cp(path.join(VAN, f), path.join(UIT, f), { recursive: true });
+for (const f of await readdir(VAN)) if (/\.(html|css|webmanifest)$|^[0-9a-f]{32}\.txt$/.test(f) || f === 'sw.js' || MAPPEN.includes(f)) await cp(path.join(VAN, f), path.join(UIT, f), { recursive: true });
 
 const alle = (await readdir(UIT, { recursive: true, withFileTypes: true })).filter(d => d.isFile()).map(d => path.relative(UIT, path.join(d.parentPath, d.name)).split(path.sep).join('/')).sort();
 const er = new Set(alle), lees = f => readFile(path.join(UIT, f), 'utf8');
