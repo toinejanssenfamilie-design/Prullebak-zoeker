@@ -211,6 +211,7 @@ PBTaal.start({
     'Zoeken lukt nu niet. Controleer je internet.': 'Search isn’t working right now. Check your internet connection.',
     'In een gebouw': 'Inside a building',
     'Kaartgegevens': 'Map credits',
+    ', toiletten ©': ', toilets ©',
     'gratis': 'free',
     'nu open': 'open now',
     'nu dicht': 'closed now',
