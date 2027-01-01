@@ -420,8 +420,8 @@ declare i bytea := private.ip_hash(p_ip);
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('binloo:account'));
   delete from private.pogingen where at < now() - interval '1 day'; delete from private.reservering where at < now() - interval '2 minutes';
-  if (select count(*) from private.pogingen where actie = 'vraag' and ip = i and at > now() - interval '1 hour') >= 30
-    or (select count(*) from private.pogingen where actie = 'maak' and ip = i) >= 20
+  if (select count(*) from private.pogingen where actie = 'vraag' and ip = i and at > now() - interval '1 hour') >= 250
+    or (select count(*) from private.pogingen where actie = 'maak' and ip = i) >= 200
     or (select count(*) from private.pogingen where actie = 'maak') >= 1000 then return 'TE_VAAK'; end if;
   insert into private.pogingen (actie, ip) values ('vraag', i);
   if exists (select 1 from private.namen where naam = p_naam) or exists (select 1 from private.reservering where naam = p_naam) then return 'NAAM_BEZET'; end if;
