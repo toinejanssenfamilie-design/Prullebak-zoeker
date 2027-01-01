@@ -57,7 +57,7 @@ const gids = g => blad(g.code === 'nl' ? NL : EN, g.titel, g.uitleg, g.pad, `<h1
 
 const blad = (T, titel, uitleg, pad, inhoud) => `<!doctype html>
 <html lang="${T.code}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(titel)}</title><meta name="description" content="${esc(uitleg)}"><link rel="canonical" href="${SITE}${pad}"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<title>${esc(titel)}</title><meta name="description" content="${esc(uitleg)}"><link rel="canonical" href="${SITE}${pad}"><link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Pinloo"><meta property="og:title" content="${esc(titel)}"><meta property="og:description" content="${esc(uitleg)}"><meta property="og:url" content="${SITE}${pad}"><meta property="og:image" content="${SITE}icons/deel.png?v=3"><meta name="twitter:card" content="summary_large_image">
 <style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:0 auto;padding:16px}a{color:light-dark(#372bb0,#b9b2ff)}ul{padding:0;list-style:none}li{padding:12px 0;border-bottom:1px solid #8884}.knop{display:inline-block;background:#4033c7;color:#fff;padding:12px 16px;border-radius:12px;text-decoration:none}small{opacity:.75}ul.plaatsen li{display:inline-block;margin-right:16px;border:0;padding:4px 0}ol li,ul.tips li{border:0;padding:4px 0}ul.tips{list-style:disc;padding-left:1.4em}h1{line-height:1.2}</style>
 </head><body><p><a href="/">Pinloo</a> · <a href="/${T.map}/">${T.alle}</a></p>${inhoud}${meer(T.code, pad)}
